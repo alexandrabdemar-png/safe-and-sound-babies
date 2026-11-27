@@ -33,14 +33,26 @@ export const verifyAppleTransaction = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<VerifyResult> => {
     const { userId } = context;
     try {
-      const client = await createAppleClient(data.environment);
-      const response = await client.getTransactionInfo(data.transactionId);
-      if (!response.signedTransactionInfo) {
-        throw new Error("Apple returned no transaction info for this id");
+      // Apple's guidance: App Review buys with a production-signed build in
+      // the sandbox, so try the reported environment first and fall back
+      // to the other one instead of failing the purchase.
+      const order: AppleEnv[] = data.environment === "live" ? ["live", "sandbox"] : ["sandbox", "live"];
+      let tx: Awaited<ReturnType<Awaited<ReturnType<typeof createAppleVerifier>>["verifyAndDecodeTransaction"]>> | null = null;
+      let lastErr: unknown = null;
+      for (const env of order) {
+        try {
+          const client = await createAppleClient(env);
+          const response = await client.getTransactionInfo(data.transactionId);
+          if (!response.signedTransactionInfo) throw new Error("Apple returned no transaction info for this id");
+          const verifier = await createAppleVerifier(env);
+          tx = await verifier.verifyAndDecodeTransaction(response.signedTransactionInfo);
+          break;
+        } catch (e) {
+          lastErr = e;
+          console.error(`[apple-iap] verify failed in ${env}:`, e);
+        }
       }
-
-      const verifier = await createAppleVerifier(data.environment);
-      const tx = await verifier.verifyAndDecodeTransaction(response.signedTransactionInfo);
+      if (!tx) throw lastErr instanceof Error ? lastErr : new Error("Could not verify purchase with Apple");
 
       // appAccountToken is set to the signed-in user's own id when the
       // native plugin starts the purchase (see AppleIAPPlugin.swift's

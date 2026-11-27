@@ -128,7 +128,11 @@ function PricingPage() {
       const verified = await verifyAppleTransaction({
         data: { transactionId: result.transactionId, environment: result.environment },
       });
-      if ('error' in verified) throw new Error(verified.error);
+      if ('error' in verified) {
+        console.error('[apple-iap] verification error', verified.error);
+        toast.info("Your purchase went through. We're finishing setup — if Pro isn't active in a moment, tap Restore purchases.");
+        return;
+      }
       if (verified.plan === 'pro') {
         toast.success('Purchase complete — Pro unlocked!');
       } else {
