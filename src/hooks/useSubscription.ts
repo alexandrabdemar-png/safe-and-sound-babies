@@ -81,7 +81,9 @@ export function useSubscription() {
           filter: `user_id=eq.${userIdLocal}`,
         }, () => { refetch(); })
         .subscribe();
+      window.addEventListener('subscription-changed', onChanged);
     }
+    const onChanged = () => { refetch(); };
     load().catch((error) => {
       console.error('[useSubscription] could not load plan', error instanceof Error ? error.message : 'Request failed');
       if (!cancelled) setLoading(false);
@@ -89,6 +91,7 @@ export function useSubscription() {
 
     return () => {
       cancelled = true;
+      window.removeEventListener('subscription-changed', onChanged);
       if (channel) supabase.removeChannel(channel);
     };
   }, []);

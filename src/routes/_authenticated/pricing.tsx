@@ -133,6 +133,7 @@ function PricingPage() {
         toast.info("Your purchase went through. We're finishing setup — if Pro isn't active in a moment, tap Restore purchases.");
         return;
       }
+      window.dispatchEvent(new Event('subscription-changed'));
       if (verified.plan === 'pro') {
         toast.success('Purchase complete — Pro unlocked!');
       } else {
@@ -184,6 +185,7 @@ function PricingPage() {
         }
         if (verified.plan === 'pro') restored += 1;
       }
+      window.dispatchEvent(new Event('subscription-changed'));
       if (restored > 0) toast.success('Purchases restored — Pro is active.');
       else if (otherAccount) toast.error('This Apple ID’s subscription belongs to a different Peace of Mine account. Sign in with that account to use it.');
       else if (lastError) throw new Error(lastError);

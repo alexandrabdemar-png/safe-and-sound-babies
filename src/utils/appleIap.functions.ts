@@ -1,8 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { fetchAppleTransaction } from "@/lib/appleApi.server";
 import {
-  createAppleClient,
-  createAppleVerifier,
   getServiceRoleSupabase,
   transactionToSubscriptionRow,
   type AppleEnv,
@@ -37,15 +36,11 @@ export const verifyAppleTransaction = createServerFn({ method: "POST" })
       // the sandbox, so try the reported environment first and fall back
       // to the other one instead of failing the purchase.
       const order: AppleEnv[] = data.environment === "live" ? ["live", "sandbox"] : ["sandbox", "live"];
-      let tx: Awaited<ReturnType<Awaited<ReturnType<typeof createAppleVerifier>>["verifyAndDecodeTransaction"]>> | null = null;
+      let tx: Awaited<ReturnType<typeof fetchAppleTransaction>> | null = null;
       let lastErr: unknown = null;
       for (const env of order) {
         try {
-          const client = await createAppleClient(env);
-          const response = await client.getTransactionInfo(data.transactionId);
-          if (!response.signedTransactionInfo) throw new Error("Apple returned no transaction info for this id");
-          const verifier = await createAppleVerifier(env);
-          tx = await verifier.verifyAndDecodeTransaction(response.signedTransactionInfo);
+          tx = await fetchAppleTransaction(data.transactionId, env);
           break;
         } catch (e) {
           lastErr = e;
