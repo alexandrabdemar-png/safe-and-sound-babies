@@ -86,13 +86,6 @@ const IN_HOUSE_TIPS: SafetyTip[] = [
     maxMonths: 3,
     text: "Check that the safety strap on your changing table works and that essentials are within arm's reach before you lay your baby down.",
   },
-  {
-    id: "t010",
-    minMonths: 0,
-    maxMonths: 6,
-    text: "Do a quick search to confirm any houseplants in your home are non-toxic — many common varieties can be harmful if mouthed or swallowed.",
-  },
-
   // ── 3–6 months ──
   {
     id: "t011",
