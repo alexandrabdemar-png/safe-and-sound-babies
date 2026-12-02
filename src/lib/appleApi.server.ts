@@ -1,5 +1,4 @@
-import type { JWSTransactionDecodedPayload } from "@apple/app-store-server-library";
-import type { AppleEnv } from "./appleIap.server";
+import type { AppleEnv, AppleTransaction } from "./appleIap.server";
 
 // Direct App Store Server API call using Web Crypto only. Apple's official
 // library crashes in our server runtime ("Disallowed operation called within
@@ -62,7 +61,7 @@ export function decodeJwsPayload<T>(jws: string): T {
 export async function fetchAppleTransaction(
   transactionId: string,
   env: AppleEnv,
-): Promise<JWSTransactionDecodedPayload> {
+): Promise<AppleTransaction> {
   const host = env === "sandbox" ? "api.storekit-sandbox.itunes.apple.com" : "api.storekit.itunes.apple.com";
   const res = await fetch(`https://${host}/inApps/v1/transactions/${transactionId}`, {
     headers: { Authorization: `Bearer ${await appleToken()}` },
@@ -70,7 +69,44 @@ export async function fetchAppleTransaction(
   if (!res.ok) throw new Error(`Apple ${env} lookup failed: HTTP ${res.status} ${await res.text()}`);
   const body = (await res.json()) as { signedTransactionInfo?: string };
   if (!body.signedTransactionInfo) throw new Error("Apple returned no transaction info for this id");
-  const tx = decodeJwsPayload<JWSTransactionDecodedPayload>(body.signedTransactionInfo);
+  const tx = decodeJwsPayload<AppleTransaction>(body.signedTransactionInfo);
   if (tx.bundleId !== need("APPLE_IAP_BUNDLE_ID")) throw new Error("Transaction is for a different app");
   return tx;
+}
+
+// Apple's own answer about a subscription: its current status and its latest
+// transaction. Status: 1 active, 2 expired, 3 billing retry, 4 grace period,
+// 5 revoked (refunded).
+export type AppleSubscriptionStatus = { env: AppleEnv; status: number; tx: AppleTransaction };
+
+/**
+ * GET /inApps/v1/subscriptions/{originalTransactionId}. Returns null when
+ * Apple has no such subscription in this environment (HTTP 404) and throws on
+ * any other failure, so callers can tell "does not exist" from "try again".
+ */
+export async function fetchAppleSubscriptionStatus(
+  originalTransactionId: string,
+  env: AppleEnv,
+): Promise<AppleSubscriptionStatus | null> {
+  const host = env === "sandbox" ? "api.storekit-sandbox.itunes.apple.com" : "api.storekit.itunes.apple.com";
+  const res = await fetch(`https://${host}/inApps/v1/subscriptions/${originalTransactionId}`, {
+    headers: { Authorization: `Bearer ${await appleToken()}` },
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`Apple ${env} subscription lookup failed: HTTP ${res.status} ${await res.text()}`);
+  const body = (await res.json()) as {
+    bundleId?: string;
+    data?: {
+      lastTransactions?: { originalTransactionId?: string; status?: number; signedTransactionInfo?: string }[];
+    }[];
+  };
+  const bundleId = need("APPLE_IAP_BUNDLE_ID");
+  if (body.bundleId !== bundleId) throw new Error("Subscription is for a different app");
+  const last = (body.data ?? [])
+    .flatMap((group) => group.lastTransactions ?? [])
+    .find((t) => t.originalTransactionId === originalTransactionId);
+  if (!last?.signedTransactionInfo || typeof last.status !== "number") return null;
+  const tx = decodeJwsPayload<AppleTransaction>(last.signedTransactionInfo);
+  if (tx.bundleId !== bundleId) throw new Error("Transaction is for a different app");
+  return { env, status: last.status, tx };
 }

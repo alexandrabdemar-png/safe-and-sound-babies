@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { transactionToSubscriptionRow } from "./appleIap.server";
-import { Environment, type JWSTransactionDecodedPayload } from "@apple/app-store-server-library";
+import { transactionToSubscriptionRow, type AppleTransaction } from "./appleIap.server";
+
+type JWSTransactionDecodedPayload = AppleTransaction;
+const Environment = { PRODUCTION: "Production", SANDBOX: "Sandbox" } as const;
 
 const userId = "11111111-1111-1111-1111-111111111111";
 

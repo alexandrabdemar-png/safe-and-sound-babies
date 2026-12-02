@@ -5,4 +5,5 @@
 - Detect the iPhone app with src/lib/isNativeApp.ts (multiple signals), not window.Capacitor alone — a missing bridge previously dropped app users onto the marketing page.
 - Home and Recall Radar derive pending counts and lists from the same user-scoped Query cache, including dismissals, to avoid divergent safety summaries.
 - Bound browser requests and router pending screens centrally, with page-specific no-child/error handling, so stalled requests cannot strand a family on a spinner.
-- Apple purchase verification calls the App Store Server API directly with Web Crypto (src/lib/appleApi.server.ts); @apple/app-store-server-library crashes the server runtime with "Disallowed operation called within global scope".
+- All server-side Apple calls (purchase verification and the App Store notifications webhook) use the App Store Server API directly with Web Crypto (src/lib/appleApi.server.ts); @apple/app-store-server-library is uninstalled and must not be imported, even dynamically — it crashes the server runtime with "Disallowed operation called within global scope".
+- The Apple webhook (src/lib/appleWebhook.server.ts) reads only originalTransactionId from the public request body, then saves what Apple's subscription-status API returns; notification type and other body fields are never trusted, because anyone can POST to that URL.

@@ -121,7 +121,7 @@ What was added for iOS:
   See its own README.md for full setup.
 - `src/lib/appleIap.server.ts` / `src/utils/appleIap.functions.ts` — every purchase and
   restored transaction is re-verified server-side against Apple's App Store Server API
-  (`@apple/app-store-server-library`, Apple's own official library) before Pro is
+  (called directly with Web Crypto, see `src/lib/appleApi.server.ts`) before Pro is
   granted; a client-reported "purchase succeeded" is never trusted on its own.
 - `src/routes/api/public/payments/apple-webhook.ts` — receives App Store Server
   Notifications V2 (renewals, refunds, cancellations) and keeps `subscriptions` in

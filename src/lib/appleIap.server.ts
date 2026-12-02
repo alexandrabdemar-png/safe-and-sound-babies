@@ -1,22 +1,20 @@
 import { createClient } from "@supabase/supabase-js";
-import type {
-  AppStoreServerAPIClient,
-  SignedDataVerifier,
-  JWSTransactionDecodedPayload,
-} from "@apple/app-store-server-library";
 
-// @apple/app-store-server-library (via jsrsasign) runs disallowed I/O at
-// module-load time, which Cloudflare Workers evaluates once for the whole
-// worker at cold start — a static top-level import here crashed every
-// route in the app, not just Apple-IAP ones, with "Disallowed operation
-// called within global scope." Importing it dynamically, only from inside
-// the functions below (all of which only ever run within an actual
-// request handler, where that restriction doesn't apply), avoids it
-// entirely. Root-caused 2026-08-28 by reproducing this exact crash with
-// `wrangler dev` against the built worker output.
-function loadAppleLibrary() {
-  return import("@apple/app-store-server-library");
-}
+// The fields this app reads from an Apple transaction. Declared here instead
+// of imported from @apple/app-store-server-library: that library crashes the
+// server runtime ("Disallowed operation called within global scope"), so it
+// is not installed and nothing may import it. Apple is called directly with
+// Web Crypto in appleApi.server.ts.
+export type AppleTransaction = {
+  originalTransactionId?: string;
+  transactionId?: string;
+  productId?: string;
+  bundleId?: string;
+  appAccountToken?: string;
+  expiresDate?: number;
+  revocationDate?: number;
+  environment?: string;
+};
 
 // subscriptions' RLS only grants `authenticated` a SELECT policy (writes
 // are service_role-only, see 20260610120000_rls_audit_and_fixes.sql) —
@@ -34,12 +32,6 @@ export function getServiceRoleSupabase() {
   return _supabase;
 }
 
-const getEnv = (key: string): string => {
-  const value = process.env[key];
-  if (!value) throw new Error(`${key} is not configured`);
-  return value;
-};
-
 // Mirrors StripeEnv (src/lib/stripe.server.ts) — the app already has one
 // sandbox/live vocabulary for payments; Apple gets the same one rather
 // than introducing a second. A subscriptions row's own `environment`
@@ -47,56 +39,6 @@ const getEnv = (key: string): string => {
 // Apple-originated row must be tagged the same way a Stripe one would be
 // for the same build.
 export type AppleEnv = "sandbox" | "live";
-
-export async function createAppleClient(env: AppleEnv): Promise<AppStoreServerAPIClient> {
-  const { AppStoreServerAPIClient, Environment } = await loadAppleLibrary();
-  const encodedKey = getEnv("APPLE_IAP_PRIVATE_KEY");
-  const keyId = getEnv("APPLE_IAP_KEY_ID");
-  const issuerId = getEnv("APPLE_IAP_ISSUER_ID");
-  const bundleId = getEnv("APPLE_IAP_BUNDLE_ID");
-  return new AppStoreServerAPIClient(
-    encodedKey,
-    keyId,
-    issuerId,
-    bundleId,
-    env === "sandbox" ? Environment.SANDBOX : Environment.PRODUCTION,
-  );
-}
-
-// Apple's root CA certificate, fetched once per server instance and cached
-// in memory rather than vendored as a file in this repo — hand-copying
-// binary certificate bytes into source risks a silent transcription error
-// in code whose entire job is cryptographic verification. Root certs
-// rarely change, but if Apple ever rotates away from G3 before its 2039
-// expiry, this URL (apple.com/certificateauthority) is where to check.
-let cachedRootCerts: Buffer[] | null = null;
-async function getAppleRootCertificates(): Promise<Buffer[]> {
-  if (cachedRootCerts) return cachedRootCerts;
-  const res = await fetch("https://www.apple.com/certificateauthority/AppleRootCA-G3.cer");
-  if (!res.ok) throw new Error(`Failed to fetch Apple root certificate: ${res.status}`);
-  const bytes = new Uint8Array(await res.arrayBuffer());
-  cachedRootCerts = [Buffer.from(bytes)];
-  return cachedRootCerts;
-}
-
-export async function createAppleVerifier(env: AppleEnv): Promise<SignedDataVerifier> {
-  const { SignedDataVerifier, Environment } = await loadAppleLibrary();
-  const bundleId = getEnv("APPLE_IAP_BUNDLE_ID");
-  const rootCerts = await getAppleRootCertificates();
-  // Apple's own library requires the numeric App Store app id (distinct
-  // from the bundle id) once env is Production — sandbox verification
-  // doesn't need it, since there's no live App Store listing to cross-
-  // check a sandbox transaction against.
-  const appAppleId = env === "live" ? Number(getEnv("APPLE_IAP_APP_APPLE_ID")) : undefined;
-  // enableOnlineChecks=false: skips Apple's live per-request revocation
-  // check. The actual forgery protection — verifying the JWS signature
-  // against the certificate chain up to the Apple root — still happens
-  // either way; this only opts out of an extra network round trip (and a
-  // hard dependency on Apple's OCSP endpoint being reachable) on every
-  // webhook delivery.
-  const appleEnv = env === "sandbox" ? Environment.SANDBOX : Environment.PRODUCTION;
-  return new SignedDataVerifier(rootCerts, false, appleEnv, bundleId, appAppleId);
-}
 
 export type AppleSubscriptionRow = {
   user_id: string;
@@ -120,13 +62,12 @@ export type AppleSubscriptionRow = {
  * handleSubscriptionUpdated() does for Stripe in
  * src/routes/api/public/payments/webhook.ts. Never trust a
  * client-reported plan/status directly: this only ever runs on a
- * transaction that has already been through SignedDataVerifier or the
- * App Store Server API, i.e. Apple's own signature already vouched for
- * every field read here.
+ * transaction returned by Apple's App Store Server API itself (see
+ * appleApi.server.ts), never on data a client or webhook body supplied.
  */
 export function transactionToSubscriptionRow(
   userId: string,
-  tx: JWSTransactionDecodedPayload,
+  tx: AppleTransaction,
   opts: { revoked?: boolean } = {},
 ): AppleSubscriptionRow {
   if (!tx.originalTransactionId) throw new Error("Apple transaction missing originalTransactionId");
@@ -137,10 +78,7 @@ export function transactionToSubscriptionRow(
   const stillInPeriod = !!expiresAt && expiresAt.getTime() > Date.now();
   const revoked = !!opts.revoked || !!tx.revocationDate;
   const plan: "pro" | "free" = !revoked && stillInPeriod ? "pro" : "free";
-  // Compared against the literal string rather than the library's
-  // Environment enum so this pure function stays free of any dependency
-  // on @apple/app-store-server-library (see loadAppleLibrary's comment
-  // above) — "Sandbox" is Environment.SANDBOX's actual runtime value.
+  // "Sandbox" is the literal value Apple sends for sandbox transactions.
   const environment: AppleEnv = tx.environment === "Sandbox" ? "sandbox" : "live";
 
   return {
