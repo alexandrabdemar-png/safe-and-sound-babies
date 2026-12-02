@@ -333,6 +333,13 @@ function ProfilePage() {
               </Link>
             </Button>
           )}
+          {catalogAdmin.data?.isAdmin && (
+            <Button asChild variant="ghost" className="w-full justify-start rounded-xl">
+              <Link to="/profile/recall-health">
+                <Shield className="h-4 w-4 mr-2" /> Recall system check
+              </Link>
+            </Button>
+          )}
 
         </section>
 

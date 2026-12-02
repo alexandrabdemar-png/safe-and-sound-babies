@@ -29,6 +29,27 @@
       "when": 1793624311932,
       "tag": "0003_food_log_shared_products",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796220226569,
+      "tag": "0004_recall_health_checks",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796220341719,
+      "tag": "0005_recall_health_check_count_web_push",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796220427955,
+      "tag": "0006_recall_health_devices_check_fix",
+      "breakpoints": true
     }
   ]
 }

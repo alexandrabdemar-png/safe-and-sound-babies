@@ -19,11 +19,17 @@ export type RadarRecall = {
    * field, so this is always null for those.
    */
   lotPattern: string | null;
+  /**
+   * The id this saved recall had before saved CPSC/FDA rows started sharing
+   * the live feed's id. Families may have marked a recall reviewed under it.
+   */
+  legacyId?: string;
 };
 
 export type ExtraRecallRow = {
   id: string;
   source: string;
+  source_id?: string | null;
   title: string;
   description: string | null;
   hazard: string | null;
@@ -79,7 +85,14 @@ export function mapExtraResults(rows: ExtraRecallRow[]): RadarRecall[] {
   return rows
     .filter((r) => r && typeof r.id === "string" && typeof r.source === "string")
     .map((r) => ({
-      id: `${r.source}-${r.id}`,
+      // A saved CPSC/FDA recall uses the same id as the same recall arriving
+      // from the live feed, so it is listed once and a "reviewed" mark holds
+      // whichever copy is shown.
+      id:
+        (r.source === "cpsc" || r.source === "fda") && r.source_id
+          ? `${r.source}-${r.source_id}`
+          : `${r.source}-${r.id}`,
+      legacyId: `${r.source}-${r.id}`,
       source: r.source,
       title: r.title ?? "Recall notice",
       description: r.hazard ?? r.description ?? "",
@@ -152,16 +165,22 @@ export function filterDismissedRecalls(
   recalls: RadarRecall[],
   dismissedIds: Set<string>,
 ): RadarRecall[] {
-  return recalls.filter((r) => !dismissedIds.has(r.id));
+  return recalls.filter((r) => !isRecallDismissed(r, dismissedIds));
 }
 
-/** Dedupe by lowercased title (across sources) and sort newest-first. */
+export function isRecallDismissed(recall: RadarRecall, dismissedIds: Set<string>): boolean {
+  return dismissedIds.has(recall.id) || (!!recall.legacyId && dismissedIds.has(recall.legacyId));
+}
+
+/** Dedupe by id and by lowercased title (across sources), then sort newest-first. */
 export function mergeRecallSources(...groups: RadarRecall[][]): RadarRecall[] {
   const seen = new Set<string>();
+  const seenIds = new Set<string>();
   const merged = groups.flat().filter((item) => {
     const key = item.title.toLowerCase().trim();
-    if (seen.has(key)) return false;
+    if (seen.has(key) || seenIds.has(item.id)) return false;
     seen.add(key);
+    seenIds.add(item.id);
     return true;
   });
   merged.sort((a, b) => b.sortDate - a.sortDate);

@@ -11,7 +11,7 @@ export const recallRadarQueryOptions = (userId: string) => queryOptions({
   queryFn: async () => {
     const [recent, stored, dismissed] = await Promise.allSettled([
       settleWithin(fetchRecentBabyRecalls(30), 10000, 'Recent recalls'),
-      settleWithin(Promise.resolve(supabase.from('recalls').select('id, source, title, description, hazard, url, recall_date, official, lot_pattern').order('recall_date', { ascending: false }).limit(100)), 10000, 'Saved recalls'),
+      settleWithin(Promise.resolve(supabase.from('recalls').select('id, source, source_id, title, description, hazard, url, recall_date, official, lot_pattern').order('recall_date', { ascending: false, nullsFirst: false }).limit(150)), 10000, 'Saved recalls'),
       settleWithin(Promise.resolve(supabase.from('recall_radar_dismissals').select('recall_id').eq('user_id', userId)), 10000, 'Reviewed recalls'),
     ]);
     if (dismissed.status === 'rejected' || dismissed.value.error) throw new Error("Couldn't load your reviewed recalls. Please try again.");

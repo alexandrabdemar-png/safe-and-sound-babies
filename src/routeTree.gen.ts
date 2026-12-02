@@ -54,6 +54,7 @@ import { Route as AuthenticatedProfileCatalogModerationRouteImport } from './rou
 import { Route as AuthenticatedProfileNotificationSettingsRouteImport } from './routes/_authenticated/profile_.notification-settings'
 import { Route as AuthenticatedProfilePrivacyPolicyRouteImport } from './routes/_authenticated/profile_.privacy-policy'
 import { Route as AuthenticatedProfilePrivacyPromiseRouteImport } from './routes/_authenticated/profile_/privacy-promise'
+import { Route as AuthenticatedProfileRecallHealthRouteImport } from './routes/_authenticated/profile_.recall-health'
 import { Route as AuthenticatedProfileSupportRouteImport } from './routes/_authenticated/profile_.support'
 import { Route as ApiPublicCaregiverInviteRouteImport } from './routes/api/public/caregiver-invite'
 import { Route as ApiPublicEmergencyShareRouteImport } from './routes/api/public/emergency-share'
@@ -301,6 +302,12 @@ const AuthenticatedProfilePrivacyPromiseRoute =
     path: '/profile/privacy-promise',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedProfileRecallHealthRoute =
+  AuthenticatedProfileRecallHealthRouteImport.update({
+    id: '/profile_/recall-health',
+    path: '/profile/recall-health',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedProfileSupportRoute =
   AuthenticatedProfileSupportRouteImport.update({
     id: '/profile_/support',
@@ -388,6 +395,7 @@ export interface FileRoutesByFullPath {
   '/profile/notification-settings': typeof AuthenticatedProfileNotificationSettingsRoute
   '/profile/privacy-policy': typeof AuthenticatedProfilePrivacyPolicyRoute
   '/profile/privacy-promise': typeof AuthenticatedProfilePrivacyPromiseRoute
+  '/profile/recall-health': typeof AuthenticatedProfileRecallHealthRoute
   '/profile/support': typeof AuthenticatedProfileSupportRoute
   '/api/public/caregiver-invite': typeof ApiPublicCaregiverInviteRoute
   '/api/public/emergency-share': typeof ApiPublicEmergencyShareRoute
@@ -441,6 +449,7 @@ export interface FileRoutesByTo {
   '/profile/notification-settings': typeof AuthenticatedProfileNotificationSettingsRoute
   '/profile/privacy-policy': typeof AuthenticatedProfilePrivacyPolicyRoute
   '/profile/privacy-promise': typeof AuthenticatedProfilePrivacyPromiseRoute
+  '/profile/recall-health': typeof AuthenticatedProfileRecallHealthRoute
   '/profile/support': typeof AuthenticatedProfileSupportRoute
   '/api/public/caregiver-invite': typeof ApiPublicCaregiverInviteRoute
   '/api/public/emergency-share': typeof ApiPublicEmergencyShareRoute
@@ -496,6 +505,7 @@ export interface FileRoutesById {
   '/_authenticated/profile_/notification-settings': typeof AuthenticatedProfileNotificationSettingsRoute
   '/_authenticated/profile_/privacy-policy': typeof AuthenticatedProfilePrivacyPolicyRoute
   '/_authenticated/profile_/privacy-promise': typeof AuthenticatedProfilePrivacyPromiseRoute
+  '/_authenticated/profile_/recall-health': typeof AuthenticatedProfileRecallHealthRoute
   '/_authenticated/profile_/support': typeof AuthenticatedProfileSupportRoute
   '/api/public/caregiver-invite': typeof ApiPublicCaregiverInviteRoute
   '/api/public/emergency-share': typeof ApiPublicEmergencyShareRoute
@@ -551,6 +561,7 @@ export interface FileRouteTypes {
     | '/profile/notification-settings'
     | '/profile/privacy-policy'
     | '/profile/privacy-promise'
+    | '/profile/recall-health'
     | '/profile/support'
     | '/api/public/caregiver-invite'
     | '/api/public/emergency-share'
@@ -604,6 +615,7 @@ export interface FileRouteTypes {
     | '/profile/notification-settings'
     | '/profile/privacy-policy'
     | '/profile/privacy-promise'
+    | '/profile/recall-health'
     | '/profile/support'
     | '/api/public/caregiver-invite'
     | '/api/public/emergency-share'
@@ -658,6 +670,7 @@ export interface FileRouteTypes {
     | '/_authenticated/profile_/notification-settings'
     | '/_authenticated/profile_/privacy-policy'
     | '/_authenticated/profile_/privacy-promise'
+    | '/_authenticated/profile_/recall-health'
     | '/_authenticated/profile_/support'
     | '/api/public/caregiver-invite'
     | '/api/public/emergency-share'
@@ -1008,6 +1021,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedProfilePrivacyPromiseRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/profile_/recall-health': {
+      id: '/_authenticated/profile_/recall-health'
+      path: '/profile/recall-health'
+      fullPath: '/profile/recall-health'
+      preLoaderRoute: typeof AuthenticatedProfileRecallHealthRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/profile_/support': {
       id: '/_authenticated/profile_/support'
       path: '/profile/support'
@@ -1090,6 +1110,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedProfileNotificationSettingsRoute: typeof AuthenticatedProfileNotificationSettingsRoute
   AuthenticatedProfilePrivacyPolicyRoute: typeof AuthenticatedProfilePrivacyPolicyRoute
   AuthenticatedProfilePrivacyPromiseRoute: typeof AuthenticatedProfilePrivacyPromiseRoute
+  AuthenticatedProfileRecallHealthRoute: typeof AuthenticatedProfileRecallHealthRoute
   AuthenticatedProfileSupportRoute: typeof AuthenticatedProfileSupportRoute
 }
 
@@ -1127,6 +1148,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
     AuthenticatedProfilePrivacyPolicyRoute,
   AuthenticatedProfilePrivacyPromiseRoute:
     AuthenticatedProfilePrivacyPromiseRoute,
+  AuthenticatedProfileRecallHealthRoute: AuthenticatedProfileRecallHealthRoute,
   AuthenticatedProfileSupportRoute: AuthenticatedProfileSupportRoute,
 }
 

@@ -270,3 +270,30 @@ describe("classifyRecallFetchStatus", () => {
     expect(result.degradedSources).not.toContain("CPSC & FDA");
   });
 });
+
+describe("a saved recall and the same recall from the live feed", () => {
+  const saved: ExtraRecallRow = {
+    id: "uuid-1",
+    source: "cpsc",
+    source_id: "11078",
+    title: "Acme Recalls Infant Swings (updated wording)",
+    description: null,
+    hazard: null,
+    url: null,
+    recall_date: "2026-11-30",
+    official: true,
+    lot_pattern: null,
+  };
+
+  it("are listed once", () => {
+    const live = [radarRecall({ id: "cpsc-11078", title: "Acme Recalls Infant Swings" })];
+    expect(mergeRecallSources(live, mapExtraResults([saved]))).toHaveLength(1);
+  });
+
+  it("stay reviewed whichever copy is shown, including marks made under the old id", () => {
+    const [row] = mapExtraResults([saved]);
+    expect(filterDismissedRecalls([row!], new Set(["cpsc-11078"]))).toEqual([]);
+    expect(filterDismissedRecalls([row!], new Set(["cpsc-uuid-1"]))).toEqual([]);
+    expect(filterDismissedRecalls([row!], new Set(["cpsc-other"]))).toHaveLength(1);
+  });
+});

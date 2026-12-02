@@ -19,6 +19,7 @@ import {
 } from "./allRecallSources.ts";
 import { classifyRecallSeverity, type SeverityTier } from "./recallSeverity.ts";
 import { computeContentHash, hazardFingerprint } from "./recallFreshness.ts";
+import { BABY_KEYWORDS } from "./babyKeywords.ts";
 
 export type BatchProduct = {
   id: string;
@@ -185,7 +186,7 @@ export type CpscRawRecall = {
   URL?: string;
   RecallDate?: string;
   Description?: string;
-  Products?: Array<{ Name?: string; Model?: string; Type?: string }>;
+  Products?: Array<{ Name?: string; Description?: string; Model?: string; Type?: string }>;
   Manufacturers?: Array<{ Name?: string }>;
   Hazards?: Array<{ Name?: string }>;
   Remedies?: Array<{ Name?: string }>;
@@ -380,6 +381,104 @@ function matchProductAgainstExtra(product: BatchProduct, recall: NormalizedRecal
   );
 }
 
+// ── This week's feed (saved for every family's Recall Radar) ───────────────
+// Matching alone only saves recalls that hit a product someone owns. Recall
+// Radar is industry-wide, so every baby-related recall published in the past
+// week is saved too — the app then shows the week's recalls from our own
+// database even when a phone cannot reach the government feeds directly.
+export const WEEKLY_FEED_DAYS = 7;
+
+function weeklyCutoff(now: Date): string {
+  return new Date(now.getTime() - WEEKLY_FEED_DAYS * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** Same rule the app's live Recall Radar feed uses (cpscSearch.ts isBabyRelated). */
+export function isCpscBabyRelevant(r: CpscRawRecall): boolean {
+  const text = [
+    r.Title ?? "",
+    r.RecallHeading ?? "",
+    ...(r.Products ?? []).map((p) => `${p.Name ?? ""} ${p.Description ?? ""} ${p.Type ?? ""}`),
+  ]
+    .join(" ")
+    .toLowerCase();
+  return BABY_KEYWORDS.some((kw) => text.includes(kw));
+}
+
+/** Baby-related recalls dated within the past week, from the feeds already fetched this run. */
+export function pickWeeklyFeedRows(
+  cpscRecalls: CpscRawRecall[],
+  extraRecalls: NormalizedRecall[],
+  now: Date = new Date(),
+): RecallCatalogRow[] {
+  const cutoff = weeklyCutoff(now);
+  const rows: RecallCatalogRow[] = [];
+  for (const r of cpscRecalls) {
+    const date = r.RecallDate?.slice(0, 10);
+    if (!date || date < cutoff || !isCpscBabyRelevant(r)) continue;
+    rows.push(cpscRecallToCatalogRow(r));
+  }
+  for (const r of extraRecalls) {
+    // Extra sources are already filtered to baby-related notices when fetched.
+    const date = r.recall_date?.slice(0, 10);
+    if (!date || date < cutoff) continue;
+    rows.push(extraRecallToCatalogRow(r));
+  }
+  return rows;
+}
+
+// Copy of src/lib/cpscSearch.ts's FDA_BABY_KEYWORDS (see babyKeywords.ts for why it is a copy).
+const FDA_BABY_KEYWORDS = [
+  "infant", "baby", "formula", "breast milk", "toddler", "newborn", "child food", "baby food",
+  "nara", "enfamil", "similac", "gerber", "holle", "hipp", "kendamil", "bobbie",
+  "happy baby organics", "earth's best", "serenity kids", "little spoon", "once upon a farm",
+];
+
+/**
+ * Baby-related FDA food recalls the FDA published in the past week. FDA
+ * publishes a recall days to weeks after it started, so the window is on the
+ * publication date (report_date), and that is the date saved — it is when
+ * the recall became public.
+ */
+export async function fetchFdaWeeklyBabyRecalls(
+  fetchImpl: typeof fetch,
+  now: Date = new Date(),
+): Promise<RecallCatalogRow[]> {
+  try {
+    const fmt = (iso: string) => iso.replace(/-/g, "");
+    const start = fmt(weeklyCutoff(now));
+    const end = fmt(now.toISOString().slice(0, 10));
+    const res = await fetchImpl(
+      `https://api.fda.gov/food/enforcement.json?search=report_date:[${start}+TO+${end}]&limit=200`,
+    );
+    if (res.status === 404) return []; // nothing published this week
+    if (!res.ok) {
+      console.warn(`[recallBatch] FDA weekly feed returned ${res.status}`);
+      return [];
+    }
+    const data = await res.json().catch(() => null);
+    const results: Array<FdaRawRecall & { report_date?: string; recalling_firm?: string }> =
+      Array.isArray(data?.results) ? data.results : [];
+    return results
+      .filter((r) => {
+        const text =
+          `${r.product_description ?? ""} ${r.reason_for_recall ?? ""} ${r.recalling_firm ?? ""}`.toLowerCase();
+        return r.recall_number && FDA_BABY_KEYWORDS.some((kw) => text.includes(kw));
+      })
+      .map((r) => {
+        const d = r.report_date ?? "";
+        const iso = /^\d{8}$/.test(d) ? `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}` : null;
+        return { ...fdaRecallToCatalogRow(r), recall_date: iso };
+      })
+      .filter((row) => row.recall_date !== null);
+  } catch (err) {
+    console.warn(
+      "[recallBatch] FDA weekly feed failed:",
+      err instanceof Error ? err.message : "unknown",
+    );
+    return [];
+  }
+}
+
 // ── Orchestration ────────────────────────────────────────────────────────
 
 export type SourceStat = { ok: boolean; error: string | null; records: number };
@@ -404,10 +503,12 @@ export type RecallBatchResult = {
 export async function runRecallBatch(
   fetchImpl: typeof fetch,
   products: BatchProduct[],
+  now: Date = new Date(),
 ): Promise<RecallBatchResult> {
-  const [cpscRecalls, extraRecalls] = await Promise.all([
+  const [cpscRecalls, extraRecalls, fdaWeeklyRows] = await Promise.all([
     fetchCpscBulkRecalls(fetchImpl),
     fetchAllExtraRecallSources(fetchImpl),
+    fetchFdaWeeklyBabyRecalls(fetchImpl, now),
   ]);
 
   const catalogRows: RecallCatalogRow[] = [];
@@ -492,6 +593,13 @@ export async function runRecallBatch(
     }
   }
 
+  // 5. This week's baby-related recalls, matched or not, for Recall Radar.
+  const beforeWeekly = catalogRows.length;
+  for (const row of [...pickWeeklyFeedRows(cpscRecalls, extraRecalls, now), ...fdaWeeklyRows]) {
+    addCatalogRow(row);
+  }
+  const weeklyFeedAdded = catalogRows.length - beforeWeekly;
+
   // Enrich every catalog row with severity, content_hash, and
   // hazard_fingerprint so downstream consumers can (a) key UI on severity
   // tier, (b) re-notify when the material text changes, and (c) dedup the
@@ -528,6 +636,7 @@ export async function runRecallBatch(
     fetchCounts: {
       cpsc: cpscRecalls.length,
       extra: extraRecalls.length,
+      weekly_feed: weeklyFeedAdded,
     },
   };
 }

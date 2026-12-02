@@ -28,6 +28,7 @@ import {
   mergeRecallSources,
   classifyRecallFetchStatus,
   filterDismissedRecalls,
+  isRecallDismissed,
   type ExtraRecallRow,
   type RadarRecall,
 } from "@/lib/recallRadarMerge";
@@ -197,7 +198,7 @@ function RecallRadarPage() {
 
           {dismissedIds.size > 0 && <details className="font-body text-sm">
             <summary className="cursor-pointer">Reviewed recalls</summary>
-            <ul className="mt-3 space-y-3">{recalls.filter(r => dismissedIds.has(r.id)).map(r => <RecallCard key={r.id} recall={r} />)}</ul>
+            <ul className="mt-3 space-y-3">{recalls.filter(r => isRecallDismissed(r, dismissedIds)).map(r => <RecallCard key={r.id} recall={r} />)}</ul>
           </details>}
           <div className="rounded-2xl border border-border/40 bg-muted/30 px-4 py-3 font-body text-xs text-muted-foreground space-y-1">
             <p>

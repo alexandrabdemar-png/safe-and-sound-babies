@@ -31,6 +31,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           alert_minutes_before?: number
           bottle_type: string
@@ -81,6 +82,7 @@ export type Database = {
           id: string
           role: string
         }
+        ComputedFields: never
         Insert: {
           caregiver_user_id: string
           child_id: string
@@ -118,6 +120,7 @@ export type Database = {
           role: string
           token_hash: string
         }
+        ComputedFields: never
         Insert: {
           accepted_at?: string | null
           child_ids: string[]
@@ -152,6 +155,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           category: string
           child_id?: string | null
@@ -183,6 +187,7 @@ export type Database = {
           item_key: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -205,6 +210,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -230,6 +236,7 @@ export type Database = {
           user_id: string
           week_key: string
         }
+        ComputedFields: never
         Insert: {
           child_id?: string | null
           created_at?: string | null
@@ -265,6 +272,7 @@ export type Database = {
           relationship: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -299,6 +307,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           allergies?: string | null
           blood_type?: string | null
@@ -349,6 +358,7 @@ export type Database = {
           token_hash: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           child_id: string
           created_at?: string
@@ -392,6 +402,7 @@ export type Database = {
           product_id: string | null
           reaction_notes: string | null
         }
+        ComputedFields: never
         Insert: {
           barcode?: string | null
           brand?: string | null
@@ -451,6 +462,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           dismissed_at?: string | null
@@ -490,6 +502,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           child_id?: string | null
@@ -530,6 +543,7 @@ export type Database = {
           urgency: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -573,6 +587,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           child_id: string
@@ -620,6 +635,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           expiry_advance_days?: number
@@ -651,6 +667,7 @@ export type Database = {
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           alert_type: string
           body?: string | null
@@ -706,6 +723,7 @@ export type Database = {
           source: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           barcode: string
           brand?: string | null
@@ -753,6 +771,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           average_use_months?: number | null
           category?: string | null
@@ -812,6 +831,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           acknowledged?: boolean
           created_at?: string
@@ -879,6 +899,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           added_at?: string
           barcode?: string | null
@@ -953,6 +974,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           apns_device_token?: string | null
           avatar_url?: string | null
@@ -981,6 +1003,31 @@ export type Database = {
         }
         Relationships: []
       }
+      recall_health_checks: {
+        Row: {
+          checked_at: string
+          checks: NonNullable<Json>
+          id: string
+          status: string
+          trigger: string
+        }
+        ComputedFields: never
+        Insert: {
+          checked_at?: string
+          checks: NonNullable<Json>
+          id?: string
+          status: string
+          trigger?: string
+        }
+        Update: {
+          checked_at?: string
+          checks?: NonNullable<Json>
+          id?: string
+          status?: string
+          trigger?: string
+        }
+        Relationships: []
+      }
       recall_radar_dismissals: {
         Row: {
           created_at: string
@@ -988,6 +1035,7 @@ export type Database = {
           recall_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1018,6 +1066,7 @@ export type Database = {
           status: string
           total_matches: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           duration_ms?: number | null
@@ -1061,6 +1110,7 @@ export type Database = {
           source: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           consecutive_failures?: number
           last_attempt_at?: string | null
@@ -1109,6 +1159,7 @@ export type Database = {
           updated_at: string
           url: string | null
         }
+        ComputedFields: never
         Insert: {
           affected_date_end?: string | null
           affected_date_start?: string | null
@@ -1181,6 +1232,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           apple_original_transaction_id?: string | null
           apple_transaction_id?: string | null
@@ -1228,6 +1280,7 @@ export type Database = {
           terms_version: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           agreed_at?: string
           id?: string
@@ -1249,6 +1302,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1273,6 +1327,7 @@ export type Database = {
           source: string | null
           stage: string | null
         }
+        ComputedFields: never
         Insert: {
           consented_to_emails: boolean
           created_at?: string
@@ -1303,6 +1358,7 @@ export type Database = {
           sources_seen: number | null
           total_recalls: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
     }
@@ -1330,7 +1386,11 @@ export type Database = {
         }
         Returns: boolean
       }
-      waitlist_count: { Args: never; Returns: number }
+      run_recall_health_check_now: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      waitlist_count: { Args: Record<PropertyKey, never>; Returns: number }
     }
     Enums: {
       app_role: "admin" | "moderator" | "user"

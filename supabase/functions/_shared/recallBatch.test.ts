@@ -3,6 +3,7 @@ import {
   matchCriticalRecall,
   matchProductAgainstCpsc,
   matchProductAgainstFda,
+  pickWeeklyFeedRows,
   runRecallBatch,
   type BatchProduct,
 } from "./recallBatch";
@@ -188,7 +189,7 @@ describe("runRecallBatch", () => {
     expect(fdaMatches.map((m) => m.product_id).sort()).toEqual(["p1", "p2"]);
     // Exactly one FDA fetch per unique product name (2 unique names here),
     // not one per product.
-    const fdaCalls = fetchSpy.mock.calls.filter((c) => String(c[0]).includes("api.fda.gov"));
+    const fdaCalls = fetchSpy.mock.calls.filter((c) => !String(c[0]).includes("report_date") && String(c[0]).includes("api.fda.gov"));
     expect(fdaCalls).toHaveLength(2);
   });
 
@@ -261,5 +262,43 @@ describe("runRecallBatch", () => {
       source: "cpsc",
       source_id: "556",
     });
+  });
+});
+
+describe("this week's recalls are saved for every family's Recall Radar", () => {
+  const now = new Date("2026-12-02T13:00:00Z");
+  const cpsc = [
+    { RecallID: 1, Title: "Acme Recalls Infant Swings Due to Fall Hazard", RecallDate: "2026-11-30T00:00:00" },
+    { RecallID: 2, Title: "Acme Recalls Baby Loungers", RecallDate: "2026-11-20T00:00:00" },
+    { RecallID: 3, Title: "Acme Recalls Adult Portable Bed Rails", RecallDate: "2026-12-01T00:00:00" },
+  ];
+
+  it("keeps baby-related recalls from the past 7 days, owned by anyone or not", () => {
+    const rows = pickWeeklyFeedRows(cpsc, [], now);
+    expect(rows.map((r) => r.source_id)).toEqual(["1"]);
+    expect(rows[0]?.recall_date).toBe("2026-11-30");
+  });
+
+  it("a scan with no matching products still saves the week's recalls", async () => {
+    const fetchImpl = vi.fn(async (url: string) =>
+      jsonResponse(
+        url.includes("saferproducts.gov")
+          ? cpsc
+          : url.includes("report_date")
+            ? {
+                results: [
+                  { recall_number: "F-1", product_description: "Infant formula powder", report_date: "20261201" },
+                  { recall_number: "F-2", product_description: "Frozen pizza", report_date: "20261201" },
+                ],
+              }
+            : url.includes("api.fda.gov") || url.includes("opendatasoft.com")
+              ? { results: [] }
+              : [],
+      ),
+    ) as unknown as typeof fetch;
+    const result = await runRecallBatch(fetchImpl, [], now);
+    expect(result.matches).toEqual([]);
+    expect(result.catalogRows.map((r) => `${r.source}:${r.source_id}`).sort()).toEqual(["cpsc:1", "fda:F-1"]);
+    expect(result.catalogRows.find((r) => r.source === "fda")?.recall_date).toBe("2026-12-01");
   });
 });
