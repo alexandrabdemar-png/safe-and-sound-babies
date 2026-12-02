@@ -3,6 +3,7 @@ import { Loader2, PackageSearch, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { searchProductCatalog, type CatalogSearchResult } from "@/lib/searchProductCatalog";
+import { INLINE_SPINNER_ATTR } from "@/lib/backgroundRequest";
 
 const DEBOUNCE_MS = 350;
 
@@ -26,11 +27,18 @@ export function ProductCatalogSearch({ onPick }: Props) {
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Guards against a slower earlier search overwriting a faster later one.
   const requestIdRef = useRef(0);
+  // Cancels the in-flight search when the query changes, so stale requests
+  // don't pile up behind the one the user is actually waiting for.
+  const inFlightRef = useRef<AbortController | null>(null);
+
+  useEffect(() => () => inFlightRef.current?.abort(), []);
 
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     const trimmed = query.trim();
     if (trimmed.length < 2) {
+      inFlightRef.current?.abort();
+      requestIdRef.current++;
       setResults([]);
       setSearched(false);
       setLoading(false);
@@ -39,7 +47,10 @@ export function ProductCatalogSearch({ onPick }: Props) {
     setLoading(true);
     debounceRef.current = setTimeout(() => {
       const requestId = ++requestIdRef.current;
-      searchProductCatalog(trimmed, { supabase, fetchImpl: fetch })
+      inFlightRef.current?.abort();
+      const controller = new AbortController();
+      inFlightRef.current = controller;
+      searchProductCatalog(trimmed, { supabase, fetchImpl: fetch, signal: controller.signal })
         .then((r) => {
           if (requestId !== requestIdRef.current) return;
           setResults(r);
@@ -71,7 +82,10 @@ export function ProductCatalogSearch({ onPick }: Props) {
           maxLength={120}
         />
         {loading && (
-          <Loader2 className="absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-muted-foreground" />
+          <Loader2
+            {...{ [INLINE_SPINNER_ATTR]: "" }}
+            className="absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-muted-foreground"
+          />
         )}
       </div>
 

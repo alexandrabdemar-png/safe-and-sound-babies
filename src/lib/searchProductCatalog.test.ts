@@ -3,21 +3,34 @@ import {
   searchProductCatalog,
   mergeSearchResults,
   escapeIlikePattern,
+  CATALOG_ROWS_PER_COLUMN,
 } from "./searchProductCatalog";
+import { isBackgroundRequest } from "./backgroundRequest";
 
 function makeSupabaseMock(rowsByColumn: Record<string, unknown[]>) {
   const calls: Array<{ column: string; pattern: string }> = [];
+  const limits: number[] = [];
+  const signals: AbortSignal[] = [];
   const supabase = {
     from: () => ({
       select: () => ({
-        ilike: async (column: string, pattern: string) => {
-          calls.push({ column, pattern });
-          return { data: rowsByColumn[column] ?? [], error: null };
-        },
+        ilike: (column: string, pattern: string) => ({
+          limit: (n: number) => {
+            calls.push({ column, pattern });
+            limits.push(n);
+            const result = Promise.resolve({ data: rowsByColumn[column] ?? [], error: null });
+            return Object.assign(result, {
+              abortSignal: (signal: AbortSignal) => {
+                signals.push(signal);
+                return result;
+              },
+            });
+          },
+        }),
       }),
     }),
   };
-  return { supabase, calls };
+  return { supabase, calls, limits, signals };
 }
 
 function jsonResponse(body: unknown, ok = true): Response {
@@ -159,9 +172,9 @@ describe("searchProductCatalog orchestration", () => {
     const supabase = {
       from: () => ({
         select: () => ({
-          ilike: async () => {
-            throw new Error("db down");
-          },
+          ilike: () => ({
+            limit: () => Promise.reject(new Error("db down")),
+          }),
         }),
       }),
     };
@@ -205,5 +218,54 @@ describe("searchProductCatalog orchestration", () => {
     // there's no OR-clause/column-injection surface here to exploit —
     // confirm the mock received it as an opaque pattern, not parsed apart.
     expect(calls[0].pattern).toContain(hostile.replace(/%/g, "\\%"));
+  });
+
+  // Regression: unbounded `%query%` scans made name search slow enough that
+  // the page-level timeout replaced the "Add a product" screen.
+  it("caps rows fetched from the catalog per column", async () => {
+    const { supabase, limits } = makeSupabaseMock({});
+    const fetchImpl = vi.fn().mockResolvedValue(jsonResponse({ items: [] }));
+    await searchProductCatalog("nuna pipa", { supabase, fetchImpl });
+    expect(limits).toEqual([CATALOG_ROWS_PER_COLUMN, CATALOG_ROWS_PER_COLUMN]);
+  });
+
+  it("skips the catalog table for 2-character queries the trigram index can't serve", async () => {
+    const { supabase, calls } = makeSupabaseMock({});
+    const fetchImpl = vi.fn().mockResolvedValue(jsonResponse({ items: [] }));
+    await searchProductCatalog("ab", { supabase, fetchImpl });
+    expect(calls).toHaveLength(0);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it("tags every request as a background request so a slow search never replaces the page", async () => {
+    const { supabase, signals } = makeSupabaseMock({});
+    const fetchImpl = vi.fn().mockResolvedValue(jsonResponse({ items: [] }));
+    await searchProductCatalog("nuna", { supabase, fetchImpl });
+    expect(signals).toHaveLength(2);
+    expect(signals.every(isBackgroundRequest)).toBe(true);
+    const liveSignal = fetchImpl.mock.calls[0][1].signal as AbortSignal;
+    expect(isBackgroundRequest(liveSignal)).toBe(true);
+  });
+
+  it("aborting the caller's signal cancels the in-flight search", async () => {
+    const { supabase, signals } = makeSupabaseMock({});
+    let liveSignal: AbortSignal | undefined;
+    const fetchImpl = vi.fn((_url: string, init?: RequestInit) => {
+      liveSignal = init?.signal ?? undefined;
+      return new Promise<Response>((_resolve, reject) =>
+        liveSignal?.addEventListener("abort", () => reject(new Error("aborted"))),
+      );
+    }) as unknown as typeof fetch;
+    const controller = new AbortController();
+    const pending = searchProductCatalog("nuna", {
+      supabase,
+      fetchImpl,
+      signal: controller.signal,
+    });
+    await new Promise((r) => setTimeout(r, 0));
+    controller.abort();
+    await expect(pending).resolves.toEqual([]);
+    expect(liveSignal?.aborted).toBe(true);
+    expect(signals.every((s) => s.aborted)).toBe(true);
   });
 });

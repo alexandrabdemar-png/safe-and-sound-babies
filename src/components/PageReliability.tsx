@@ -3,6 +3,7 @@ import { useRouter, type ErrorComponentProps } from '@tanstack/react-router';
 import { Button } from '@/components/ui/button';
 import { settleWithin } from '@/lib/promiseTimeout';
 import { isSlowRequestUrl, SLOW_REQUEST_TIMEOUT_MS } from '@/integrations/supabase/authFetch';
+import { INLINE_SPINNER_ATTR, isBackgroundRequest } from '@/lib/backgroundRequest';
 
 export function PageLoadError({ reset }: Partial<ErrorComponentProps>) {
   const router = useRouter();
@@ -32,11 +33,12 @@ export function PageReliability({ children }: { children: ReactNode }) {
       const generation = pageGeneration;
       const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
       const slow = isSlowRequestUrl(url);
-      // Only plain page reads may replace the screen; uploads, saves and backend
-      // functions surface errors inline so unsaved form state is never lost.
-      const pageRead = !auth && !slow && (method === 'GET' || method === 'HEAD');
-      const controller = new AbortController();
       const signal = init?.signal ?? (input instanceof Request ? input.signal : undefined);
+      // Only plain page reads may replace the screen; uploads, saves, backend
+      // functions and background reads (search-as-you-type) surface errors
+      // inline so unsaved form state is never lost.
+      const pageRead = !auth && !slow && !isBackgroundRequest(signal) && (method === 'GET' || method === 'HEAD');
+      const controller = new AbortController();
       const abort = () => controller.abort();
       if (signal?.aborted) abort();
       signal?.addEventListener('abort', abort, { once: true });
@@ -60,7 +62,7 @@ export function PageReliability({ children }: { children: ReactNode }) {
       clearTimeout(timer);
       timer = setTimeout(() => {
         const text = document.body.innerText;
-        const spinner = document.querySelector('main .animate-spin, [role="status"] .animate-spin');
+        const spinner = document.querySelector(`main .animate-spin:not([${INLINE_SPINNER_ATTR}]), [role="status"] .animate-spin:not([${INLINE_SPINNER_ATTR}])`);
         if (/(^|\n)\s*Loading(?:…|\.\.\.|\s)/i.test(text) || (spinner && !document.querySelector('main h1, main h2'))) setFailed(true);
       }, 20000);
     };
