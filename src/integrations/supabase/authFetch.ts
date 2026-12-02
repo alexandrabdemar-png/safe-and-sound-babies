@@ -1,3 +1,4 @@
+import { isBackgroundRequest, markBackgroundRequest } from "@/lib/backgroundRequest";
 // fetch for the Supabase client: puts a time limit on Supabase *auth*
 // requests (sign-in, sign-up, token refresh…) and logs each one's status code
 // and duration to the auth diagnostics log.
@@ -59,6 +60,9 @@ export function createAuthFetch(
       controller.abort();
     }, requestTimeout);
     const outer = init?.signal;
+    // Keep the caller's "background request" tag on the signal we hand down,
+    // so PageReliability still recognises it.
+    if (isBackgroundRequest(outer)) markBackgroundRequest(controller.signal);
     const onOuterAbort = () => controller.abort();
     if (outer) {
       if (outer.aborted) controller.abort();

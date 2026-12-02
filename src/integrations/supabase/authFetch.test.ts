@@ -1,3 +1,4 @@
+import { isBackgroundRequest, markBackgroundRequest } from "@/lib/backgroundRequest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createAuthFetch, AUTH_REQUEST_TIMEOUT_MS } from "./authFetch";
 import { clearAuthDiagnostics, readAuthDiagnostics } from "@/lib/authDiagnostics";
@@ -92,5 +93,23 @@ describe("createAuthFetch", () => {
     const req = authFetch(AUTH_URL, { signal: caller.signal });
     caller.abort();
     await expect(req).rejects.toThrow(/Aborted/);
+  });
+});
+
+describe("createAuthFetch background-request tag", () => {
+  it("keeps the caller's background tag on the signal it passes down", async () => {
+    let seen: AbortSignal | undefined;
+    const fetchImpl = createAuthFetch(async (_input, init) => {
+      seen = init?.signal ?? undefined;
+      return new Response("[]");
+    });
+    const tagged = markBackgroundRequest(new AbortController().signal);
+    await fetchImpl("https://x.supabase.co/rest/v1/product_catalog", { signal: tagged });
+    expect(isBackgroundRequest(seen)).toBe(true);
+
+    await fetchImpl("https://x.supabase.co/rest/v1/product_catalog", {
+      signal: new AbortController().signal,
+    });
+    expect(isBackgroundRequest(seen)).toBe(false);
   });
 });
