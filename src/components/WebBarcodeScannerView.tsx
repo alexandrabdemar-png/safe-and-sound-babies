@@ -62,6 +62,12 @@ export function WebBarcodeScannerView({
   const detectedRef = useRef(false);
   const [starting, setStarting] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Latest callbacks, so the camera effect doesn't restart on every parent
+  // re-render but also never calls a stale closure from the first render.
+  const onDetectedRef = useRef(onDetected);
+  const onErrorRef = useRef(onError);
+  onDetectedRef.current = onDetected;
+  onErrorRef.current = onError;
 
   useEffect(() => {
     if (!active) return;
@@ -85,7 +91,7 @@ export function WebBarcodeScannerView({
           if (detectedRef.current) return;
           detectedRef.current = true;
           hapticSuccess();
-          onDetected(decodedText);
+          onDetectedRef.current(decodedText);
         },
         () => {
           // Per-frame "nothing decoded yet" callback — expected on nearly
@@ -111,7 +117,7 @@ export function WebBarcodeScannerView({
         const msg = e instanceof Error ? e.message : "Could not start camera";
         setError(msg);
         setStarting(false);
-        onError?.(msg);
+        onErrorRef.current?.(msg);
       });
 
     return () => {
@@ -126,7 +132,6 @@ export function WebBarcodeScannerView({
           // revoked mid-scan) — nothing actionable to do here.
         });
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, containerId]);
 
   return (
