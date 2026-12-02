@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { validateBarcode } from "@/lib/barcodeValidation";
 import { toast } from "sonner";
 import {
   AlertTriangle,
@@ -513,7 +514,36 @@ function NewProductPage() {
           onClose={() => setScannerOpen(false)}
           onDetected={(code) => {
             setBarcode(code);
-            toast.success(`Scanned ${code}`);
+            // Previously this only filled the barcode, so scanning from the
+            // form left "Product name" blank. Look the product up the same
+            // way the Scan page does and fill in whatever is still empty.
+            const validation = validateBarcode(code);
+            if (!validation.ok) {
+              toast.error(validation.reason);
+              return;
+            }
+            const toastId = toast.loading("Looking up product…");
+            supabase.functions
+              .invoke("lookup-product", { body: { barcode: validation.barcode } })
+              .then(({ data, error }) => {
+                if (error) throw error;
+                const p = data?.found ? (data.product as { name?: string | null; brand?: string | null; category?: string | null }) : null;
+                const foundName = p?.name?.trim() ?? "";
+                if (!foundName) {
+                  toast.info("Couldn't find that product — please type the name.", { id: toastId });
+                  return;
+                }
+                setName((prev) => prev.trim() || foundName);
+                const foundBrand = p?.brand?.trim();
+                if (foundBrand) setBrand((prev) => prev.trim() || foundBrand);
+                const guessed = guessCategoryFromText(`${p?.category ?? ""} ${foundName}`);
+                if (guessed) setCategory((prev) => prev || guessed);
+                toast.success(`Found ${foundName}`, { id: toastId });
+              })
+              .catch((err: unknown) => {
+                logError("[products/new] barcode lookup failed:", err);
+                toast.error("Lookup failed — please type the product name.", { id: toastId });
+              });
           }}
         />
       </Suspense>
