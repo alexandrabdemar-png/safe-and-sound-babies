@@ -1,6 +1,6 @@
 import { SUPPORT_EMAIL } from "@/lib/constants";
 
-export const PRIVACY_POLICY_UPDATED = "November 18, 2026";
+export const PRIVACY_POLICY_UPDATED = "December 2, 2026";
 
 export const PRIVACY_POLICY = `Peace of Mine — Privacy Policy
 Last updated: ${PRIVACY_POLICY_UPDATED}
@@ -33,7 +33,7 @@ About your account
 • Subscription status — used to determine which features you have access to.
 • Push notification identifiers (optional) — if you enable notifications, we store a device token (iOS) or browser push subscription (web) so we can deliver safety alerts to that device. This is removed automatically if delivery ever fails permanently (for example, if you uninstall the app), or immediately when you delete your account. Turning off individual alert categories in the app's notification settings does not delete the stored token — it only stops that category of alert from being sent to it.
 • Home safety profile (optional) — details like whether your home has stairs, pets, a pool, or a car, used only to tailor which safety suggestions we show you.
-• Feedback and bug reports (optional) — if you use the in-app feedback form, the message you write is emailed to our support inbox together with your account email address and the app version. Because it becomes an email in our support inbox, it is not stored in your account record and is not removed by deleting your account (see Section 4).
+• Feedback and bug reports (optional) — if you use the in-app feedback form, the message you write is emailed to our support inbox together with your account email address, the app version, and any screenshots you choose to attach. Unless you switch it off in the form, it also includes basic device details (device type and OS version, browser/user-agent string, screen size, language, time zone, and the app screen you were on) to help us fix problems. Screenshots are only emailed, never stored in our database. Because it becomes an email in our support inbox, it is not stored in your account record and is not removed by deleting your account (see Section 4).
 • Caregiver invites (optional, Pro feature) — if you invite a co-parent, grandparent, or nanny to share access to a child's profile, we store the invitee's email address and send them an invite link. The link expires after 7 days if not accepted.
 
 What we do NOT collect
@@ -92,7 +92,7 @@ Your data is kept for as long as your account is active. If you delete your acco
 Database backups and server logs are retained by our hosting provider according to the retention settings of the current hosting plan. Those settings may not include a fixed 7-day window (for example, automated backups may be shorter or not available on some plans). If deleted data still exists in a backup or log at the time of deletion, it is kept only until that backup or log expires as part of the provider's normal cycle and is used only for disaster recovery. If you need the exact retention window for your account, email ${SUPPORT_EMAIL} and we will confirm the current plan settings.
 
 What is NOT removed by deleting your account:
-• Feedback and bug reports you sent us — these are emailed to our support inbox and also stored in our feedback table. Deleting your account unlinks the feedback from you (your user ID is removed), but the message text remains. Email ${SUPPORT_EMAIL} and we will delete the message itself on request.
+• Feedback and bug reports you sent us — these are emailed to our support inbox and the message and device details are also stored in our feedback table. Deleting your account unlinks the feedback from you (your user ID is removed), but the message text remains. Email ${SUPPORT_EMAIL} and we will delete the message itself on request.
 • Shared product-catalog entries created by a barcode scan — these hold only a product's name, brand, barcode, and category, contain nothing about you or your child, and are not linked to your account.
 • Anonymised aggregate statistics (counts only, no personal data), which may be retained indefinitely.
 

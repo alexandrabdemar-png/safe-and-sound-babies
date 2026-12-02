@@ -1,14 +1,21 @@
 // Supabase Edge Function: submit-feedback
 //
-// POST { type: "Bug report" | "Feature request" | "General feedback", message: string, appVersion?: string } →
-//   { ok: true }
+// POST {
+//   category: "bug" | "safety_data" | "idea" | "other",   // or legacy `type` from older builds
+//   message: string,
+//   appVersion?: string,
+//   okToContact?: boolean,          // default true — sets the email's Reply-To to the parent
+//   context?: { platform, screen, userAgent, display, language, timeZone, online, plan },
+//   screenshots?: [{ dataUrl: "data:image/jpeg;base64,..." }]   // up to 3
+// } → { ok: true }
 //
-// The real implementation of the profile page's "Share feedback" form
-// (FeedbackSection). Saves to public.feedback (migration 20260819000000)
-// and emails a copy to SUPPORT_EMAIL (src/lib/constants.ts —
-// peaceofminebaby@gmail.com) so bug reports/feature requests/general
-// feedback actually reach someone instead of sitting in a table nobody's
-// watching.
+// The real implementation of the in-app "Send feedback" sheet
+// (src/components/FeedbackSheet.tsx). Saves to public.feedback and emails a
+// copy to SUPPORT_EMAIL (src/lib/constants.ts) with screenshots attached and
+// Reply-To set to the parent, so answering is one tap on "Reply".
+//
+// Screenshots are emailed only — never stored in the database or storage —
+// so the support inbox is the single copy (see privacy policy, Section 1).
 //
 // Runs as an edge function (rather than a TanStack server function) for the
 // same reason as send-caregiver-invite: RESEND_API_KEY / NOTIFY_FROM_EMAIL
@@ -16,8 +23,13 @@
 //
 // verify_jwt is enabled for this function (see supabase/config.toml).
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { isValidFeedbackType, buildFeedbackEmail } from "../_shared/feedback.ts";
-import { sendFallbackEmail } from "../_shared/notify.ts";
+import {
+  buildFeedbackEmail,
+  parseScreenshots,
+  resolveFeedbackCategory,
+  sanitizeContext,
+  sendFeedbackEmail,
+} from "../_shared/feedback.ts";
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -27,6 +39,8 @@ const CORS_HEADERS = {
 // Keep in sync with SUPPORT_EMAIL in src/lib/constants.ts.
 const FEEDBACK_RECIPIENT = "peaceofminebaby@gmail.com";
 const MAX_MESSAGE_LENGTH = 5000;
+/** Per signed-in user, per rolling hour — enough for a frustrated parent, not for a script. */
+const MAX_PER_HOUR = 10;
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -39,20 +53,24 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS_HEADERS });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
-  let type: string | undefined;
-  let message: string | undefined;
-  let appVersion: string | null = null;
+  let body: Record<string, unknown>;
   try {
-    const body = await req.json();
-    type = typeof body?.type === "string" ? body.type : undefined;
-    message = typeof body?.message === "string" ? body.message.trim() : undefined;
-    appVersion = typeof body?.appVersion === "string" ? body.appVersion : null;
+    body = await req.json();
+    if (!body || typeof body !== "object") throw new Error("not an object");
   } catch {
     return json({ error: "Invalid JSON body" }, 400);
   }
-  if (!isValidFeedbackType(type)) return json({ error: "Invalid feedback type" }, 400);
-  if (!message) return json({ error: "Message is required" }, 400);
+
+  const category = resolveFeedbackCategory(body);
+  if (!category) return json({ error: "Please choose what your feedback is about" }, 400);
+  const message = typeof body.message === "string" ? body.message.trim() : "";
+  if (!message) return json({ error: "Please write a short message" }, 400);
   if (message.length > MAX_MESSAGE_LENGTH) return json({ error: "Message is too long" }, 400);
+  const appVersion = typeof body.appVersion === "string" ? body.appVersion.slice(0, 40) : null;
+  const okToContact = body.okToContact !== false;
+  const context = sanitizeContext(body.context);
+  const shots = parseScreenshots(body.screenshots);
+  if ("error" in shots) return json({ error: shots.error }, 400);
 
   const supabase = createClient(
     Deno.env.get("SUPABASE_URL")!,
@@ -66,29 +84,62 @@ Deno.serve(async (req) => {
   const userId = userData.user?.id ?? null;
   const userEmail = userData.user?.email ?? null;
 
-  const { error: insertErr } = await supabase.from("feedback").insert({
-    user_id: userId,
-    type,
-    message,
-    app_version: appVersion,
-  });
+  if (userId) {
+    const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    const { count } = await supabase
+      .from("feedback")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId)
+      .gte("created_at", since);
+    if ((count ?? 0) >= MAX_PER_HOUR) {
+      return json(
+        { error: "Thanks for all the feedback! Please wait a little before sending more." },
+        429,
+      );
+    }
+  }
+
+  const { data: row, error: insertErr } = await supabase
+    .from("feedback")
+    .insert({
+      user_id: userId,
+      type: category, // legacy column, kept populated for older queries
+      category,
+      message,
+      app_version: appVersion,
+      context,
+      ok_to_contact: okToContact,
+      screenshot_count: shots.attachments.length,
+    })
+    .select("id")
+    .single();
   if (insertErr) return json({ error: insertErr.message }, 500);
 
   // Best-effort: the feedback is already saved above regardless of whether
   // this email goes through, so a Resend hiccup shouldn't turn an
-  // already-successful submission into an error response for the user.
-  const { subject, text } = buildFeedbackEmail(type, message, appVersion, userEmail);
-  const emailResult = await sendFallbackEmail(
-    fetch,
-    Deno.env.get("RESEND_API_KEY"),
-    Deno.env.get("NOTIFY_FROM_EMAIL") ?? "noreply@peace-of-mine.app",
-    FEEDBACK_RECIPIENT,
+  // already-successful submission into an error for the parent. `emailed`
+  // records the outcome so undelivered feedback can be found in the table.
+  const { subject, text } = buildFeedbackEmail({
+    category,
+    message,
+    appVersion,
+    userEmail,
+    okToContact,
+    context,
+    screenshotCount: shots.attachments.length,
+  });
+  const emailResult = await sendFeedbackEmail(fetch, Deno.env.get("RESEND_API_KEY"), {
+    from: Deno.env.get("NOTIFY_FROM_EMAIL") ?? "noreply@peace-of-mine.app",
+    to: FEEDBACK_RECIPIENT,
+    replyTo: okToContact ? userEmail : null,
     subject,
     text,
-  );
+    attachments: shots.attachments,
+  });
   if (!emailResult.ok) {
     console.warn("[submit-feedback] email delivery failed:", emailResult.reason);
   }
+  await supabase.from("feedback").update({ emailed: emailResult.ok }).eq("id", row.id);
 
   return json({ ok: true });
 });

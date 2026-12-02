@@ -10,8 +10,9 @@ import { Input } from "@/components/ui/input";
 import {
   LogOut, User as UserIcon, Sparkles, Loader2, Plus, Trash2,
   Download, CreditCard, Shield, Share2, Gift, Copy, Check, HelpCircle, MessageSquare,
-  FileText, KeyRound,
+  FileText, KeyRound, ChevronRight,
 } from "lucide-react";
+import { FeedbackSheet } from "@/components/FeedbackSheet";
 import { BellIcon } from "@/components/BellIcon";
 
 import { useSubscription } from "@/hooks/useSubscription";
@@ -375,7 +376,7 @@ function ProfilePage() {
         <ShareSection />
 
         {/* Feedback */}
-        <FeedbackSection />
+        <FeedbackSection plan={subLoading ? undefined : isPro ? 'Pro' : 'Free'} />
 
         {/* Delete account */}
         <section className="rounded-3xl border border-destructive/30 bg-card p-5 mb-6">
@@ -794,92 +795,23 @@ function ShareSection() {
   );
 }
 
-const FEEDBACK_TYPES = ["Something isn't working", "Feature request", "General feedback"] as const;
-type FeedbackType = (typeof FEEDBACK_TYPES)[number];
-
-function FeedbackSection() {
+function FeedbackSection({ plan }: { plan?: string }) {
   const [open, setOpen] = useState(false);
-  const [type, setType] = useState<FeedbackType>("General feedback");
-  const [message, setMessage] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [done, setDone] = useState(false);
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!message.trim()) return;
-    setSubmitting(true);
-    try {
-      const { error } = await supabase.functions.invoke("submit-feedback", {
-        body: { type, message: message.trim(), appVersion: APP_VERSION },
-      });
-      if (error) throw error;
-      setDone(true);
-      setMessage("");
-    } catch (err) {
-      toast.error(await extractFunctionsErrorMessage(err, "Could not send feedback — please try again."));
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
   return (
     <section className="rounded-3xl border border-border/60 bg-card p-5">
-      <button
-        type="button"
-        onClick={() => { setOpen((o) => !o); setDone(false); }}
-        className="flex w-full items-center justify-between gap-3"
-      >
+      <button type="button" onClick={() => setOpen(true)} className="flex w-full items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary">
             <MessageSquare className="h-4 w-4" />
           </div>
           <div className="text-left">
-            <p className="font-display text-base font-semibold">Share feedback</p>
-            <p className="font-body text-xs text-muted-foreground">Help us improve Peace of Mine</p>
+            <p className="font-display text-base font-semibold">Send feedback</p>
+            <p className="font-body text-xs text-muted-foreground">Report a problem or share an idea</p>
           </div>
         </div>
-        <span className="text-muted-foreground text-lg leading-none">{open ? "−" : "+"}</span>
+        <ChevronRight className="h-4 w-4 text-muted-foreground" />
       </button>
-
-      {open && (
-        <div className="mt-4">
-          {done ? (
-            <div className="rounded-2xl bg-primary/8 border border-primary/20 px-4 py-4 text-center">
-              <p className="font-display text-base font-semibold text-primary mb-1">Thank you — we read every message.</p>
-              <p className="font-body text-xs text-muted-foreground">Your feedback helps make Peace of Mine better for every family.</p>
-              <button type="button" onClick={() => { setDone(false); setOpen(false); }} className="mt-3 font-body text-xs font-medium text-primary underline underline-offset-2">
-                Close
-              </button>
-            </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-3">
-              <div>
-                <label className="block font-body text-xs font-medium text-muted-foreground mb-1.5">What type of feedback?</label>
-                <select
-                  value={type}
-                  onChange={(e) => setType(e.target.value as FeedbackType)}
-                  className="w-full rounded-xl border border-border bg-background px-3 py-2.5 font-body text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary/40"
-                >
-                  {FEEDBACK_TYPES.map((t) => <option key={t}>{t}</option>)}
-                </select>
-              </div>
-              <div>
-                <label className="block font-body text-xs font-medium text-muted-foreground mb-1.5">Your message</label>
-                <textarea
-                  value={message}
-                  onChange={(e) => setMessage(e.target.value)}
-                  placeholder="Tell us what's on your mind…"
-                  rows={4}
-                  className="w-full rounded-xl border border-border bg-background px-3 py-2.5 font-body text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary/40 resize-none"
-                />
-              </div>
-              <Button type="submit" disabled={submitting || !message.trim()} className="w-full rounded-full">
-                {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : "Send feedback"}
-              </Button>
-            </form>
-          )}
-        </div>
-      )}
+      <FeedbackSheet open={open} onOpenChange={setOpen} plan={plan} />
     </section>
   );
 }
