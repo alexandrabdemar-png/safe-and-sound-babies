@@ -88,18 +88,30 @@ function NativeMlKitBarcodeScannerView({
   const stopRef = useRef<(() => Promise<void>) | null>(null);
   const [permissionDenied, setPermissionDenied] = useState(false);
 
+  // Callers pass fresh inline callbacks on every render. Keep the latest ones
+  // in refs so the camera effect below depends only on `active` — previously
+  // it listed these callbacks as deps, so ANY parent re-render tore down and
+  // restarted the native camera session mid-scan.
+  const onDetectedRef = useRef(onDetected);
+  const onErrorRef = useRef(onError);
+  const onCancelRef = useRef(onCancel);
+  onDetectedRef.current = onDetected;
+  onErrorRef.current = onError;
+  onCancelRef.current = onCancel;
+
   const cancel = useCallback(() => {
     if (detectedRef.current) return;
     detectedRef.current = true;
     void stopRef.current?.();
-    onCancel?.();
-  }, [onCancel]);
+    onCancelRef.current?.();
+  }, []);
 
   useEffect(() => {
     if (!active) return;
     detectedRef.current = false;
     setPermissionDenied(false);
     let cancelled = false;
+    const abort = new AbortController();
     let session: BarcodeSession | null = null;
 
     (async () => {
@@ -127,39 +139,47 @@ function NativeMlKitBarcodeScannerView({
               if (detectedRef.current) return;
               detectedRef.current = true;
               hapticSuccess();
-              onDetected(code);
+              onDetectedRef.current(code);
             },
             onError: (message) => {
+              if (cancelled) return;
               setPermissionDenied(true);
-              onError?.(message);
+              onErrorRef.current?.(message);
             },
             setTransparent: setPageTransparent,
           },
+          { signal: abort.signal },
         );
+        if (cancelled) {
+          await session?.stop();
+          return;
+        }
         stopRef.current = session?.stop ?? null;
-        if (cancelled) await session?.stop();
       } catch (e) {
         if (cancelled || detectedRef.current) return;
         const message =
           e instanceof Error ? e.message : "Could not start scanner";
         if (/cancel/i.test(message)) {
-          onCancel?.();
+          onCancelRef.current?.();
         } else {
-          onError?.(message);
+          onErrorRef.current?.(message);
         }
       }
     })();
 
-
     return () => {
       cancelled = true;
+      abort.abort();
       stopRef.current = null;
-      void session?.stop();
-      // Belt-and-braces: never leave the app invisible if we unmounted
-      // before the session was even created.
-      setPageTransparent(false);
+      if (session) {
+        void session.stop();
+      } else {
+        // Unmounted before the session existed. The aborted start cleans up
+        // after itself; this just makes sure the app is never left invisible.
+        setPageTransparent(false);
+      }
     };
-  }, [active, onDetected, onError, onCancel]);
+  }, [active]);
 
   // Camera never started (e.g. permission declined): there is no native
   // preview to overlay, so rendering a full-screen layer would just swallow
