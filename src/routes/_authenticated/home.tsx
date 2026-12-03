@@ -13,7 +13,6 @@ import {
   Gift,
   Loader2,
   Package,
-  Radio,
   RefreshCw,
   Settings,
   Sparkles,
@@ -1360,32 +1359,11 @@ export function RecallRadarCard({
 }) {
   return (
     <div className="space-y-2">
-      {/* Recall Radar — industry-wide, every baby/kids recall published
-          recently, regardless of what this user owns. Links to the full
-          public-database list. */}
-      <Link
-        to="/recall-radar"
-        className="flex items-center justify-between rounded-2xl border border-border/60 bg-card px-4 py-3.5 transition-colors hover:border-primary/40"
-      >
-        <div className="flex items-center gap-3">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
-            <Radio className="h-4 w-4" />
-          </span>
-          <div>
-            <p className="font-body text-sm font-semibold">Recall Radar</p>
-            <p className="font-body text-[11px] text-muted-foreground">
-              {count === null ? "Checking recalls…" : count > 0
-                ? `${count} new recall${count > 1 ? "s" : ""} to review, industry-wide`
-                : "No new recalls to review, industry-wide"}
-            </p>
-          </div>
-        </div>
-        <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-      </Link>
-
       {/* Live industry-wide preview so a parent who never added the product
-          still sees the week's recalls without tapping through. */}
-      <WeeklyTopRecalls />
+          still sees the week's recalls without tapping through. Its "See all"
+          is the way into Recall Radar (the separate Recall Radar row above
+          it repeated the same thing and was removed). */}
+      <WeeklyTopRecalls reviewCount={count} />
 
       {/* Alerts for [Child] — only recalls matched to products this user
           actually added. A separate section on purpose: this is a

@@ -335,6 +335,7 @@ function NewProductPage() {
 
             <Field label="Product name" required>
               <ProductNameInput
+                id="product-name"
                 value={name}
                 onChange={setName}
                 onPick={(r) => {
@@ -512,6 +513,7 @@ function NewProductPage() {
         <BarcodeScanner
           open={scannerOpen}
           onClose={() => setScannerOpen(false)}
+          manualEntryFieldId="product-name"
           onDetected={(code) => {
             setBarcode(code);
             // Previously this only filled the barcode, so scanning from the
@@ -848,10 +850,12 @@ function ProductSearchAI({ onPick }: { onPick: (r: ProductSearchResult) => void 
  * the form from here — the parent still reviews and taps Save.
  */
 function ProductNameInput({
+  id,
   value,
   onChange,
   onPick,
 }: {
+  id?: string;
   value: string;
   onChange: (v: string) => void;
   onPick: (r: CatalogSearchResult) => void;
@@ -889,6 +893,7 @@ function ProductNameInput({
   return (
     <div className="relative">
       <Input
+        id={id}
         value={value}
         onChange={(e) => {
           onChange(e.target.value);

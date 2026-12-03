@@ -447,7 +447,12 @@ function ScanPage() {
       <Header />
       <main className="flex-1 px-5 sm:px-6">
         <div className="mx-auto max-w-md">
-          {step === "scanning" && <ScanView onDetected={handleDetected} />}
+          {step === "scanning" && (
+            <ScanView
+              onDetected={handleDetected}
+              onManualEntry={() => void navigate({ to: "/products/new" })}
+            />
+          )}
           {step === "looking-up" && (
             <div className="rounded-3xl bg-card border border-border px-6 py-12 text-center">
               <Loader2 className="mx-auto h-6 w-6 animate-spin text-primary" />
@@ -881,7 +886,13 @@ function ScanPage() {
   }
 }
 
-function ScanView({ onDetected }: { onDetected: (code: string) => void }) {
+function ScanView({
+  onDetected,
+  onManualEntry,
+}: {
+  onDetected: (code: string) => void;
+  onManualEntry: () => void;
+}) {
   const [error, setError] = useState<string | null>(null);
   const [detected, setDetected] = useState(false);
 
@@ -898,6 +909,10 @@ function ScanView({ onDetected }: { onDetected: (code: string) => void }) {
           active={!detected}
           onDetected={handleDetected}
           onError={setError}
+          onManualEntry={() => {
+            setDetected(true);
+            onManualEntry();
+          }}
           className="relative h-full w-full"
         />
         <div className="pointer-events-none absolute inset-x-10 top-1/2 h-px -translate-y-1/2 bg-primary/80" />

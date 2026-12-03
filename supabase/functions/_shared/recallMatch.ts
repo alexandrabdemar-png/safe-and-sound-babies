@@ -47,6 +47,16 @@ const NOISE_WORDS = new Set([
   "pack",
   "size",
   "model",
+  // Store-listing descriptors. Product names picked from search or a barcode
+  // lookup are retail titles ("Munchkin 360 Cloud High Chair, Grey, 2 Count"),
+  // and recall notices almost never repeat the color or pack size. Since every
+  // remaining word must appear in the notice, keeping these made a real
+  // recall slip past. Over-alerting beats a missed recall here.
+  "black", "white", "grey", "gray", "pink", "blue", "green", "red", "yellow",
+  "purple", "beige", "tan", "navy", "teal", "coral", "mint", "ivory", "cream",
+  "charcoal", "silver", "gold", "brown", "orange", "multicolor", "color", "colour",
+  "count", "ct", "pk", "pc", "pcs", "piece", "pieces", "oz", "ounce", "ounces",
+  "ml", "lb", "lbs", "each", "assorted",
   // Common short stopwords — needed now that the minimum token length is 2
   // (see below) instead of 3, so short-but-meaningful tokens like model
   // suffixes ("RX", "LX") survive without also letting ordinary short

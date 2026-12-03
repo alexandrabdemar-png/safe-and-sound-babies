@@ -302,3 +302,36 @@ describe("this week's recalls are saved for every family's Recall Radar", () => 
     expect(result.catalogRows.find((r) => r.source === "fda")?.recall_date).toBe("2026-12-01");
   });
 });
+
+// Regression: a product picked from search is saved under its store-listing
+// title, which carries a color/pack suffix that recall notices never repeat.
+// The every-30-minutes job must still match it.
+describe("products saved from search are still matched by the recall job", () => {
+  const recall = {
+    RecallID: 99999,
+    Title: "Munchkin Recalls 360 Cloud High Chairs Due to Fall Hazard",
+    Products: [{ Name: "Munchkin 360 Cloud High Chair", Type: "High Chairs" }],
+    Manufacturers: [{ Name: "Munchkin Inc." }],
+  };
+  const product = (name: string): BatchProduct => ({
+    id: "p1",
+    user_id: "u1",
+    name,
+    brand: "Munchkin",
+    category: "high_chair",
+    model: null,
+  });
+
+  it("matches the clean product name", () => {
+    expect(matchProductAgainstCpsc(product("360 Cloud High Chair"), recall)).toBe(true);
+  });
+
+  it("matches a retail listing title with color and pack size", () => {
+    expect(matchProductAgainstCpsc(product("Munchkin 360 Cloud High Chair, Grey"), recall)).toBe(true);
+    expect(matchProductAgainstCpsc(product("Munchkin 360 Cloud High Chair - White, 1 Count"), recall)).toBe(true);
+  });
+
+  it("still does not match a different Munchkin product", () => {
+    expect(matchProductAgainstCpsc(product("Munchkin LATCH Bottle, Blue"), recall)).toBe(false);
+  });
+});

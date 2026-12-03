@@ -789,3 +789,12 @@ describe("recallSourceLabel — narrative agency name now covers every source, n
     expect(recallSourceLabel({ source: "eu_safety_gate" })).toBe("EU Safety Gate");
   });
 });
+
+describe("fuzzyMatchProduct — store-listing names (on-save check)", () => {
+  it("ignores color and pack-size words recall notices don't repeat", async () => {
+    const { fuzzyMatchProduct } = await import("./recallCheck");
+    const recall = "Munchkin Recalls 360 Cloud High Chairs Due to Fall Hazard";
+    expect(fuzzyMatchProduct("Munchkin 360 Cloud High Chair, Grey", recall)).toBe(true);
+    expect(fuzzyMatchProduct("Munchkin LATCH Bottle, Grey", recall)).toBe(false);
+  });
+});

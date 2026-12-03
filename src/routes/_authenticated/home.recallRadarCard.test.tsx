@@ -57,7 +57,9 @@ async function renderCardAt(
 }
 
 describe("RecallRadarCard — link targets actually resolve (regression: 'tapping it didn't lead anywhere')", () => {
-  it('renders exactly one real <a href="/recall-radar"> for the industry-wide recall count row', async () => {
+  // The standalone "Recall Radar" row was removed (it repeated "This week's
+  // top recalls"); the preview's "See all" is now the one way in from Home.
+  it('renders exactly one real <a href="/recall-radar"> (the top-recalls "See all")', async () => {
     const html = await renderCardAt("/home", { count: 13, matchedCount: 0, childName: "Remi" });
 
     // The count text must actually be present and inside an anchor whose
@@ -80,6 +82,12 @@ describe("RecallRadarCard — link targets actually resolve (regression: 'tappin
   it("still renders the /recall-radar link even when the count is zero (no new recalls)", async () => {
     const html = await renderCardAt("/home", { count: 0, matchedCount: 0, childName: "Remi" });
     expect(html).toMatch(/<a\s+[^>]*href="\/recall-radar"[^>]*>/);
+  });
+
+  it("shows the to-review count on the See all link and no separate Recall Radar row", async () => {
+    const html = await renderCardAt("/home", { count: 21, matchedCount: 0, childName: "Remi" });
+    expect(html).toContain("See all 21");
+    expect(html).not.toContain("to review, industry-wide");
   });
 
   it("the separate 'Alerts for [child]' row points at /alerts, not /recall-radar — the two links must stay distinct", async () => {

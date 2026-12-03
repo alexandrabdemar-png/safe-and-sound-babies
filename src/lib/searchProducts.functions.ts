@@ -122,6 +122,140 @@ export function parseSearchResults(raw: string): ProductSearchResult[] {
     .filter((r): r is ProductSearchResult => r !== null);
 }
 
+/**
+ * Like parseSearchResults, but also accepts the other shapes models return
+ * despite the prompt: an object wrapping the array ({"products": [...]}) or
+ * a single bare object. Each of these previously parsed to zero results and
+ * showed "No matches found" for real products.
+ */
+export function parseSearchResponse(raw: string): ProductSearchResult[] {
+  const direct = parseSearchResults(raw);
+  if (direct.length > 0) return direct;
+  const trimmed = raw.trim();
+  const fence = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const body = fence ? fence[1].trim() : trimmed;
+  const start = body.indexOf("{");
+  const end = body.lastIndexOf("}");
+  if (start === -1 || end < start) return [];
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(body.slice(start, end + 1));
+  } catch {
+    return [];
+  }
+  if (!parsed || typeof parsed !== "object") return [];
+  const wrapped = Object.values(parsed as Record<string, unknown>).find(Array.isArray);
+  const items = wrapped ? (wrapped as unknown[]) : [parsed];
+  return items
+    .map(sanitizeSearchResult)
+    .filter((r): r is ProductSearchResult => r !== null);
+}
+
+/** Replacement windows (days) per category, mirroring the reference table in SYSTEM_PROMPT. */
+const CATEGORY_DEFAULT_DAYS: Record<string, number> = {
+  pacifier: 42,
+  car_seat: 2555,
+  crib: 3650,
+  bottle: 180,
+  breast_milk: 4,
+  formula: 30,
+  baby_food: 2,
+  swaddle: 365,
+  stroller: 3650,
+  carrier: 1825,
+  bouncer: 1825,
+  swing: 1825,
+  high_chair: 1825,
+  bath: 1825,
+  monitor: 3650,
+};
+
+/** Maps free text to one of the categories SYSTEM_PROMPT allows. */
+export function guessSearchCategory(text: string): string {
+  const t = text.toLowerCase();
+  if (/car ?seat/.test(t)) return "car_seat";
+  if (/high ?chair|booster seat/.test(t)) return "high_chair";
+  if (/crib|bassinet|play ?yard|pack ?n ?play/.test(t)) return "crib";
+  if (/stroller|pram/.test(t)) return "stroller";
+  if (/carrier|baby wrap|sling/.test(t)) return "carrier";
+  if (/swing/.test(t)) return "swing";
+  if (/bouncer|rocker/.test(t)) return "bouncer";
+  if (/pacifier|soother/.test(t)) return "pacifier";
+  if (/swaddle|sleep ?sack/.test(t)) return "swaddle";
+  if (/formula/.test(t)) return "formula";
+  if (/breast ?milk/.test(t)) return "breast_milk";
+  if (/baby food|puree|pouch/.test(t)) return "baby_food";
+  if (/bottle|sippy/.test(t)) return "bottle";
+  if (/\bbath|tub\b/.test(t)) return "bath";
+  if (/monitor/.test(t)) return "monitor";
+  return "";
+}
+
+/**
+ * Turns real product listings (from the UPCitemdb keyword search) into
+ * search results, used when the AI lookup returns nothing. Their names are
+ * real retail names, which is what the recall matcher needs anyway.
+ */
+export function listingsToSearchResults(
+  listings: Array<{ name: string; brand: string | null; category?: string | null }>,
+): ProductSearchResult[] {
+  return listings.slice(0, 5).map((l) => {
+    const category = guessSearchCategory(`${l.category ?? ""} ${l.name}`);
+    const days = CATEGORY_DEFAULT_DAYS[category] ?? 0;
+    return {
+      name: l.name,
+      brand: l.brand ?? "",
+      category,
+      model: "",
+      safe_use_duration_days: days,
+      safe_use_notes: days
+        ? "Typical replacement window for this kind of product — check the manufacturer's label for your exact model."
+        : "Check the manufacturer's label for replacement guidance.",
+      age_range: "",
+      cpsc_product_type: category.replace(/_/g, " "),
+    };
+  });
+}
+
+/** Tried in order: a model that errors (retired, overloaded) or returns nothing falls through to the next. */
+const SEARCH_MODELS = ["google/gemini-3-flash-preview", "google/gemini-2.5-flash"];
+
+async function searchListingsByKeyword(
+  query: string,
+): Promise<Array<{ name: string; brand: string | null; category: string | null }>> {
+  const words = query.trim().split(/\s+/).filter(Boolean);
+  // Full text first, then shorter versions ("munchkin high chair" → "munchkin high").
+  const attempts = [words.join(" ")];
+  for (let n = words.length - 1; n >= 2 && attempts.length < 3; n--) attempts.push(words.slice(0, n).join(" "));
+  for (const q of attempts) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 6000);
+    try {
+      const res = await fetch(
+        `https://api.upcitemdb.com/prod/trial/search?s=${encodeURIComponent(q)}`,
+        { signal: controller.signal, headers: { "User-Agent": "PeaceOfMine/1.0" } },
+      );
+      if (!res.ok) continue;
+      const json = (await res.json()) as {
+        items?: Array<{ title?: unknown; brand?: unknown; category?: unknown }>;
+      };
+      const items = (json.items ?? [])
+        .filter((i) => typeof i.title === "string" && i.title)
+        .map((i) => ({
+          name: i.title as string,
+          brand: typeof i.brand === "string" && i.brand ? i.brand : null,
+          category: typeof i.category === "string" ? i.category : null,
+        }));
+      if (items.length > 0) return items;
+    } catch {
+      // timeout / network — try the next, shorter query
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  return [];
+}
+
 export const searchProducts = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: { query: string }) => {
@@ -139,13 +273,29 @@ export const searchProducts = createServerFn({ method: "POST" })
     if (!apiKey) throw new Error("LOVABLE_API_KEY not configured");
 
     const gateway = createLovableAiGatewayProvider(apiKey);
-    const { text } = await generateText({
-      model: gateway("google/gemini-3-flash-preview"),
-      messages: [
-        { role: "system", content: SYSTEM_PROMPT },
-        { role: "user", content: `Baby product search: "${query.trim()}"` },
-      ],
-    });
+    let lastError: unknown = null;
+    for (const model of SEARCH_MODELS) {
+      try {
+        const { text } = await generateText({
+          model: gateway(model),
+          messages: [
+            { role: "system", content: SYSTEM_PROMPT },
+            { role: "user", content: `Baby product search: "${query.trim()}"` },
+          ],
+        });
+        const results = parseSearchResponse(text);
+        if (results.length > 0) return results;
+      } catch (err) {
+        lastError = err;
+        console.error(`[searchProducts] ${model} failed:`, err);
+      }
+    }
 
-    return parseSearchResults(text);
+    // AI found nothing (or every model failed): fall back to real store
+    // listings so a parent never sees "No matches" for a product that is
+    // plainly on shelves. Only fetched here, to spare the shared quota.
+    const listings = await searchListingsByKeyword(query).catch(() => []);
+    if (listings.length > 0) return listingsToSearchResults(listings);
+    if (lastError) throw lastError instanceof Error ? lastError : new Error("Search failed");
+    return [];
   });

@@ -29,6 +29,7 @@ import {
   classifyRecallFetchStatus,
   filterDismissedRecalls,
   isRecallDismissed,
+  sortRecallsAlphabetically,
   type ExtraRecallRow,
   type RadarRecall,
 } from "@/lib/recallRadarMerge";
@@ -94,7 +95,12 @@ function RecallRadarPage() {
     }
   }
 
-  const visibleRecalls = query.data?.visibleRecalls ?? [];
+  // A–Z by title so a parent can find a product quickly; counts still come
+  // from the shared query cache, so Home and this page always agree.
+  const visibleRecalls = sortRecallsAlphabetically(query.data?.visibleRecalls ?? []);
+  const reviewedRecalls = sortRecallsAlphabetically(
+    recalls.filter((r) => isRecallDismissed(r, dismissedIds)),
+  );
 
   return (
     <div className="flex min-h-screen flex-col bg-background pb-28 animate-fade-in">
@@ -198,7 +204,7 @@ function RecallRadarPage() {
 
           {dismissedIds.size > 0 && <details className="font-body text-sm">
             <summary className="cursor-pointer">Reviewed recalls</summary>
-            <ul className="mt-3 space-y-3">{recalls.filter(r => isRecallDismissed(r, dismissedIds)).map(r => <RecallCard key={r.id} recall={r} />)}</ul>
+            <ul className="mt-3 space-y-3">{reviewedRecalls.map(r => <RecallCard key={r.id} recall={r} />)}</ul>
           </details>}
           <div className="rounded-2xl border border-border/40 bg-muted/30 px-4 py-3 font-body text-xs text-muted-foreground space-y-1">
             <p>

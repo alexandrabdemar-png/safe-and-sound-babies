@@ -186,3 +186,26 @@ export function mergeRecallSources(...groups: RadarRecall[][]): RadarRecall[] {
   merged.sort((a, b) => b.sortDate - a.sortDate);
   return merged;
 }
+
+/** Title used for A–Z ordering: ignores leading quotes/punctuation so a
+ * recall titled "“Brand” Bottles…" files under B, not before A. */
+function sortableTitle(title: string): string {
+  return title.replace(/^[^\p{L}\p{N}]+/u, "");
+}
+
+/**
+ * Orders Recall Radar alphabetically by title (case-insensitive, numbers in
+ * natural order). Curated critical alerts stay pinned at the top: they are
+ * the most serious recalls and must not get buried mid-list.
+ */
+export function sortRecallsAlphabetically(recalls: RadarRecall[]): RadarRecall[] {
+  return [...recalls].sort((a, b) => {
+    const aCritical = a.source === "critical";
+    const bCritical = b.source === "critical";
+    if (aCritical !== bCritical) return aCritical ? -1 : 1;
+    return sortableTitle(a.title).localeCompare(sortableTitle(b.title), undefined, {
+      sensitivity: "base",
+      numeric: true,
+    });
+  });
+}

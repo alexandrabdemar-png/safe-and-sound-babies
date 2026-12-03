@@ -718,6 +718,7 @@ function FirstFoodsPage() {
                   </span>
                 </label>
                 <input
+                  id="first-food-name"
                   type="text"
                   autoComplete="off"
                   placeholder="e.g. Banana, or the full name on the package"
@@ -1107,6 +1108,7 @@ function FirstFoodsPage() {
       <BarcodeScanner
         open={scanOpen}
         onClose={() => setScanOpen(false)}
+        manualEntryFieldId="first-food-name"
         onDetected={(code) => {
           void handleScanned(code);
         }}

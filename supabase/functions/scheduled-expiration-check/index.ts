@@ -5,7 +5,9 @@
 // the schedule + reuse of the private.call_edge_function() helper already
 // set up for scheduled-recall-check).
 //
-//   1. Load every product with an expiration_date set.
+//   1. Load every product with an expiration_date OR a replacement date
+//      (replace_at / predicted_replacement_date — pacifiers, bottles, etc.),
+//      skipping ones the parent marked done in Alerts.
 //   2. Classify each into an urgency bucket (expired / 7 / 30 / 90 days)
 //      via supabase/functions/_shared/lifecycleCheck.ts.
 //   3. Find which (product_id, urgency) pairs are genuinely NEW by
@@ -24,7 +26,10 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import {
   findLifecycleMatches,
   buildLifecycleNotification,
+  isStaleLifecycleRow,
+  URGENCY_RANK,
   type LifecycleProduct,
+  type Urgency,
 } from "../_shared/lifecycleCheck.ts";
 import { notifyUser, getProviderJwt, type ApnsConfig } from "../_shared/notify.ts";
 
@@ -49,17 +54,37 @@ Deno.serve(async (req) => {
   try {
     const { data: products, error: pErr } = await supabase
       .from("products")
-      .select("id, user_id, name, child_id, product_type, expiration_date")
-      .not("expiration_date", "is", null);
+      .select(
+        "id, user_id, name, child_id, product_type, expiration_date, replace_at, predicted_replacement_date",
+      )
+      .or(
+        "expiration_date.not.is.null,replace_at.not.is.null,predicted_replacement_date.not.is.null",
+      );
     if (pErr) throw pErr;
 
-    const lifecycleProducts: LifecycleProduct[] = (products ?? []).map((p) => ({
+    // "Mark as done" on Alerts writes insight_dismissals rule `replace:<id>`.
+    // A parent who already handled it shouldn't be notified about it.
+    const { data: doneRows, error: dErr } = await supabase
+      .from("insight_dismissals")
+      .select("rule_id")
+      .like("rule_id", "replace:%")
+      .eq("action", "done");
+    if (dErr) throw dErr;
+    const doneProductIds = new Set(
+      (doneRows ?? []).map((r) => String(r.rule_id).slice("replace:".length)),
+    );
+
+    const lifecycleProducts: LifecycleProduct[] = (products ?? [])
+      .filter((p) => !doneProductIds.has(p.id))
+      .map((p) => ({
       id: p.id,
       user_id: p.user_id,
       name: p.name,
       child_id: p.child_id ?? null,
       product_type: (p.product_type ?? "other") as LifecycleProduct["product_type"],
       expiration_date: p.expiration_date,
+      replace_at: p.replace_at ?? null,
+      predicted_replacement_date: p.predicted_replacement_date ?? null,
     }));
 
     const matches = findLifecycleMatches(lifecycleProducts, new Date());
@@ -69,10 +94,30 @@ Deno.serve(async (req) => {
     const { data: existingRows } = productIds.length
       ? await supabase
           .from("lifecycle_alerts")
-          .select("product_id, urgency")
+          .select("id, product_id, urgency, created_at")
           .in("product_id", productIds)
-      : { data: [] as Array<{ product_id: string; urgency: string }> };
-    const existingKeys = new Set((existingRows ?? []).map((r) => `${r.product_id}:${r.urgency}`));
+      : {
+          data: [] as Array<{ id: string; product_id: string; urgency: string; created_at: string }>,
+        };
+    // Rows left over from a previous due date (the item was replaced and got
+    // a new date) are cleared so this cycle can notify again.
+    const dueByProduct = new Map(matches.map((m) => [m.product_id, m.due_date]));
+    const staleIds = (existingRows ?? [])
+      .filter((r) => {
+        const due = dueByProduct.get(r.product_id);
+        return !!due && isStaleLifecycleRow(r.created_at, due);
+      })
+      .map((r) => r.id);
+    if (staleIds.length) {
+      const { error: sErr } = await supabase.from("lifecycle_alerts").delete().in("id", staleIds);
+      if (sErr) throw sErr;
+    }
+    const staleSet = new Set(staleIds);
+    const existingKeys = new Set(
+      (existingRows ?? [])
+        .filter((r) => !staleSet.has(r.id))
+        .map((r) => `${r.product_id}:${r.urgency}`),
+    );
     const newMatches = matches.filter((m) => !existingKeys.has(`${m.product_id}:${m.urgency}`));
 
     if (matches.length) {
@@ -109,7 +154,7 @@ async function notifyAffectedUsers(
   newMatches: Array<{
     user_id: string;
     product_id: string;
-    urgency: "expired" | "7" | "30" | "90";
+    urgency: Urgency;
   }>,
   products: ProductRow[],
 ): Promise<{ notified: number; notify_skipped_unconfigured: boolean }> {
@@ -118,7 +163,7 @@ async function notifyAffectedUsers(
   const productNameById = new Map(products.map((p) => [p.id, p.name]));
   const byUser = new Map<
     string,
-    Array<{ product_id: string; urgency: "expired" | "7" | "30" | "90"; name: string }>
+    Array<{ product_id: string; urgency: Urgency; name: string }>
   >();
   for (const m of newMatches) {
     const arr = byUser.get(m.user_id) ?? [];
@@ -178,8 +223,7 @@ async function notifyAffectedUsers(
     }
 
     // Most urgent item first (expired < 7 < 30 < 90) drives the headline.
-    const rank = { expired: 0, "7": 1, "30": 2, "90": 3 } as const;
-    const sorted = [...items].sort((a, b) => rank[a.urgency] - rank[b.urgency]);
+    const sorted = [...items].sort((a, b) => URGENCY_RANK[a.urgency] - URGENCY_RANK[b.urgency]);
     const lead = sorted[0];
     const { title, body: leadBody } = buildLifecycleNotification(lead.name, lead.urgency);
     const body =

@@ -6,7 +6,8 @@ import {
   Html5QrcodeScannerState,
   type Html5QrcodeCameraScanConfig,
 } from "html5-qrcode";
-import { Loader2 } from "lucide-react";
+import { Keyboard, Loader2 } from "lucide-react";
+import { useScanTimeout } from "@/hooks/useScanTimeout";
 
 // Reads UPC-A, UPC-E, EAN-13, EAN-8 (retail product barcodes) and QR codes.
 // html5-qrcode's `useBarCodeDetectorIfSupported` makes it use the native
@@ -45,6 +46,12 @@ export type BarcodeScannerViewProps = {
   onError?: (message: string) => void;
   /** Called when the user explicitly cancels/backs out of the scanner, if the active scanner implementation supports reporting that separately from an error. */
   onCancel?: () => void;
+  /**
+   * When set, a "Type the name instead" button appears if nothing has scanned
+   * after a few seconds (see SCAN_MANUAL_ENTRY_DELAY_MS). The scanner stops
+   * itself before calling this.
+   */
+  onManualEntry?: () => void;
   /** Set false to stop the camera without unmounting the component. */
   active?: boolean;
   className?: string;
@@ -53,6 +60,7 @@ export type BarcodeScannerViewProps = {
 export function WebBarcodeScannerView({
   onDetected,
   onError,
+  onManualEntry,
   active = true,
   className,
 }: BarcodeScannerViewProps) {
@@ -62,6 +70,8 @@ export function WebBarcodeScannerView({
   const detectedRef = useRef(false);
   const [starting, setStarting] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [detected, setDetected] = useState(false);
+  const showManualPrompt = useScanTimeout(active && !starting && !error && !detected);
   // Latest callbacks, so the camera effect doesn't restart on every parent
   // re-render but also never calls a stale closure from the first render.
   const onDetectedRef = useRef(onDetected);
@@ -73,6 +83,7 @@ export function WebBarcodeScannerView({
     if (!active) return;
     let cancelled = false;
     detectedRef.current = false;
+    setDetected(false);
     setStarting(true);
     setError(null);
 
@@ -90,6 +101,7 @@ export function WebBarcodeScannerView({
         (decodedText) => {
           if (detectedRef.current) return;
           detectedRef.current = true;
+          setDetected(true);
           hapticSuccess();
           onDetectedRef.current(decodedText);
         },
@@ -143,6 +155,21 @@ export function WebBarcodeScannerView({
       {starting && !error && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/40 text-white">
           <Loader2 className="h-6 w-6 animate-spin" />
+        </div>
+      )}
+      {showManualPrompt && onManualEntry && (
+        <div className="absolute inset-x-3 bottom-3 flex flex-col items-center gap-2 rounded-2xl bg-black/70 px-4 py-3 text-center text-white">
+          <p className="font-body text-xs">Having trouble scanning?</p>
+          <button
+            type="button"
+            onClick={() => {
+              detectedRef.current = true;
+              onManualEntry();
+            }}
+            className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 font-body text-sm font-semibold text-black"
+          >
+            <Keyboard className="h-4 w-4" /> Type the name instead
+          </button>
         </div>
       )}
     </div>

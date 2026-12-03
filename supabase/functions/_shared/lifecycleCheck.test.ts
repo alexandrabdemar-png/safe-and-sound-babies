@@ -3,6 +3,8 @@ import {
   buildLifecycleNotification,
   classifyUrgency,
   computeDefaultCarSeatExpiration,
+  effectiveDueDate,
+  isStaleLifecycleRow,
   findLifecycleMatches,
   type LifecycleProduct,
 } from "./lifecycleCheck.ts";
@@ -41,8 +43,10 @@ describe("classifyUrgency", () => {
     expect(classifyUrgency("2020-01-01", today)).toBe("expired");
   });
 
-  it("classifies today itself as within the 7-day bucket", () => {
-    expect(classifyUrgency("2026-07-04", today)).toBe("7");
+  // Changed: the due day gets its own reminder ("today") instead of being
+  // folded into the 7-day bucket that was already sent a week earlier.
+  it("classifies today itself as its own 'today' bucket", () => {
+    expect(classifyUrgency("2026-07-04", today)).toBe("today");
   });
 
   it("classifies exactly 5 days out as within the 7-day bucket", () => {
@@ -117,8 +121,8 @@ describe("findLifecycleMatches", () => {
     const matches = findLifecycleMatches(products, today);
 
     expect(matches).toEqual([
-      { user_id: "u1", product_id: "p1", urgency: "7" },
-      { user_id: "u2", product_id: "p4", urgency: "expired" },
+      { user_id: "u1", product_id: "p1", urgency: "7", due_date: "2026-07-09" },
+      { user_id: "u2", product_id: "p4", urgency: "expired", due_date: "2020-01-01" },
     ]);
   });
 
@@ -151,5 +155,45 @@ describe("buildLifecycleNotification", () => {
 
   it("includes the product name in the title", () => {
     expect(buildLifecycleNotification("Graco Car Seat", "7").title).toContain("Graco Car Seat");
+  });
+});
+
+// Regression: a pacifier with a Dec 30 replacement date showed in Alerts but
+// was never notified, because only expiration_date (car seats) was checked.
+describe("replacement dates are notified too", () => {
+  const pacifier = {
+    id: "p1",
+    user_id: "u1",
+    name: "MAM Night Pacifier",
+    child_id: null,
+    product_type: "other" as const,
+    expiration_date: null,
+    replace_at: "2026-12-30",
+    predicted_replacement_date: "2026-12-30",
+  };
+  const on = (d: string) => new Date(d + "T12:00:00Z");
+
+  it("uses the earliest of expiration and replacement dates", () => {
+    expect(effectiveDueDate(pacifier)).toBe("2026-12-30");
+    expect(effectiveDueDate({ ...pacifier, expiration_date: "2026-12-20" })).toBe("2026-12-20");
+    expect(effectiveDueDate({ ...pacifier, replace_at: null, predicted_replacement_date: null })).toBeNull();
+  });
+
+  it("walks the pacifier through each reminder, including on Dec 30 itself", () => {
+    expect(findLifecycleMatches([pacifier], on("2026-12-03"))[0].urgency).toBe("30");
+    expect(findLifecycleMatches([pacifier], on("2026-12-23"))[0].urgency).toBe("7");
+    expect(findLifecycleMatches([pacifier], on("2026-12-30"))[0].urgency).toBe("today");
+    expect(findLifecycleMatches([pacifier], on("2026-12-31"))[0].urgency).toBe("expired");
+  });
+
+  it("has notification copy for the due day", () => {
+    expect(buildLifecycleNotification("MAM Night Pacifier", "today").body).toContain("today");
+  });
+
+  it("treats alert rows from a previous replacement cycle as stale", () => {
+    // Replaced in January → new due date in July: last cycle's rows are stale.
+    expect(isStaleLifecycleRow("2026-12-23T04:00:00Z", "2027-07-01")).toBe(true);
+    // Row created during the current window is not.
+    expect(isStaleLifecycleRow("2026-12-23T04:00:00Z", "2026-12-30")).toBe(false);
   });
 });

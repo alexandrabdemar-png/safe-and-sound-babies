@@ -325,3 +325,17 @@ body.barcode-scanner-active .barcode-scanner-ui,
 body.barcode-scanner-active .barcode-scanner-ui * {
   visibility: visible;
 }
+
+/* iPhone zooms the whole page in when you tap a text field smaller than
+   16px, and it stays zoomed after the field loses focus — so forms like
+   "Log a food" (text-sm fields) left the app looking like an oversized web
+   page. Lift small fields to 16px on iOS only (-webkit-touch-callout is
+   iOS-only); desktop keeps the compact sizes. Unlayered on purpose so it
+   wins over Tailwind's layered text-* utilities. */
+@supports (-webkit-touch-callout: none) {
+  input:is(.text-xs, .text-sm, [class*="text-["]),
+  textarea:is(.text-xs, .text-sm, [class*="text-["]),
+  select:is(.text-xs, .text-sm, [class*="text-["]) {
+    font-size: 16px;
+  }
+}

@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { extractJsonArrayText, parseSearchResults, sanitizeSearchResult } from "./searchProducts.functions";
+import {
+  extractJsonArrayText,
+  guessSearchCategory,
+  listingsToSearchResults,
+  parseSearchResponse,
+  parseSearchResults,
+  sanitizeSearchResult,
+} from "./searchProducts.functions";
 
 describe("extractJsonArrayText", () => {
   it("extracts a clean, unwrapped JSON array", () => {
@@ -162,5 +169,43 @@ describe("parseSearchResults", () => {
 
   it("returns an empty array for a valid empty JSON array (genuinely no matches)", () => {
     expect(parseSearchResults("[]")).toEqual([]);
+  });
+});
+
+describe("parseSearchResponse — other shapes models return", () => {
+  it("unwraps an object holding the array", () => {
+    const raw = '{"products":[{"name":"Munchkin 360 Cloud High Chair","brand":"Munchkin","category":"high_chair"}]}';
+    expect(parseSearchResponse(raw).map((r) => r.name)).toEqual(["Munchkin 360 Cloud High Chair"]);
+  });
+
+  it("accepts a single bare object", () => {
+    const raw = 'Here you go:\n```json\n{"name":"Munchkin 360 Cloud High Chair","brand":"Munchkin"}\n```';
+    expect(parseSearchResponse(raw)).toHaveLength(1);
+  });
+
+  it("still handles a plain array", () => {
+    expect(parseSearchResponse('[{"name":"Foo"}]')).toHaveLength(1);
+  });
+
+  it("returns [] for prose with no JSON", () => {
+    expect(parseSearchResponse("Sorry, I can't help with that.")).toEqual([]);
+  });
+});
+
+describe("listingsToSearchResults — fallback when the AI finds nothing", () => {
+  it("turns a store listing into a pickable result with a category and replacement window", () => {
+    const [r] = listingsToSearchResults([
+      { name: "Munchkin 360 Cloud High Chair", brand: "Munchkin", category: "Baby & Toddler > Feeding" },
+    ]);
+    expect(r.name).toBe("Munchkin 360 Cloud High Chair");
+    expect(r.brand).toBe("Munchkin");
+    expect(r.category).toBe("high_chair");
+    expect(r.safe_use_duration_days).toBeGreaterThan(0);
+  });
+
+  it("guesses common categories", () => {
+    expect(guessSearchCategory("Graco 4Ever Car Seat")).toBe("car_seat");
+    expect(guessSearchCategory("UPPAbaby Vista Stroller")).toBe("stroller");
+    expect(guessSearchCategory("Mystery item")).toBe("");
   });
 });

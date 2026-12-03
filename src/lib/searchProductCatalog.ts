@@ -1,5 +1,6 @@
 import { logError } from "@/lib/sanitize-error";
 import { markBackgroundRequest } from "@/lib/backgroundRequest";
+import { matchScore } from "@/lib/foodSearchMatch";
 // Product search — separate from barcode scanning. Searches the shared
 // product_catalog cache by name/brand, plus a live call to UPCitemdb's own
 // search-by-keyword endpoint (the one configured free source whose API
@@ -48,14 +49,47 @@ export function escapeIlikePattern(query: string): string {
   return query.replace(/[\\%_]/g, (c) => `\\${c}`);
 }
 
+/**
+ * ILIKE patterns for one query. A single `%munchkin high chair%` never
+ * matched a catalog row stored as brand "Munchkin" + name "360 Cloud High
+ * Chair" (or a name with words between "high" and "chair"), so multi-word
+ * queries also search:
+ *   name  ILIKE %munchkin%high%chair%   (words in order, gaps allowed)
+ *   name  ILIKE %high%chair%            (brand typed first, then the product)
+ *   brand ILIKE %munchkin%              (first word as the brand)
+ * Rows are then ranked by how many typed words they contain.
+ */
+export function catalogPatterns(query: string): Array<{ column: "name" | "brand"; pattern: string }> {
+  const words = query.trim().split(/\s+/).filter(Boolean).map(escapeIlikePattern);
+  if (words.length <= 1) {
+    const p = `%${escapeIlikePattern(query.trim())}%`;
+    return [
+      { column: "name", pattern: p },
+      { column: "brand", pattern: p },
+    ];
+  }
+  const out: Array<{ column: "name" | "brand"; pattern: string }> = [
+    { column: "name", pattern: `%${words.join("%")}%` },
+  ];
+  const rest = words.slice(1).join("%");
+  if (rest.replace(/[%\\]/g, "").length >= CATALOG_MIN_QUERY_LENGTH) {
+    out.push({ column: "name", pattern: `%${rest}%` });
+  }
+  if (words[0].length >= CATALOG_MIN_QUERY_LENGTH) {
+    out.push({ column: "brand", pattern: `%${words[0]}%` });
+  } else {
+    out.push({ column: "brand", pattern: `%${words.join(" ")}%` });
+  }
+  return out;
+}
+
 async function searchCatalogTable(
   supabase: SupabaseLike,
   query: string,
   signal?: AbortSignal,
 ): Promise<CatalogSearchResult[]> {
   if (query.length < CATALOG_MIN_QUERY_LENGTH) return [];
-  const pattern = `%${escapeIlikePattern(query)}%`;
-  const run = (column: "name" | "brand") => {
+  const run = ({ column, pattern }: { column: "name" | "brand"; pattern: string }) => {
     const q = supabase
       .from("product_catalog")
       .select("barcode, name, brand, category, image_url, source")
@@ -63,12 +97,20 @@ async function searchCatalogTable(
       .limit(CATALOG_ROWS_PER_COLUMN);
     return signal && q.abortSignal ? q.abortSignal(signal) : q;
   };
-  // Two separate single-column .ilike() calls (not a hand-built .or() filter
+  // Separate single-column .ilike() calls (not a hand-built .or() filter
   // string) — .or() takes a raw PostgREST filter expression that user input
   // would be interpolated into, which is unnecessary filter-syntax injection
   // surface for something a plain parameterized column filter already covers.
-  const [nameRes, brandRes] = await Promise.all([run("name"), run("brand")]);
-  const rows = [...(nameRes.data ?? []), ...(brandRes.data ?? [])] as Array<{
+  // Each call is caught on its own so one slow/failed pattern can't drop the rest.
+  const responses = await Promise.all(
+    catalogPatterns(query).map((p) =>
+      Promise.resolve(run(p)).then(
+        (r) => r,
+        () => ({ data: [] as unknown[], error: null }),
+      ),
+    ),
+  );
+  const rows = responses.flatMap((r) => r.data ?? []) as Array<{
     barcode: string;
     name: string | null;
     brand: string | null;
@@ -76,7 +118,7 @@ async function searchCatalogTable(
     image_url: string | null;
     source: string;
   }>;
-  return rows
+  const mapped = rows
     .filter((r) => r.name)
     .map((r) => ({
       barcode: r.barcode,
@@ -86,6 +128,20 @@ async function searchCatalogTable(
       imageUrl: r.image_url,
       source: r.source,
     }));
+  return rankByQuery(query, mapped);
+}
+
+/**
+ * Best matches first; for multi-word queries, drops rows that contain fewer
+ * than half the typed words (e.g. a Munchkin bottle for "munchkin high chair").
+ */
+export function rankByQuery(query: string, results: CatalogSearchResult[]): CatalogSearchResult[] {
+  const multiWord = query.trim().split(/\s+/).length > 1;
+  return results
+    .map((r, i) => ({ r, i, s: matchScore(query, { name: r.name, brand: r.brand, barcode: r.barcode }) }))
+    .filter((x) => !multiWord || x.s >= 0.5)
+    .sort((a, b) => b.s - a.s || a.i - b.i)
+    .map((x) => x.r);
 }
 
 async function searchUpcItemDbLive(
@@ -199,7 +255,7 @@ export async function searchProductCatalog(
       searchCatalogTable(deps.supabase, trimmed, controller.signal).catch(() => []),
       searchUpcItemDbLive(trimmed, deps.fetchImpl, controller.signal),
     ]);
-    return mergeSearchResults(catalogResults, liveResults);
+    return mergeSearchResults(catalogResults, rankByQuery(trimmed, liveResults));
   } finally {
     outer?.removeEventListener("abort", onAbort);
   }

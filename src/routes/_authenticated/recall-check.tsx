@@ -120,6 +120,7 @@ function RecallCheckPage() {
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
+                id="recall-check-query"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); runSearch(query); } }}
@@ -224,6 +225,7 @@ function RecallCheckPage() {
         <BarcodeScanner
           open={scannerOpen}
           onClose={() => setScannerOpen(false)}
+          manualEntryFieldId="recall-check-query"
           onDetected={handleBarcodeScan}
         />
       </Suspense>

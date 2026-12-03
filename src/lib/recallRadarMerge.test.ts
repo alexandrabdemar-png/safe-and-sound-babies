@@ -6,6 +6,7 @@ import {
   mergeRecallSources,
   classifyRecallFetchStatus,
   filterDismissedRecalls,
+  sortRecallsAlphabetically,
 } from "./recallRadarMerge";
 import type { CpscRecall } from "./cpscSearch";
 import type { ExtraRecallRow, RadarRecall } from "./recallRadarMerge";
@@ -295,5 +296,26 @@ describe("a saved recall and the same recall from the live feed", () => {
     expect(filterDismissedRecalls([row!], new Set(["cpsc-11078"]))).toEqual([]);
     expect(filterDismissedRecalls([row!], new Set(["cpsc-uuid-1"]))).toEqual([]);
     expect(filterDismissedRecalls([row!], new Set(["cpsc-other"]))).toHaveLength(1);
+  });
+});
+
+describe("sortRecallsAlphabetically", () => {
+  const r = (title: string, source = "cpsc") =>
+    ({ id: title, source, title, description: "", dateLabel: null, sortDate: 0, url: "", official: true, lotPattern: null }) as RadarRecall;
+
+  it("orders by title A–Z, case-insensitive, ignoring leading quotes", () => {
+    const out = sortRecallsAlphabetically([r("zebra crib"), r("“Apple” Pouches"), r("bottle Warmer"), r("Baby Gate")]);
+    expect(out.map((x) => x.title)).toEqual(["“Apple” Pouches", "Baby Gate", "bottle Warmer", "zebra crib"]);
+  });
+
+  it("keeps curated critical alerts pinned first", () => {
+    const out = sortRecallsAlphabetically([r("Apple"), r("Zzz sleeper", "critical")]);
+    expect(out.map((x) => x.title)).toEqual(["Zzz sleeper", "Apple"]);
+  });
+
+  it("does not mutate the input", () => {
+    const input = [r("b"), r("a")];
+    sortRecallsAlphabetically(input);
+    expect(input.map((x) => x.title)).toEqual(["b", "a"]);
   });
 });

@@ -4,6 +4,7 @@ import {
   mergeSearchResults,
   escapeIlikePattern,
   CATALOG_ROWS_PER_COLUMN,
+  catalogPatterns,
 } from "./searchProductCatalog";
 import { isBackgroundRequest } from "./backgroundRequest";
 
@@ -127,13 +128,13 @@ describe("searchProductCatalog orchestration", () => {
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
-  it("queries both name and brand columns with the same escaped pattern", async () => {
+  it("queries both name and brand columns with the same escaped pattern for a one-word query", async () => {
     const { supabase, calls } = makeSupabaseMock({});
     const fetchImpl = vi.fn().mockResolvedValue(jsonResponse({ items: [] }));
-    await searchProductCatalog("50% off", { supabase, fetchImpl });
+    await searchProductCatalog("50%off", { supabase, fetchImpl });
     expect(calls).toEqual([
-      { column: "name", pattern: "%50\\% off%" },
-      { column: "brand", pattern: "%50\\% off%" },
+      { column: "name", pattern: "%50\\%off%" },
+      { column: "brand", pattern: "%50\\%off%" },
     ]);
   });
 
@@ -164,7 +165,7 @@ describe("searchProductCatalog orchestration", () => {
         ],
       }),
     );
-    const result = await searchProductCatalog("car seat", { supabase, fetchImpl });
+    const result = await searchProductCatalog("nuna", { supabase, fetchImpl });
     expect(result.map((r) => r.barcode).sort()).toEqual(["111", "222"]);
   });
 
@@ -226,7 +227,8 @@ describe("searchProductCatalog orchestration", () => {
     const { supabase, limits } = makeSupabaseMock({});
     const fetchImpl = vi.fn().mockResolvedValue(jsonResponse({ items: [] }));
     await searchProductCatalog("nuna pipa", { supabase, fetchImpl });
-    expect(limits).toEqual([CATALOG_ROWS_PER_COLUMN, CATALOG_ROWS_PER_COLUMN]);
+    expect(limits.length).toBeGreaterThan(0);
+    expect(limits.every((n) => n === CATALOG_ROWS_PER_COLUMN)).toBe(true);
   });
 
   it("skips the catalog table for 2-character queries the trigram index can't serve", async () => {
@@ -267,5 +269,63 @@ describe("searchProductCatalog orchestration", () => {
     await expect(pending).resolves.toEqual([]);
     expect(liveSignal?.aborted).toBe(true);
     expect(signals.every((s) => s.aborted)).toBe(true);
+  });
+});
+
+// Regression: typing "munchkin high chair" showed nothing, because the whole
+// phrase was matched against name OR brand, and catalog rows store the brand
+// ("Munchkin") separately from the name ("360 Cloud High Chair").
+describe("multi-word product search (munchkin high chair)", () => {
+  const munchkinChair = {
+    barcode: "735282000001",
+    name: "360 Cloud High Chair",
+    brand: "Munchkin",
+    category: "high_chair",
+    image_url: null,
+    source: "upcitemdb",
+  };
+  const munchkinBottle = { ...munchkinChair, barcode: "735282000002", name: "LATCH Bottle" };
+
+  it("builds patterns that let brand and name words match separately", () => {
+    expect(catalogPatterns("munchkin high chair")).toEqual([
+      { column: "name", pattern: "%munchkin%high%chair%" },
+      { column: "name", pattern: "%high%chair%" },
+      { column: "brand", pattern: "%munchkin%" },
+    ]);
+  });
+
+  it("finds a Munchkin high chair stored as brand + name, and ranks out unrelated Munchkin products", async () => {
+    const supabase = {
+      from: () => ({
+        select: () => ({
+          ilike: (column: string, pattern: string) => ({
+            limit: () => {
+              let data: unknown[] = [];
+              if (column === "name" && pattern === "%high%chair%") data = [munchkinChair];
+              if (column === "brand" && pattern === "%munchkin%") data = [munchkinBottle, munchkinChair];
+              return Promise.resolve({ data, error: null });
+            },
+          }),
+        }),
+      }),
+    };
+    const fetchImpl = vi.fn().mockResolvedValue(jsonResponse({ items: [] }));
+    const result = await searchProductCatalog("munchkin high chair", { supabase, fetchImpl });
+    expect(result.map((r) => r.name)).toEqual(["360 Cloud High Chair"]);
+    expect(result[0].brand).toBe("Munchkin");
+  });
+
+  it("puts live results that match every typed word first", async () => {
+    const { supabase } = makeSupabaseMock({});
+    const fetchImpl = vi.fn().mockResolvedValue(
+      jsonResponse({
+        items: [
+          { upc: "1", title: "Munchkin Bath Toy", brand: "Munchkin", images: [] },
+          { upc: "2", title: "Munchkin 360 Cloud High Chair, Grey", brand: "Munchkin", images: [] },
+        ],
+      }),
+    );
+    const result = await searchProductCatalog("munchkin high chair", { supabase, fetchImpl });
+    expect(result[0].barcode).toBe("2");
   });
 });

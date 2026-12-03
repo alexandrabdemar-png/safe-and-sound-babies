@@ -38,7 +38,7 @@ const SOURCE_LABEL: Record<string, string> = {
   eu_safety_gate: "EU Safety Gate",
 };
 
-export function WeeklyTopRecalls() {
+export function WeeklyTopRecalls({ reviewCount = null }: { reviewCount?: number | null } = {}) {
   const [recalls, setRecalls] = useState<RadarRecall[] | null>(null);
   const [fetchedAt, setFetchedAt] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -82,7 +82,9 @@ export function WeeklyTopRecalls() {
 
       let extraItems: RadarRecall[] = [];
       if (extraSettled.status === "fulfilled" && !extraSettled.value.error) {
-        extraItems = mapExtraResults((extraSettled.value.data ?? []) as unknown as ExtraRecallRow[]);
+        extraItems = mapExtraResults(
+          (extraSettled.value.data ?? []) as unknown as ExtraRecallRow[],
+        );
       } else if (extraSettled.status === "fulfilled") {
         logError("Weekly top recalls: extra-sources query failed", extraSettled.value.error);
       } else {
@@ -102,15 +104,9 @@ export function WeeklyTopRecalls() {
     };
   }, []);
 
-  if (loading) {
-    return (
-      <div className="flex items-center gap-2 px-4 pb-1 font-body text-[11px] text-muted-foreground">
-        <Loader2 className="h-3 w-3 animate-spin" /> Checking this week's recalls…
-      </div>
-    );
-  }
-
-  if (!recalls || recalls.length === 0) return null;
+  // Always render the card, even with nothing from this week: its "See all"
+  // is Home's only way into Recall Radar.
+  const hasRecalls = !!recalls && recalls.length > 0;
 
   return (
     <div className="rounded-2xl border border-border/60 bg-card/60 px-4 py-3">
@@ -122,48 +118,66 @@ export function WeeklyTopRecalls() {
           to="/recall-radar"
           className="font-body text-[11px] font-semibold text-primary hover:underline"
         >
-          See all
+          {reviewCount && reviewCount > 0 ? `See all ${reviewCount}` : "See all"}
         </Link>
       </div>
 
-      <ul className="mt-2 space-y-2">
-        {recalls.map((r) => {
-          const label = SOURCE_LABEL[r.source] ?? r.source;
-          const body = (
-            <>
-              <p className="font-body text-xs font-semibold leading-snug line-clamp-2">{r.title}</p>
-              <p className="mt-0.5 font-body text-[11px] text-muted-foreground">
-                {label}
-                {r.dateLabel ? ` · ${r.dateLabel}` : ""}
-              </p>
-            </>
-          );
-          return (
-            <li key={r.id}>
-              {r.url ? (
-                <a
-                  href={r.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group block rounded-xl px-1 py-0.5 transition-colors hover:bg-muted/60"
-                >
-                  <span className="flex items-start justify-between gap-2">
-                    <span className="min-w-0">{body}</span>
-                    <ArrowUpRight className="mt-0.5 h-3 w-3 shrink-0 text-muted-foreground" />
-                  </span>
-                </a>
-              ) : (
-                <div className="px-1 py-0.5">{body}</div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+      {loading && (
+        <p className="mt-2 inline-flex items-center gap-2 font-body text-[11px] text-muted-foreground">
+          <Loader2 className="h-3 w-3 animate-spin" /> Checking this week's recalls…
+        </p>
+      )}
 
-      <p className="mt-2 inline-flex items-center gap-1.5 font-body text-[10px] text-muted-foreground">
-        <Clock className="h-2.5 w-2.5" aria-hidden />
-        {formatLastUpdated(fetchedAt)} · Official government recall feeds
-      </p>
+      {!loading && !hasRecalls && (
+        <p className="mt-2 font-body text-xs text-muted-foreground">
+          Nothing new from this week to show here. Tap See all for the full recall list.
+        </p>
+      )}
+
+      {!loading && hasRecalls && (
+        <ul className="mt-2 space-y-2">
+          {recalls!.map((r) => {
+            const label = SOURCE_LABEL[r.source] ?? r.source;
+            const body = (
+              <>
+                <p className="font-body text-xs font-semibold leading-snug line-clamp-2">
+                  {r.title}
+                </p>
+                <p className="mt-0.5 font-body text-[11px] text-muted-foreground">
+                  {label}
+                  {r.dateLabel ? ` · ${r.dateLabel}` : ""}
+                </p>
+              </>
+            );
+            return (
+              <li key={r.id}>
+                {r.url ? (
+                  <a
+                    href={r.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group block rounded-xl px-1 py-0.5 transition-colors hover:bg-muted/60"
+                  >
+                    <span className="flex items-start justify-between gap-2">
+                      <span className="min-w-0">{body}</span>
+                      <ArrowUpRight className="mt-0.5 h-3 w-3 shrink-0 text-muted-foreground" />
+                    </span>
+                  </a>
+                ) : (
+                  <div className="px-1 py-0.5">{body}</div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {!loading && (
+        <p className="mt-2 inline-flex items-center gap-1.5 font-body text-[10px] text-muted-foreground">
+          <Clock className="h-2.5 w-2.5" aria-hidden />
+          {formatLastUpdated(fetchedAt)} · Official government recall feeds
+        </p>
+      )}
     </div>
   );
 }

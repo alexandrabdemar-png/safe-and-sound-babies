@@ -1,6 +1,7 @@
 import { hapticSuccess } from "@/lib/haptic";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Loader2, X } from "lucide-react";
+import { Keyboard, Loader2, X } from "lucide-react";
+import { useScanTimeout } from "@/hooks/useScanTimeout";
 import {
   WebBarcodeScannerView,
   type BarcodeScannerViewProps,
@@ -81,12 +82,15 @@ function NativeMlKitBarcodeScannerView({
   onDetected,
   onError,
   onCancel,
+  onManualEntry,
   active = true,
   className,
 }: BarcodeScannerViewProps) {
   const detectedRef = useRef(false);
   const stopRef = useRef<(() => Promise<void>) | null>(null);
   const [permissionDenied, setPermissionDenied] = useState(false);
+  const [sessionRunning, setSessionRunning] = useState(false);
+  const showManualPrompt = useScanTimeout(active && sessionRunning && !permissionDenied);
 
   // Callers pass fresh inline callbacks on every render. Keep the latest ones
   // in refs so the camera effect below depends only on `active` — previously
@@ -95,9 +99,11 @@ function NativeMlKitBarcodeScannerView({
   const onDetectedRef = useRef(onDetected);
   const onErrorRef = useRef(onError);
   const onCancelRef = useRef(onCancel);
+  const onManualEntryRef = useRef(onManualEntry);
   onDetectedRef.current = onDetected;
   onErrorRef.current = onError;
   onCancelRef.current = onCancel;
+  onManualEntryRef.current = onManualEntry;
 
   const cancel = useCallback(() => {
     if (detectedRef.current) return;
@@ -106,10 +112,22 @@ function NativeMlKitBarcodeScannerView({
     onCancelRef.current?.();
   }, []);
 
+  // Stop the native camera first: it sits behind a transparent page, so the
+  // parent's text field wouldn't be visible until the session ends.
+  const manualEntry = useCallback(() => {
+    if (detectedRef.current) return;
+    detectedRef.current = true;
+    setSessionRunning(false);
+    void (stopRef.current?.() ?? Promise.resolve()).finally(() => {
+      onManualEntryRef.current?.();
+    });
+  }, []);
+
   useEffect(() => {
     if (!active) return;
     detectedRef.current = false;
     setPermissionDenied(false);
+    setSessionRunning(false);
     let cancelled = false;
     const abort = new AbortController();
     let session: BarcodeSession | null = null;
@@ -138,6 +156,7 @@ function NativeMlKitBarcodeScannerView({
             onDetected: (code) => {
               if (detectedRef.current) return;
               detectedRef.current = true;
+              setSessionRunning(false);
               hapticSuccess();
               onDetectedRef.current(code);
             },
@@ -155,6 +174,7 @@ function NativeMlKitBarcodeScannerView({
           return;
         }
         stopRef.current = session?.stop ?? null;
+        if (session) setSessionRunning(true);
       } catch (e) {
         if (cancelled || detectedRef.current) return;
         const message =
@@ -171,6 +191,7 @@ function NativeMlKitBarcodeScannerView({
       cancelled = true;
       abort.abort();
       stopRef.current = null;
+      setSessionRunning(false);
       if (session) {
         void session.stop();
       } else {
@@ -211,11 +232,24 @@ function NativeMlKitBarcodeScannerView({
           </button>
         </div>
         <div className="h-40 w-64 rounded-2xl border-2 border-white/70" />
-        <p className="rounded-full bg-black/60 px-4 py-2 text-center text-sm text-white">
-          {permissionDenied
-            ? "Camera access is needed to scan barcodes"
-            : "Point at the barcode — we'll capture it automatically"}
-        </p>
+        {showManualPrompt && onManualEntry ? (
+          <div className="flex flex-col items-center gap-2 rounded-2xl bg-black/70 px-4 py-3 text-center text-white">
+            <p className="text-sm">Having trouble scanning?</p>
+            <button
+              type="button"
+              onClick={manualEntry}
+              className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-semibold text-black"
+            >
+              <Keyboard className="h-4 w-4" /> Type the name instead
+            </button>
+          </div>
+        ) : (
+          <p className="rounded-full bg-black/60 px-4 py-2 text-center text-sm text-white">
+            {permissionDenied
+              ? "Camera access is needed to scan barcodes"
+              : "Point at the barcode — we'll capture it automatically"}
+          </p>
+        )}
       </div>
       {!permissionDenied && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/40 text-white">
