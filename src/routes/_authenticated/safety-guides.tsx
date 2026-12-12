@@ -5,7 +5,7 @@ import { BottomNav } from "@/components/BottomNav";
 import { CheckCircle2, ChevronDown, ChevronUp, Download, Share2, Shield, ShieldCheck, Star, Stethoscope, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PediatricianDisclaimer } from "@/components/PediatricianDisclaimer";
-import { SUPPORT_EMAIL } from "@/lib/constants";
+import { SUPPORT_EMAIL, APP_STORE_REVIEW_URL } from "@/lib/constants";
 
 export const Route = createFileRoute("/_authenticated/safety-guides")({
   ssr: false,
@@ -405,13 +405,8 @@ function SafetyGuidesPage() {
                 <p className="mt-1 font-body text-sm text-muted-foreground">Would you mind leaving a quick review? It takes 30 seconds and helps other parents find us.</p>
                 <div className="mt-5 flex flex-col gap-2">
                   <Button className="w-full rounded-full" asChild onClick={() => { dismissReview(); setShowReview(false); }}>
-                    <a href="https://apps.apple.com/app/safe-and-sound" target="_blank" rel="noopener noreferrer">
+                    <a href={APP_STORE_REVIEW_URL} target="_blank" rel="noopener noreferrer">
                       Review on the App Store
-                    </a>
-                  </Button>
-                  <Button variant="outline" className="w-full rounded-full" asChild onClick={() => { dismissReview(); setShowReview(false); }}>
-                    <a href="https://play.google.com/store/apps/safe-and-sound" target="_blank" rel="noopener noreferrer">
-                      Review on Google Play
                     </a>
                   </Button>
                   <button type="button" className="font-body text-xs text-muted-foreground hover:underline mt-1"
