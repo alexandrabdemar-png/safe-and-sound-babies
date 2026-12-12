@@ -24,7 +24,8 @@ import { addChild } from "@/lib/children.functions";
 import { deleteMyAccount } from "@/utils/deleteAccount.functions";
 import { getStripeEnvironment } from "@/lib/stripe";
 import { openUrl } from "@/lib/browser";
-import { APP_VERSION, SHARE_URL } from "@/lib/constants";
+import { APP_VERSION, APP_STORE_URL } from "@/lib/constants";
+import { shareLink as openShareSheet } from "@/lib/nativeFeatures";
 import { extractFunctionsErrorMessage } from "@/lib/functionsError";
 import { DevRoleSwitcher } from "@/components/DevRoleSwitcher";
 import { amICatalogAdmin } from "@/lib/catalogModeration.functions";
@@ -760,20 +761,18 @@ function CoParentInvite({ children }: { children: { id: string; name: string }[]
 
 function ShareSection() {
   const [copied, setCopied] = useState(false);
-  const shareMessage = `I've been using Peace of Mine to track baby safety recalls and milestones — it's really helpful for new parents. Try it here: ${SHARE_URL}`;
+  const shareMessage = "I've been using Peace of Mine to track baby safety recalls and milestones — it's really helpful for new parents. Download it on the App Store:";
 
   async function handleShare() {
-    if (typeof navigator !== "undefined" && "share" in navigator) {
-      try {
-        await navigator.share({ title: "Peace of Mine", text: shareMessage, url: SHARE_URL });
-        return;
-      } catch {}
-    }
-    navigator.clipboard.writeText(SHARE_URL).then(() => {
+    // Always share the public App Store listing — never the website or a
+    // TestFlight beta link. Uses the native iPhone share sheet in the app.
+    const shared = await openShareSheet({ title: "Peace of Mine", text: shareMessage, url: APP_STORE_URL });
+    if (shared) return;
+    navigator.clipboard.writeText(APP_STORE_URL).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
-      toast.success("Link copied to clipboard");
-    }).catch(() => toast("Share: " + SHARE_URL));
+      toast.success("App Store link copied");
+    }).catch(() => toast("Share: " + APP_STORE_URL));
   }
 
   return (
