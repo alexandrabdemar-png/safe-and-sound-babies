@@ -42,14 +42,22 @@ Deno.serve(async (req) => {
   let type: string | undefined;
   let message: string | undefined;
   let appVersion: string | null = null;
+  let context: string | null = null;
   try {
     const body = await req.json();
     type = typeof body?.type === "string" ? body.type : undefined;
     message = typeof body?.message === "string" ? body.message.trim() : undefined;
     appVersion = typeof body?.appVersion === "string" ? body.appVersion : null;
+    // Where the report came from (screen, product, device) — attached by the
+    // app's "Report an issue" sheet so a report is actionable on its own.
+    context =
+      typeof body?.context === "string" && body.context.trim() ? body.context.trim().slice(0, 1000) : null;
   } catch {
     return json({ error: "Invalid JSON body" }, 400);
   }
+  // The Profile form shipped with the label "Something isn't working", which
+  // this check rejected — so every bug report failed. Accept it as an alias.
+  if (type === "Something isn't working") type = "Bug report";
   if (!isValidFeedbackType(type)) return json({ error: "Invalid feedback type" }, 400);
   if (!message) return json({ error: "Message is required" }, 400);
   if (message.length > MAX_MESSAGE_LENGTH) return json({ error: "Message is too long" }, 400);
@@ -65,6 +73,8 @@ Deno.serve(async (req) => {
   const { data: userData } = await supabase.auth.getUser(jwt);
   const userId = userData.user?.id ?? null;
   const userEmail = userData.user?.email ?? null;
+
+  if (context) message = `${message}\n\n— Context —\n${context}`;
 
   const { error: insertErr } = await supabase.from("feedback").insert({
     user_id: userId,

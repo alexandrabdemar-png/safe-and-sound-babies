@@ -220,3 +220,22 @@ describe("fetchAllExtraRecallSources", () => {
     expect(sources).toEqual(["eu_safety_gate", "health_canada", "nhtsa"]);
   });
 });
+
+import { healthCanadaRecallDate, healthCanadaTitle } from "./allRecallSources.ts";
+
+describe("Health Canada re-touched notices", () => {
+  it("drops the date of an old Transport Canada recall that was only updated", () => {
+    expect(healthCanadaRecallDate("Transport Canada Recall - 2025372 - GOODBABY", "2026-12-08")).toBeNull();
+    expect(healthCanadaRecallDate("Transport Canada Recall - 2024718 - DIONO", "2026-12-08")).toBeNull();
+  });
+  it("keeps the date of a same-year notice and of non-Transport-Canada notices", () => {
+    expect(healthCanadaRecallDate("Transport Canada Recall - 2026354 - GOODBABY", "2026-12-08")).toBe("2026-12-08");
+    expect(healthCanadaRecallDate("Some infant sleeper recalled", "2026-12-08")).toBe("2026-12-08");
+  });
+  it("gives Transport Canada notices a readable title", () => {
+    expect(
+      healthCanadaTitle("Transport Canada Recall - 2026354 - GOODBABY", "Child Car Seat recalled by GOODBABY"),
+    ).toBe("Goodbaby child car seat recall (Transport Canada 2026354)");
+    expect(healthCanadaTitle("Baby lounger recalled", null)).toBe("Baby lounger recalled");
+  });
+});

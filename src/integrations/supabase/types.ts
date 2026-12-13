@@ -1277,6 +1277,7 @@ export type Database = {
         Row: {
           agreed_at: string
           id: string
+          is_18_or_older: boolean
           terms_version: string
           user_id: string
         }
@@ -1284,12 +1285,14 @@ export type Database = {
         Insert: {
           agreed_at?: string
           id?: string
+          is_18_or_older?: boolean
           terms_version: string
           user_id: string
         }
         Update: {
           agreed_at?: string
           id?: string
+          is_18_or_older?: boolean
           terms_version?: string
           user_id?: string
         }

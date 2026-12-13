@@ -13,8 +13,53 @@ import { TOP_ALLERGENS, type Allergen } from "@/lib/topAllergens";
  * preambles, and ALL CAPS. We split only on top-level separators so
  * sub-ingredients stay attached to their parent, then tidy each piece.
  */
+const NAMED_ENTITIES: Record<string, string> = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+  nbsp: " ",
+  ndash: "–",
+  mdash: "—",
+  deg: "°",
+  reg: "®",
+  trade: "™",
+  copy: "©",
+};
+
+/**
+ * Decodes HTML entities in ingredient text from Open Food Facts ("&lt;2%",
+ * "&amp;", "&#233;") and drops any markup it carries ("<span
+ * class="allergen">milk</span>"). Must run BEFORE splitting: the ";" that
+ * ends an entity was previously treated as an ingredient separator, which
+ * produced a stray "&lt" pill.
+ */
+export function decodeIngredientText(text: string): string {
+  // Run twice so double-encoded text ("&amp;lt;") also comes out clean.
+  let out = text;
+  for (let i = 0; i < 2; i++) {
+    out = out.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);?/gi, (match, body: string) => {
+      if (body[0] === "#") {
+        const code =
+          body[1] === "x" || body[1] === "X"
+            ? parseInt(body.slice(2), 16)
+            : parseInt(body.slice(1), 10);
+        return Number.isFinite(code) && code > 0 && code <= 0x10ffff
+          ? String.fromCodePoint(code)
+          : match;
+      }
+      const named = NAMED_ENTITIES[body.toLowerCase()];
+      return named ?? match;
+    });
+  }
+  // Strip real tags only — "<2% salt" (a "<" followed by a digit) stays.
+  return out.replace(/<\/?[a-z][^<>]*>/gi, "");
+}
+
 export function parseIngredients(text: string | null | undefined): string[] {
   if (!text) return [];
+  text = decodeIngredientText(text);
   const parts: string[] = [];
   let depth = 0;
   let current = "";

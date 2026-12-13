@@ -6,6 +6,11 @@ const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
       className="toaster group"
+      // Top of the screen, below the notch: at the bottom (sonner's default)
+      // toasts covered the fixed bottom nav on phones.
+      position="top-center"
+      offset={{ top: "calc(env(safe-area-inset-top) + 12px)" }}
+      mobileOffset={{ top: "calc(env(safe-area-inset-top) + 12px)" }}
       toastOptions={{
         classNames: {
           toast:

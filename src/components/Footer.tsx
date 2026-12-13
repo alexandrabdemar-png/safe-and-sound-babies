@@ -11,39 +11,30 @@ export function Footer() {
             <Logo />
           </div>
 
-          <div className="flex items-center gap-5">
-            <Link
-              to="/recall-search"
-              className="font-body text-sm text-muted-foreground transition-colors hover:text-foreground"
-            >
-              Recall Search
-            </Link>
-            <span className="text-border">·</span>
-            <Link
-              to="/terms"
-              className="font-body text-sm text-muted-foreground transition-colors hover:text-foreground"
-            >
-              Terms &amp; Conditions
-            </Link>
-            <span className="text-border">·</span>
-            <Link
-              to="/privacy-policy"
-              className="font-body text-sm text-muted-foreground transition-colors hover:text-foreground"
-            >
-              Privacy Policy
-            </Link>
-            <span className="text-border">·</span>
-            <Link
-              to="/support"
-              className="font-body text-sm text-muted-foreground transition-colors hover:text-foreground"
-            >
-              Support
-            </Link>
-            <span className="text-border">·</span>
-            <p className="font-body text-sm text-muted-foreground">
+          {/* Wraps on phones — a single nowrap row ran off-screen and cut
+              off "Recall Search". Dots only appear from sm: up. */}
+          <nav
+            aria-label="Footer"
+            className="flex max-w-full flex-wrap items-center justify-center gap-x-5 gap-y-2 text-center"
+          >
+            {([
+              { to: "/recall-search", label: "Recall Search" },
+              { to: "/terms", label: "Terms & Conditions" },
+              { to: "/privacy-policy", label: "Privacy Policy" },
+              { to: "/support", label: "Support" },
+            ] as const).map((l) => (
+              <Link
+                key={l.to}
+                to={l.to}
+                className="font-body text-sm text-muted-foreground transition-colors hover:text-foreground"
+              >
+                {l.label}
+              </Link>
+            ))}
+            <p className="w-full font-body text-sm text-muted-foreground md:w-auto">
               For the little things that matter.
             </p>
-          </div>
+          </nav>
 
           <p className="font-body text-xs text-muted-foreground">
             &copy; {new Date().getFullYear()} Peace of Mine.

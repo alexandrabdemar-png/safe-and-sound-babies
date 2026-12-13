@@ -154,7 +154,11 @@ function RecallHealthPage() {
                               dateStyle: "medium",
                               timeStyle: "short",
                             })}
-                            {run.trigger === "manual" ? " · run by hand" : " · scheduled"}
+                            {run.trigger === "manual"
+                              ? " · run by hand"
+                              : run.trigger === "independent_audit"
+                                ? " · checked against CPSC/FDA"
+                                : " · scheduled"}
                             {index === 0 ? " · latest" : ""}
                           </p>
                         </div>

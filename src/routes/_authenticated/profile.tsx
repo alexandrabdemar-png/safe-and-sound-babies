@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   LogOut, User as UserIcon, Sparkles, Loader2, Plus, Trash2,
-  Download, CreditCard, Shield, Share2, Gift, Copy, Check, HelpCircle, MessageSquare,
+  Download, CreditCard, Shield, Share2, Gift, Check, HelpCircle, MessageSquare,
   FileText, KeyRound,
 } from "lucide-react";
 import { BellIcon } from "@/components/BellIcon";
@@ -276,7 +276,8 @@ function ProfilePage() {
 
 
         {/* Refer a friend */}
-        <ReferFriendSection />
+        {/* One share card only — the App Store "Share Peace of Mine" card
+            below replaced the older referral-link card, which duplicated it. */}
 
         {/* Co-parent invite section */}
         <CoParentInvite children={children} />
@@ -570,102 +571,6 @@ function ChildRow({
   );
 }
 
-function ReferFriendSection() {
-  const [code, setCode] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    (async () => {
-      const { data } = await supabase.auth.getUser();
-      const user = data.user;
-      if (!user) return;
-      let referralCode: string = user.user_metadata?.referral_code ?? "";
-      if (!referralCode) {
-        referralCode = user.id.replace(/-/g, "").slice(0, 8).toUpperCase();
-        await supabase.auth.updateUser({ data: { referral_code: referralCode } });
-      }
-      setCode(referralCode);
-    })();
-  }, []);
-
-  const referralUrl = code ? `${typeof window !== "undefined" ? window.location.origin : ""}/auth?ref=${code}` : "";
-
-  function copyLink() {
-    if (!referralUrl) return;
-    const done = () => {
-      setCopied(true);
-      toast.success("Referral link copied", { description: referralUrl });
-      setTimeout(() => setCopied(false), 2500);
-    };
-    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(referralUrl).then(done).catch(() => {
-        toast("Copy this link", { description: referralUrl });
-      });
-    } else {
-      toast("Copy this link", { description: referralUrl });
-    }
-  }
-
-  async function shareLink() {
-    if (!referralUrl) return;
-    // Web Share is only available on (mostly mobile) browsers and requires a
-    // user gesture; on desktop it's absent or throws, so always fall back to
-    // copying the link and telling the user what happened.
-    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
-      try {
-        await navigator.share({
-          title: "Peace of Mine — baby safety app",
-          text: "I've been using Peace of Mine to track recalls and safety milestones for my baby. Try it free:",
-          url: referralUrl,
-        });
-        return;
-      } catch (err) {
-        // User cancelled the native sheet — don't nag them with a fallback.
-        if ((err as DOMException)?.name === "AbortError") return;
-      }
-    }
-    copyLink();
-  }
-
-
-  return (
-    <section className="rounded-3xl border border-border/60 bg-card p-5">
-      <div className="flex items-center gap-3 mb-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-100 text-amber-600">
-          <Gift className="h-4 w-4" />
-        </div>
-        <div>
-          <p className="font-display text-base font-semibold">Share Peace of Mine</p>
-          <p className="font-body text-xs text-muted-foreground">Help another family stay on top of recalls</p>
-        </div>
-      </div>
-      <p className="mb-4 font-body text-xs text-muted-foreground leading-relaxed">
-        Send your link to another parent or caregiver. Recall alerts and replacement reminders are free for every family.
-      </p>
-      {code ? (
-        <div className="space-y-3">
-          <div className="rounded-2xl border border-border/60 bg-muted/30 px-4 py-3">
-            <p className="font-body text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">Your referral code</p>
-            <p className="font-display text-2xl font-semibold tracking-widest text-foreground">{code}</p>
-          </div>
-          <div className="flex gap-2">
-            <Button onClick={copyLink} variant="outline" className="flex-1 rounded-full font-body text-xs">
-              {copied ? <><Check className="mr-1.5 h-3.5 w-3.5 text-primary" /> Copied!</> : <><Copy className="mr-1.5 h-3.5 w-3.5" /> Copy link</>}
-            </Button>
-            <Button onClick={shareLink} className="flex-1 rounded-full font-body text-xs">
-              <Share2 className="mr-1.5 h-3.5 w-3.5" /> Share
-            </Button>
-          </div>
-        </div>
-      ) : (
-        <div className="flex justify-center py-4">
-          <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-        </div>
-      )}
-    </section>
-  );
-}
-
 function CoParentInvite({ children }: { children: { id: string; name: string }[] }) {
   const [email, setEmail] = useState("");
   const [sending, setSending] = useState(false);
@@ -793,8 +698,15 @@ function ShareSection() {
   );
 }
 
-const FEEDBACK_TYPES = ["Something isn't working", "Feature request", "General feedback"] as const;
+// Must match supabase/functions/_shared/feedback.ts — the old label
+// "Something isn't working" was rejected server-side, so bug reports failed.
+const FEEDBACK_TYPES = ["Bug report", "Feature request", "General feedback"] as const;
 type FeedbackType = (typeof FEEDBACK_TYPES)[number];
+const FEEDBACK_LABELS: Record<FeedbackType, string> = {
+  "Bug report": "Something isn't working",
+  "Feature request": "Feature request",
+  "General feedback": "General feedback",
+};
 
 function FeedbackSection() {
   const [open, setOpen] = useState(false);
@@ -859,7 +771,11 @@ function FeedbackSection() {
                   onChange={(e) => setType(e.target.value as FeedbackType)}
                   className="w-full rounded-xl border border-border bg-background px-3 py-2.5 font-body text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary/40"
                 >
-                  {FEEDBACK_TYPES.map((t) => <option key={t}>{t}</option>)}
+                  {FEEDBACK_TYPES.map((t) => (
+                    <option key={t} value={t}>
+                      {FEEDBACK_LABELS[t]}
+                    </option>
+                  ))}
                 </select>
               </div>
               <div>

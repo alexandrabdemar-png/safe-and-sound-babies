@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { Package, Sparkles, Utensils, ArrowRight } from "lucide-react";
+import { Package, Sparkles, Utensils, ArrowRight, ScanLine } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { BottleIcon } from "@/components/BottleIcon";
 import { CategoryBadge } from "@/components/CategoryBadge";
@@ -62,7 +62,9 @@ export function AddSheet({
           </SheetHeader>
 
           <div className="mt-5 space-y-3">
-            {addOptions.map(({ to, icon: Icon, illustration, title, blurb }) => (
+            {addOptions.map((opt) => {
+              const { to, icon: Icon, illustration, title, blurb } = opt;
+              return (
               <button
                 key={to}
                 type="button"
@@ -75,13 +77,38 @@ export function AddSheet({
               >
                 <CategoryBadge icon={Icon} illustration={illustration} className="h-12 w-12" />
                 <div className="min-w-0 flex-1">
-                  <p className="font-display text-base font-semibold tracking-tight">{title}</p>
+                  <p className="flex items-center gap-2 font-display text-base font-semibold tracking-tight">
+                    {title}
+                  </p>
                   <p className="mt-0.5 font-body text-xs text-muted-foreground">{blurb}</p>
                 </div>
                 <ArrowRight className="h-4 w-4 text-muted-foreground" />
               </button>
-            ))}
+              );
+            })}
           </div>
+
+          {/* Not an "add" — a free one-off recall check for something the
+              family is about to buy or was handed down. Nothing is saved. */}
+          <button
+            type="button"
+            onClick={() => {
+              onOpenChange(false);
+              navigate({ to: "/recall-search", search: { scan: true } });
+            }}
+            className="mt-3 flex w-full items-center gap-4 rounded-3xl border border-dashed border-primary/40 bg-primary/5 p-4 text-left transition-all hover:border-primary/60"
+          >
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+              <ScanLine className="h-5 w-5" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="font-display text-base font-semibold tracking-tight">Check before you buy</p>
+              <p className="mt-0.5 font-body text-xs text-muted-foreground">
+                Scan any baby item in a store or secondhand — see if it's been recalled.
+              </p>
+            </div>
+            <ArrowRight className="h-4 w-4 text-muted-foreground" />
+          </button>
         </div>
       </SheetContent>
     </Sheet>

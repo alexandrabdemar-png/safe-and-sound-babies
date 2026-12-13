@@ -1,6 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useRef, useState } from "react";
-import { Search, Loader2, AlertTriangle, ShieldCheck, ExternalLink, X, Check } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Search, Loader2, AlertTriangle, ShieldCheck, ExternalLink, X, Check, ScanLine } from "lucide-react";
+import { toast } from "sonner";
+import { BarcodeScanner } from "@/components/BarcodeScanner";
+import { lookupBarcode } from "@/lib/barcodeLookup";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Header } from "@/components/Header";
@@ -8,6 +11,10 @@ import { Footer } from "@/components/Footer";
 import { checkRecallsForProduct, recallFallbackUrl, recallSourceLabel, type RecallHit } from "@/lib/recallCheck";
 
 export const Route = createFileRoute("/recall-search")({
+  // ?scan=1 opens the camera straight away ("Check before you buy" in the app).
+  validateSearch: (s: Record<string, unknown>): { scan?: boolean } => ({
+    scan: s.scan === 1 || s.scan === "1" || s.scan === true ? true : undefined,
+  }),
   ssr: false,
   component: PublicRecallSearchPage,
   head: () => ({
@@ -37,9 +44,40 @@ function PublicRecallSearchPage() {
   const [searched, setSearched] = useState(false);
   const [hit, setHit] = useState<RecallHit | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const { scan } = Route.useSearch();
+  const [scanOpen, setScanOpen] = useState(false);
+  const [identifying, setIdentifying] = useState(false);
+  useEffect(() => {
+    if (scan) setScanOpen(true);
+  }, [scan]);
 
-  async function runCheck() {
-    const q = query.trim();
+  /**
+   * "Check before you buy": scan a barcode in a store or at a secondhand
+   * sale, name the product from the barcode databases, and run the same
+   * recall check as a typed search. Nothing is saved to the account.
+   */
+  async function checkScanned(code: string) {
+    setIdentifying(true);
+    try {
+      const found = await lookupBarcode(code);
+      const name = [found?.brands?.split(",")[0]?.trim(), found?.product_name || found?.generic_name]
+        .filter(Boolean)
+        .join(" ")
+        .trim();
+      if (!name) {
+        toast.error("We couldn't identify that barcode. Type the brand and product name instead.");
+        inputRef.current?.focus();
+        return;
+      }
+      setQuery(name.slice(0, 120));
+      await runCheck(name.slice(0, 120));
+    } finally {
+      setIdentifying(false);
+    }
+  }
+
+  async function runCheck(override?: string) {
+    const q = (override ?? query).trim();
     if (!q) return;
     setLoading(true);
     setSearched(true);
@@ -88,7 +126,7 @@ function PublicRecallSearchPage() {
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
                     e.preventDefault();
-                    runCheck();
+                    void runCheck();
                   }
                 }}
                 placeholder="e.g. Fisher-Price Rock 'n Play"
@@ -107,13 +145,31 @@ function PublicRecallSearchPage() {
             </div>
             <Button
               type="button"
-              onClick={runCheck}
+              onClick={() => void runCheck()}
               disabled={loading || !query.trim()}
               className="h-12 rounded-2xl px-5 font-body text-sm"
             >
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Check"}
             </Button>
           </div>
+
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setScanOpen(true)}
+            disabled={identifying || loading}
+            className="mt-3 h-11 w-full rounded-2xl font-body text-sm"
+          >
+            {identifying ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Identifying product…
+              </>
+            ) : (
+              <>
+                <ScanLine className="mr-2 h-4 w-4" /> Scan a barcode to check before you buy
+              </>
+            )}
+          </Button>
 
           {loading && (
             <div className="mt-4 flex items-center gap-2 font-body text-xs text-muted-foreground">
@@ -210,6 +266,12 @@ function PublicRecallSearchPage() {
       </main>
 
       <Footer />
+
+      <BarcodeScanner
+        open={scanOpen}
+        onClose={() => setScanOpen(false)}
+        onDetected={(code) => void checkScanned(code)}
+      />
     </div>
   );
 }

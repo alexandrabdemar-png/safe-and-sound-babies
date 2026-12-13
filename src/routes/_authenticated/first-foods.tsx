@@ -15,6 +15,7 @@ import {
   Loader2,
   RotateCcw,
   Sparkles,
+  Trash2,
   X,
 } from "lucide-react";
 import { BottomNav } from "@/components/BottomNav";
@@ -249,6 +250,28 @@ function FirstFoodsPage() {
     loadData().catch((err) => logError("[food-log] background refresh failed:", err));
   }
 
+  /**
+   * Remove one log entry. If it was the last entry pointing at a mirrored
+   * recall-tracked product, the database trigger removes that product too
+   * (see food_log_shared_products).
+   */
+  async function deleteFood(f: FoodEntry) {
+    if (!confirm(`Delete this ${f.food_name} entry from the food log?`)) return;
+    const { error } = await supabase.from("first_foods").delete().eq("id", f.id);
+    if (!mountedRef.current) return;
+    if (error) {
+      logError("[food-log] failed to delete:", error.message);
+      toast.error(friendlyError(error.message));
+      return;
+    }
+    if (editingId === f.id) {
+      setEditingId(null);
+      setShowForm(false);
+    }
+    toast.success("Food removed from the log.");
+    loadData().catch((err) => logError("[food-log] background refresh failed:", err));
+  }
+
   function openEdit(f: FoodEntry) {
     const { base, allergen } = parseFoodName(f.food_name);
     setEditingId(f.id);
@@ -283,6 +306,22 @@ function FirstFoodsPage() {
         return;
       }
       const name = result.product_name || result.generic_name || "";
+      // Only Open Food Facts is a food database. A hit from the general
+      // product databases (Open Products/Beauty Facts, UPCitemdb) is
+      // something like paint markers — logging it here would mirror it into
+      // Products as "Baby food". Send it to the product scanner instead.
+      const categoryText = [result.categories ?? "", ...(result.categories_tags ?? [])].join(" ");
+      const looksLikeFood = /food|grocer|snack|beverage|drink|baby food|puree|pouch|cereal|formula|yogurt|fruit|vegetable/i.test(
+        `${categoryText} ${name}`,
+      );
+      if (result.source !== "openfoodfacts" && !looksLikeFood) {
+        setIsPackaged(null);
+        toast(`${name || "That"} doesn't look like a food.`, {
+          description: "Add it under Products so we track it as gear.",
+          action: { label: "Add product", onClick: () => navigate({ to: "/products/scan" }) },
+        });
+        return;
+      }
       if (name) setFoodName(name);
       if (result.brands) setBrand(result.brands.split(",")[0]!.trim());
       if (result.ingredients_text) setIngredients(result.ingredients_text);
@@ -1028,6 +1067,14 @@ function FirstFoodsPage() {
                           className="rounded-full p-1.5 text-muted-foreground hover:bg-muted"
                         >
                           <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void deleteFood(f)}
+                          aria-label={`Delete ${f.food_name}`}
+                          className="rounded-full p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
                         </button>
                         {g.period !== "today" && (
                           <button

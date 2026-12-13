@@ -220,6 +220,25 @@ export async function fetchCpscBulkRecalls(fetchImpl: typeof fetch): Promise<Cps
   }
 }
 
+/**
+ * CPSC recalls dated on or after `startIso` (YYYY-MM-DD). The bulk fetch
+ * above asks for everything up to today and keeps the first 500, which says
+ * nothing about whether the newest recalls are in that slice — this bounded
+ * query guarantees the recent ones are seen. Throws on failure so callers
+ * can tell "none published" from "couldn't reach CPSC".
+ */
+export async function fetchCpscRecentRecalls(
+  fetchImpl: typeof fetch,
+  startIso: string,
+): Promise<CpscRawRecall[]> {
+  const url = `https://www.saferproducts.gov/RestWebServices/Recall?format=json&RecallDateStart=${startIso}`;
+  const res = await fetchImpl(url, { headers: { Accept: "application/json" } });
+  if (!res.ok) throw new Error(`CPSC HTTP ${res.status}`);
+  const data = (await res.json()) as CpscRawRecall[];
+  if (!Array.isArray(data)) throw new Error("CPSC unexpected response shape");
+  return data.filter((r) => r.RecallID && (r.Title || r.RecallHeading));
+}
+
 export function cpscRecallSourceId(r: CpscRawRecall): string {
   return String(r.RecallID ?? r.RecallNumber ?? "");
 }
@@ -342,7 +361,7 @@ export function matchProductAgainstFda(productName: string, r: FdaRawRecall): bo
   return fuzzyMatchProduct(productName, r.product_description ?? "");
 }
 
-function extraRecallToCatalogRow(r: NormalizedRecall): RecallCatalogRow {
+export function extraRecallToCatalogRow(r: NormalizedRecall): RecallCatalogRow {
   return {
     source: r.source,
     source_id: r.source_id.slice(0, 300),
@@ -450,11 +469,16 @@ export async function fetchFdaWeeklyBabyRecalls(
     const res = await fetchImpl(
       `https://api.fda.gov/food/enforcement.json?search=report_date:[${start}+TO+${end}]&limit=200`,
     );
-    if (res.status === 404) return []; // nothing published this week
+    if (res.status === 404) {
+      recordSourceHealth("fda_weekly", true);
+      return []; // nothing published this week
+    }
     if (!res.ok) {
       console.warn(`[recallBatch] FDA weekly feed returned ${res.status}`);
+      recordSourceHealth("fda_weekly", false, `HTTP ${res.status}`);
       return [];
     }
+    recordSourceHealth("fda_weekly", true);
     const data = await res.json().catch(() => null);
     const results: Array<FdaRawRecall & { report_date?: string; recalling_firm?: string }> =
       Array.isArray(data?.results) ? data.results : [];
@@ -475,6 +499,7 @@ export async function fetchFdaWeeklyBabyRecalls(
       "[recallBatch] FDA weekly feed failed:",
       err instanceof Error ? err.message : "unknown",
     );
+    recordSourceHealth("fda_weekly", false, err instanceof Error ? err.message : "unknown");
     return [];
   }
 }
@@ -505,11 +530,20 @@ export async function runRecallBatch(
   products: BatchProduct[],
   now: Date = new Date(),
 ): Promise<RecallBatchResult> {
-  const [cpscRecalls, extraRecalls, fdaWeeklyRows] = await Promise.all([
+  const recentStart = weeklyCutoff(now);
+  const [cpscBulk, cpscRecent, extraRecalls, fdaWeeklyRows] = await Promise.all([
     fetchCpscBulkRecalls(fetchImpl),
+    fetchCpscRecentRecalls(fetchImpl, recentStart).catch((err) => {
+      console.warn("[recallBatch] CPSC recent fetch failed:", err instanceof Error ? err.message : err);
+      return [] as CpscRawRecall[];
+    }),
     fetchAllExtraRecallSources(fetchImpl),
     fetchFdaWeeklyBabyRecalls(fetchImpl, now),
   ]);
+  // Bulk (first 500) + the past week, de-duplicated by RecallID, so this
+  // week's recalls are always matched and saved.
+  const bulkIds = new Set(cpscBulk.map((r) => cpscRecallSourceId(r)));
+  const cpscRecalls = [...cpscBulk, ...cpscRecent.filter((r) => !bulkIds.has(cpscRecallSourceId(r)))];
 
   const catalogRows: RecallCatalogRow[] = [];
   const matches: RecallMatch[] = [];
