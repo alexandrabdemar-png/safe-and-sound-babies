@@ -66,3 +66,22 @@ describe("allergensFromTags", () => {
     expect(allergensFromTags(undefined)).toEqual([]);
   });
 });
+
+describe("parseIngredients — HTML entities", () => {
+  it("decodes entities before splitting so '&lt;' doesn't become its own pill", () => {
+    expect(parseIngredients("Water, salt &lt;2%; sugar")).toEqual(["Water", "Salt <2%", "Sugar"]);
+  });
+  it("handles &amp;, numeric and double-encoded entities", () => {
+    expect(parseIngredients("Apples &amp; pears; caf&#233;; oats &amp;lt;1%")).toEqual([
+      "Apples & pears",
+      "Café",
+      "Oats <1%",
+    ]);
+  });
+  it("strips allergen markup but keeps '<2%'", () => {
+    expect(parseIngredients('<span class="allergen">Milk</span>, <2% salt')).toEqual([
+      "Milk",
+      "<2% salt",
+    ]);
+  });
+});
