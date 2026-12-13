@@ -798,3 +798,14 @@ describe("fuzzyMatchProduct — store-listing names (on-save check)", () => {
     expect(fuzzyMatchProduct("Munchkin LATCH Bottle, Grey", recall)).toBe(false);
   });
 });
+
+describe("Tractor Wheels critical recall", () => {
+  it("matches the product by phrase but not toy tractors or stroller wheels", async () => {
+    const { checkCriticalRecalls } = await import("./recallCheck");
+    expect(checkCriticalRecalls("Once Upon a Farm Tractor Wheels Strawberry")?.id).toBe(
+      "once-upon-a-farm-tractor-wheels-2026",
+    );
+    expect(checkCriticalRecalls("Green Toys Tractor")).toBeNull();
+    expect(checkCriticalRecalls("UPPAbaby stroller wheel")).toBeNull();
+  });
+});

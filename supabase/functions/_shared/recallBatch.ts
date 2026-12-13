@@ -137,6 +137,15 @@ export type CriticalRecall = {
 
 export const CRITICAL_RECALLS: CriticalRecall[] = [
   {
+    id: "once-upon-a-farm-tractor-wheels-2026",
+    title: "Once Upon a Farm Recalls All Tractor Wheels Toddler Soft-Baked Bars (Choking Hazard)",
+    keywords: ["tractor wheel", "tractor-wheel", "tractorwheel"],
+    reason:
+      "All flavors, sizes and lots are recalled: the bars can form a dry, sticky mass that may block a toddler's airway. FDA classified it Class I (most serious). Don't serve them — throw away or return for a refund.",
+    url: "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts/once-upon-farm-recalls-all-lots-and-varieties-tractor-wheels-organic-toddler-soft-baked-bars-due",
+    date: "2026-10-30",
+  },
+  {
     id: "nara-organics-infant-formula-2024",
     title: "Nara Organics Recalls All Lots of Nara Infant Formula",
     keywords: ["nara", "nara organics", "nara formula", "nara infant"],
@@ -654,6 +663,7 @@ export async function runRecallBatch(
     "nhtsa",
     "health_canada",
     "eu_safety_gate",
+    "fda_announcement",
   ] as const) {
     const h = health[source];
     sourceStats[source] = {

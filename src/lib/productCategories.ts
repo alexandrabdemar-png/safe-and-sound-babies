@@ -1,7 +1,7 @@
 import {
   ShieldCheck, Bed, Moon, Utensils, Music, Armchair, Grid3x3, Wind, DoorClosed,
   Baby, Milk, Cookie, Brush, Radio, Tent, Package, Backpack, ToyBrick,
-  Bath, Layers, Circle, Pill,
+  Bath, Layers, Circle, Pill, Footprints,
 } from "lucide-react";
 import { StrollerIcon } from "@/components/StrollerIcon";
 import { BottleIcon } from "@/components/BottleIcon";
@@ -35,6 +35,7 @@ import illoBath from "@/assets/hd-bath.png";
 import illoDiaper from "@/assets/hd-diaper.png";
 import illoTeether from "@/assets/hd-teether.png";
 import illoVitamins from "@/assets/hd-vitamins.png";
+import illoWalker from "@/assets/hd-walker.png";
 
 export type CategoryKey =
   | "car_seat"
@@ -46,6 +47,7 @@ export type CategoryKey =
   | "swing"
   | "bouncer"
   | "activity_center"
+  | "walker"
   | "sleep_sack"
   | "baby_gate"
   | "pacifier"
@@ -93,6 +95,7 @@ export const CATEGORIES: {
   { key: "swing",           label: "Swing",           icon: Music,       illustration: illoSwing, hint: "Outgrown when your baby can sit up independently", minAgeMonths: 0, maxAgeMonths: 6 },
   { key: "bouncer",         label: "Bouncer",         icon: Armchair,    illustration: illoBouncer,   hint: "We'll flag the weight limit", minAgeMonths: 0, maxAgeMonths: 6 },
   { key: "activity_center", label: "Activity center", icon: Grid3x3,     illustration: illoActivityCenter, hint: "Best when your baby can hold their head up but isn't yet walking", minAgeMonths: 4, maxAgeMonths: 12 },
+  { key: "walker",          label: "Walker",          icon: Footprints,  illustration: illoWalker, hint: "Push and sit-in walkers — tracked for recalls; push walkers suit babies who are pulling to stand", minAgeMonths: 8, maxAgeMonths: 24 },
   { key: "sleep_sack",      label: "Sleep sack",      icon: Wind,        illustration: illoSwaddle,   hint: "We'll prompt a size-up check a few months after you add it", minAgeMonths: 0 },
   { key: "baby_gate",       label: "Baby gate",       icon: DoorClosed,  illustration: illoBabyGate, hint: "Hardware-mount at the top of stairs", minAgeMonths: 6 },
   { key: "play_yard",       label: "Pack 'n Play",    icon: Tent,        illustration: illoPackNPlay, hint: "Portable play yard / travel crib", minAgeMonths: 0 },
@@ -131,6 +134,7 @@ export function guessCategoryFromText(text: string): CategoryKey | "" {
   if (/baby swing|infant swing|\bswing\b/.test(hay)) return "swing";
   if (/bouncer/.test(hay)) return "bouncer";
   if (/activity ?center|jumperoo|exersaucer/.test(hay)) return "activity_center";
+  if (/\bwalkers?\b|push ?toy|sit[- ]to[- ]stand/.test(hay)) return "walker";
   if (/sleep ?sack|swaddle|wearable blanket/.test(hay)) return "sleep_sack";
   if (/baby ?gate|safety gate/.test(hay)) return "baby_gate";
   if (/pack ?n ?play|play ?yard|playard|travel crib/.test(hay)) return "play_yard";

@@ -751,10 +751,67 @@ function FirstFoodsPage() {
 
               <div className="mb-3">
                 <label className="mb-1 block font-body text-xs text-muted-foreground">
-                  Food name{" "}
+                  What kind of food is it?
+                </label>
+                <div className="flex gap-2">
+                  {([true, false] as const).map((v) => (
+                    <button
+                      key={String(v)}
+                      type="button"
+                      onClick={() => setIsPackaged(v)}
+                      className={`flex-1 rounded-xl border px-3 py-2 font-body text-xs transition-colors ${
+                        isPackaged === v
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border/60 bg-background text-muted-foreground"
+                      }`}
+                    >
+                      {v ? "Store-bought" : "Fresh or homemade"}
+                    </button>
+                  ))}
+                </div>
+                {isPackaged === true && !barcode && (
+                  <p className="mt-1.5 font-body text-[11px] text-muted-foreground">
+                    For the most accurate recall checks,{" "}
+                    <button
+                      type="button"
+                      onClick={startScan}
+                      className="font-semibold text-primary"
+                    >
+                      scan the barcode
+                    </button>
+                    . Otherwise enter the brand and the product name exactly as printed.
+                  </p>
+                )}
+                {isPackaged === false && (
+                  <p className="mt-1.5 font-body text-[11px] text-muted-foreground">
+                    Fresh and homemade foods aren't checked against recalls.
+                  </p>
+                )}
+              </div>
+
+              <div className="mb-3">
+                <label className="mb-1 block font-body text-xs text-muted-foreground">
+                  Brand{" "}
                   <span className="text-muted-foreground/60">
-                    (full product name for packaged foods)
+                    {isPackaged ? "(needed for recall checks)" : "(optional)"}
                   </span>
+                </label>
+                <input
+                  type="text"
+                  ref={brandInputRef}
+                  placeholder="e.g. Happy Baby"
+                  value={brand}
+                  onChange={(e) => setBrand(e.target.value)}
+                  className="w-full rounded-xl border border-border/60 bg-background px-3 py-2 font-body text-sm outline-none focus:border-primary"
+                />
+              </div>
+
+              <div className="mb-3">
+                <label className="mb-1 block font-body text-xs text-muted-foreground">
+                  {isPackaged ? "Product name" : "Food name"}{" "}
+                  {isPackaged && (
+                    <span className="text-muted-foreground/60">(exactly as printed)</span>
+                  )}
                 </label>
                 <input
                   id="first-food-name"
@@ -766,6 +823,12 @@ function FirstFoodsPage() {
                   className="w-full rounded-xl border border-border/60 bg-background px-3 py-2 font-body text-sm outline-none focus:border-primary"
                 />
               </div>
+
+              {isPackaged === true && brand.trim() && foodName.trim() && (
+                <p className="-mt-1 mb-3 font-body text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                  ✓ {brand.trim()} {foodName.trim()} will be checked for recalls
+                </p>
+              )}
 
               <div className="mb-3">
                 <label className="mb-1 block font-body text-xs text-muted-foreground">
@@ -815,63 +878,6 @@ function FirstFoodsPage() {
                   </div>
                 </div>
               )}
-
-              <div className="mb-3">
-                <label className="mb-1 block font-body text-xs text-muted-foreground">
-                  Is this a store-bought packaged food?
-                </label>
-                <div className="flex gap-2">
-                  {([true, false] as const).map((v) => (
-                    <button
-                      key={String(v)}
-                      type="button"
-                      onClick={() => setIsPackaged(v)}
-                      className={`flex-1 rounded-xl border px-3 py-2 font-body text-xs transition-colors ${
-                        isPackaged === v
-                          ? "border-primary bg-primary text-primary-foreground"
-                          : "border-border/60 bg-background text-muted-foreground"
-                      }`}
-                    >
-                      {v ? "Yes, packaged" : "No (fresh / homemade)"}
-                    </button>
-                  ))}
-                </div>
-                {isPackaged === true && !barcode && (
-                  <p className="mt-1.5 font-body text-[11px] text-muted-foreground">
-                    For the most accurate recall checks,{" "}
-                    <button
-                      type="button"
-                      onClick={startScan}
-                      className="font-semibold text-primary"
-                    >
-                      scan the barcode
-                    </button>
-                    . Otherwise enter the brand and the product name exactly as printed.
-                  </p>
-                )}
-                {isPackaged === false && (
-                  <p className="mt-1.5 font-body text-[11px] text-muted-foreground">
-                    Fresh and homemade foods aren't checked against recalls.
-                  </p>
-                )}
-              </div>
-
-              <div className="mb-3">
-                <label className="mb-1 block font-body text-xs text-muted-foreground">
-                  Brand{" "}
-                  <span className="text-muted-foreground/60">
-                    {isPackaged ? "(needed for recall checks)" : "(optional)"}
-                  </span>
-                </label>
-                <input
-                  type="text"
-                  ref={brandInputRef}
-                  placeholder="e.g. Happy Baby"
-                  value={brand}
-                  onChange={(e) => setBrand(e.target.value)}
-                  className="w-full rounded-xl border border-border/60 bg-background px-3 py-2 font-body text-sm outline-none focus:border-primary"
-                />
-              </div>
 
               <div className="mb-3">
                 <div className="mb-1 flex items-center justify-between gap-2">

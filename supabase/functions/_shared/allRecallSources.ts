@@ -12,6 +12,7 @@
 // None of these four sources publish UPC/barcode fields for recalled units —
 // recalls track manufacture date/lot/serial ranges, not retail barcodes.
 import { BABY_KEYWORDS } from "./babyKeywords.ts";
+import { FDA_RECALLS_RSS_URL, parseFdaRecallRss, recentBabyAnnouncements } from "./fdaAnnouncements.ts";
 
 export type NormalizedRecall = {
   source: string;
@@ -439,15 +440,50 @@ export async function fetchEuSafetyGateRecalls(
   }
 }
 
+/**
+ * FDA company recall announcements (same-day RSS), baby/kid items from the
+ * last 30 days. Saved as source "fda_announcement" — separate from openFDA's
+ * classified "fda" rows, which arrive weeks later for the same recall.
+ */
+export async function fetchFdaAnnouncements(fetchImpl: typeof fetch): Promise<NormalizedRecall[]> {
+  try {
+    const res = await fetchWithTimeout(fetchImpl, FDA_RECALLS_RSS_URL, 15_000, undefined, "fda_announcement");
+    if (!res.ok) return [];
+    const items = recentBabyAnnouncements(parseFdaRecallRss(await res.text()));
+    return items.map((a) => ({
+      source: "fda_announcement",
+      source_id: a.id.slice(0, 300),
+      title: a.title.slice(0, 500),
+      brand: null,
+      product_name: a.title.slice(0, 300),
+      category: null,
+      description: a.description.slice(0, 2000) || null,
+      hazard: null,
+      remedy: null,
+      url: a.url,
+      image_url: null,
+      recall_date: a.date,
+      model: null,
+      affected_date_start: null,
+      affected_date_end: null,
+      official: true,
+    }));
+  } catch (err) {
+    console.warn("[allRecallSources] FDA announcements failed:", err instanceof Error ? err.message : "unknown");
+    return [];
+  }
+}
+
 export async function fetchAllExtraRecallSources(
   fetchImpl: typeof fetch,
 ): Promise<NormalizedRecall[]> {
-  const [usda, nhtsa, healthCanada, euSafetyGate] = await Promise.all([
+  const [usda, nhtsa, healthCanada, euSafetyGate, fdaAnnouncements] = await Promise.all([
     USDA_FSIS_ENABLED ? fetchUsdaFsisRecalls(fetchImpl) : Promise.resolve([]),
     fetchNhtsaRecalls(fetchImpl),
     fetchHealthCanadaRecalls(fetchImpl),
     fetchEuSafetyGateRecalls(fetchImpl),
+    fetchFdaAnnouncements(fetchImpl),
   ]);
   if (!USDA_FSIS_ENABLED) markDisabled("usda_fsis");
-  return [...usda, ...nhtsa, ...healthCanada, ...euSafetyGate];
+  return [...usda, ...nhtsa, ...healthCanada, ...euSafetyGate, ...fdaAnnouncements];
 }
