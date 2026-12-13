@@ -11,8 +11,19 @@ import {
   ShieldCheck,
   ExternalLink,
   Sparkles,
+  Pencil,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { localDateToTimestamp, localISODate } from "@/lib/localDate";
 
 import { CATEGORY_BY_KEY, categoryFromLabel } from "@/lib/productCategories";
 import { formatMonthYear, daysBetween } from "@/lib/predictions";
@@ -86,6 +97,7 @@ function ProductDetailPage() {
   const isFree = !isPro && !subscriptionLoading;
   // A lookup started when the product was added may still be running.
   const fetchingGuidelines = isPro && (refreshingAI || guidelineRequests.ids.has(id));
+  const [editOpen, setEditOpen] = useState(false);
 
   async function load() {
     setLoading(true);
@@ -321,7 +333,22 @@ function ProductDetailPage() {
                 <p className="mt-1 font-body text-xs text-muted-foreground">Added {added}</p>
               )}
             </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setEditOpen(true)}
+              className="shrink-0 rounded-full font-body text-xs"
+            >
+              <Pencil className="mr-1 h-3.5 w-3.5" /> Edit
+            </Button>
           </div>
+
+          <EditProductDialog
+            product={product}
+            open={editOpen}
+            onOpenChange={setEditOpen}
+            onSaved={() => void load()}
+          />
 
           {/* Timeline */}
           <DetailTimeline
@@ -436,6 +463,113 @@ function ProductDetailPage() {
         </div>
       </main>
     </div>
+  );
+}
+
+function EditProductDialog({
+  product,
+  open,
+  onOpenChange,
+  onSaved,
+}: {
+  product: Product;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSaved: () => void;
+}) {
+  const [name, setName] = useState(product.name);
+  const [brand, setBrand] = useState(product.brand ?? "");
+  const [size, setSize] = useState(product.size ?? "");
+  const [lot, setLot] = useState(product.lot_number ?? "");
+  const [purchased, setPurchased] = useState(
+    product.purchased_at ? localISODate(new Date(product.purchased_at)) : "",
+  );
+  const [saving, setSaving] = useState(false);
+
+  // Reset the form to the saved values every time it opens.
+  useEffect(() => {
+    if (!open) return;
+    setName(product.name);
+    setBrand(product.brand ?? "");
+    setSize(product.size ?? "");
+    setLot(product.lot_number ?? "");
+    setPurchased(product.purchased_at ? localISODate(new Date(product.purchased_at)) : "");
+  }, [open, product]);
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    if (!name.trim()) {
+      toast.error("Give the product a name");
+      return;
+    }
+    setSaving(true);
+    const { error } = await supabase
+      .from("products")
+      .update({
+        name: name.trim(),
+        brand: brand.trim() || null,
+        size: size.trim() || null,
+        purchased_at: purchased ? localDateToTimestamp(purchased) : null,
+        // Only send lot_number when it changed: older databases may not
+        // have the column yet (see fetchProductDetailResilient).
+        ...((lot.trim() || null) !== (product.lot_number ?? null)
+          ? { lot_number: lot.trim() || null }
+          : {}),
+      } as never)
+      .eq("id", product.id);
+    setSaving(false);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    toast.success("Product updated");
+    onOpenChange(false);
+    onSaved();
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-sm rounded-3xl">
+        <DialogHeader>
+          <DialogTitle className="font-display text-xl">Edit product</DialogTitle>
+        </DialogHeader>
+        <form onSubmit={save} className="space-y-3 font-body">
+          <div className="space-y-1.5">
+            <Label htmlFor="edit-name">Name</Label>
+            <Input id="edit-name" value={name} onChange={(e) => setName(e.target.value)} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="edit-brand">Brand</Label>
+            <Input id="edit-brand" value={brand} onChange={(e) => setBrand(e.target.value)} />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-size">Size</Label>
+              <Input id="edit-size" value={size} onChange={(e) => setSize(e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-lot">Batch / lot</Label>
+              <Input id="edit-lot" value={lot} onChange={(e) => setLot(e.target.value)} />
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="edit-purchased">Purchase date</Label>
+            <Input
+              id="edit-purchased"
+              type="date"
+              value={purchased}
+              max={localISODate()}
+              onChange={(e) => setPurchased(e.target.value)}
+            />
+          </div>
+          <DialogFooter className="pt-2">
+            <Button type="submit" disabled={saving} className="w-full rounded-full">
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save changes"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
 

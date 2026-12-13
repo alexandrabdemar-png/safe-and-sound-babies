@@ -377,7 +377,7 @@ function OnboardingPage() {
             <StepShell
               eyebrow={`Step 2 of ${TOTAL_STEPS} — Your little one`}
               title="Tell us about your baby"
-              subtitle="Just a name — we'll time safety reminders to the milestones you log, not a stored birthdate."
+              subtitle="Just a name — no stored birthdate. Recall alerts and replacement reminders start right away; with Pro, logging milestones times safety tips to what your baby is doing."
             >
               <div className="space-y-4">
                 <div className="space-y-2">

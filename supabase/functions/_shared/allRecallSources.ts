@@ -360,13 +360,16 @@ export async function fetchEuSafetyGateRecalls(
     for (const r of rows) {
       const brand = pick(r, "product_brand");
       const productType = pick(r, "product_type");
+      // The specific product ("Swimming seat") — product_type is a broad
+      // bucket, which titled an EU swim seat "Car Seats" on Home.
+      const productName = pick(r, "product_name", "product_description", "name");
       const category = pick(r, "product_category");
       const defect = pick(r, "technical_defect");
-      const blob = [brand, productType, category, defect].filter(Boolean).join(" ");
+      const blob = [brand, productName, productType, category, defect].filter(Boolean).join(" ");
       if (!isBabyRelevant(blob)) continue;
 
-      const title =
-        [brand, productType].filter(Boolean).join(" — ") || productType || "EU Safety Gate alert";
+      const what = productName ?? productType;
+      const title = [brand, what].filter(Boolean).join(" — ") || "EU Safety Gate alert";
       const sourceId =
         pick(r, "alert_number", "id") ??
         `${brand ?? ""}-${productType ?? ""}-${pick(r, "alert_date") ?? ""}`;
@@ -375,7 +378,7 @@ export async function fetchEuSafetyGateRecalls(
         source_id: sourceId,
         title,
         brand,
-        product_name: productType,
+        product_name: what,
         category,
         description: defect,
         hazard: pick(r, "risk_type", "alert_group"),

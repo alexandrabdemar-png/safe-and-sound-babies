@@ -3,6 +3,7 @@ import { Package, Sparkles, Utensils, ArrowRight } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { BottleIcon } from "@/components/BottleIcon";
 import { CategoryBadge } from "@/components/CategoryBadge";
+import { useProGate } from "@/hooks/useProGate";
 import illoProduct from "@/assets/hd-stroller.png";
 import illoMoment from "@/assets/hd-moment.png";
 import illoBottle from "@/assets/hd-breastmilk.png";
@@ -22,6 +23,7 @@ export const addOptions = [
     illustration: illoMoment,
     title: "A new moment",
     blurb: "First smile, first tooth, first steps — log it when it happens.",
+    pro: true,
   },
   {
     to: "/bottles/new",
@@ -47,6 +49,7 @@ export function AddSheet({
   onOpenChange: (open: boolean) => void;
 }) {
   const navigate = useNavigate();
+  const { isPro, loading: planLoading } = useProGate();
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -62,7 +65,12 @@ export function AddSheet({
           </SheetHeader>
 
           <div className="mt-5 space-y-3">
-            {addOptions.map(({ to, icon: Icon, illustration, title, blurb }) => (
+            {addOptions.map((opt) => {
+              const { to, icon: Icon, illustration, title, blurb } = opt;
+              // Say "Pro" before the tap, not after — Free users used to hit
+              // a hard paywall only once they were inside Moments.
+              const showPro = "pro" in opt && opt.pro && !isPro && !planLoading;
+              return (
               <button
                 key={to}
                 type="button"
@@ -75,12 +83,20 @@ export function AddSheet({
               >
                 <CategoryBadge icon={Icon} illustration={illustration} className="h-12 w-12" />
                 <div className="min-w-0 flex-1">
-                  <p className="font-display text-base font-semibold tracking-tight">{title}</p>
+                  <p className="flex items-center gap-2 font-display text-base font-semibold tracking-tight">
+                    {title}
+                    {showPro && (
+                      <span className="inline-flex items-center gap-0.5 rounded-full bg-primary/15 px-2 py-0.5 font-body text-[10px] font-semibold uppercase tracking-wide text-primary">
+                        <Sparkles className="h-2.5 w-2.5" /> Pro
+                      </span>
+                    )}
+                  </p>
                   <p className="mt-0.5 font-body text-xs text-muted-foreground">{blurb}</p>
                 </div>
                 <ArrowRight className="h-4 w-4 text-muted-foreground" />
               </button>
-            ))}
+              );
+            })}
           </div>
         </div>
       </SheetContent>

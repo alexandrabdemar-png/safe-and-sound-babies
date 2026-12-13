@@ -1,4 +1,5 @@
 import { logError } from "@/lib/sanitize-error";
+import { localDateToTimestamp, localISODate } from "@/lib/localDate";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BarcodeScannerView } from "@/components/BarcodeScannerView";
@@ -88,9 +89,7 @@ type RecallHit = {
 
 type RecallCheckResult = { recalled: boolean; recalls: RecallHit[] };
 
-function toISODate(d: Date) {
-  return d.toISOString().slice(0, 10);
-}
+const toISODate = localISODate;
 
 function computeReplaceAt(
   category: CategoryKey,
@@ -310,7 +309,7 @@ function ScanPage() {
           brand: brand.trim() || null,
           category: CATEGORY_BY_KEY[category].label,
           barcode: barcode || null,
-          purchased_at: purchasedAt ? new Date(purchasedAt).toISOString() : null,
+          purchased_at: purchasedAt ? localDateToTimestamp(purchasedAt) : null,
           added_at: nowIso,
           replace_at: computedReplaceAt || null,
           product_type: category === "car_seat" ? "car_seat" : "other",
