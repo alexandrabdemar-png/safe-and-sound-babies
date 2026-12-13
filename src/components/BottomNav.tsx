@@ -29,7 +29,11 @@ export function BottomNav() {
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-white"
       style={{ boxShadow: "0 -2px 16px rgba(0,0,0,0.06)" }}
     >
-      <div className="mx-auto flex max-w-md items-end justify-between px-2 pb-[max(env(safe-area-inset-bottom),0.75rem)] pt-2 sm:px-4">
+      {/* Three columns — left tabs | FAB | right tabs — so the "+" sits at
+          the true center even though there are 3 tabs on the left and 2 on
+          the right (a single flex row of 6 pushed it off-center). */}
+      <div className="mx-auto grid max-w-md grid-cols-[1fr_auto_1fr] items-end px-2 pb-[max(env(safe-area-inset-bottom),0.75rem)] pt-2 sm:px-4">
+        <div className="flex items-end">
         {tabs.map((t) => (
           <TabItem
             key={t.to}
@@ -42,12 +46,13 @@ export function BottomNav() {
             badge={t.to === "/alerts" ? unackedRecalls : 0}
           />
         ))}
+        </div>
 
         {/* Center Add FAB — opens the quick-add sheet */}
         <button
           type="button"
           onClick={() => setAddOpen(true)}
-          className="relative flex flex-1 flex-col items-center gap-0.5 py-1"
+          className="relative flex w-16 flex-col items-center gap-0.5 py-1"
           aria-label="Add"
           aria-haspopup="dialog"
           aria-expanded={addOpen}
@@ -63,6 +68,7 @@ export function BottomNav() {
           </span>
         </button>
 
+        <div className="flex items-end">
         {rightTabs.map((t) => (
           <TabItem
             key={t.to}
@@ -70,6 +76,7 @@ export function BottomNav() {
             active={t.to === "/profile" ? pathname.startsWith("/profile") : pathname === t.to}
           />
         ))}
+        </div>
         </div>
       </nav>
     </>

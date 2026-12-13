@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
+import { localISODate } from "@/lib/localDate";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -63,7 +64,7 @@ function NewMomentPage() {
   const { isPro, loading: proLoading } = useProGate();
   const [saving, setSaving] = useState(false);
   const [title, setTitle] = useState("");
-  const [loggedAt, setLoggedAt] = useState(new Date().toISOString().slice(0, 10));
+  const [loggedAt, setLoggedAt] = useState(localISODate());
   const [notes, setNotes] = useState("");
   const [momentIcon, setMomentIcon] = useState<MomentIconKey>(DEFAULT_MOMENT_ICON);
   const [safetyTip, setSafetyTip] = useState<SafetyTip | null>(null);
@@ -327,7 +328,7 @@ function NewMomentPage() {
             <Input
               type="date"
               value={loggedAt}
-              max={new Date().toISOString().slice(0, 10)}
+              max={localISODate()}
               onChange={(e) => setLoggedAt(e.target.value)}
               className="h-12 rounded-2xl bg-card px-4 font-body text-base"
             />

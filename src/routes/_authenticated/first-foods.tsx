@@ -15,6 +15,7 @@ import {
   Loader2,
   RotateCcw,
   Sparkles,
+  Trash2,
   X,
 } from "lucide-react";
 import { BottomNav } from "@/components/BottomNav";
@@ -246,6 +247,28 @@ function FirstFoodsPage() {
       return;
     }
     toast.success(`${f.food_name} logged for today.`);
+    loadData().catch((err) => logError("[food-log] background refresh failed:", err));
+  }
+
+  /**
+   * Remove one log entry. If it was the last entry pointing at a mirrored
+   * recall-tracked product, the database trigger removes that product too
+   * (see food_log_shared_products).
+   */
+  async function deleteFood(f: FoodEntry) {
+    if (!confirm(`Delete this ${f.food_name} entry from the food log?`)) return;
+    const { error } = await supabase.from("first_foods").delete().eq("id", f.id);
+    if (!mountedRef.current) return;
+    if (error) {
+      logError("[food-log] failed to delete:", error.message);
+      toast.error(friendlyError(error.message));
+      return;
+    }
+    if (editingId === f.id) {
+      setEditingId(null);
+      setShowForm(false);
+    }
+    toast.success("Food removed from the log.");
     loadData().catch((err) => logError("[food-log] background refresh failed:", err));
   }
 
@@ -1028,6 +1051,14 @@ function FirstFoodsPage() {
                           className="rounded-full p-1.5 text-muted-foreground hover:bg-muted"
                         >
                           <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void deleteFood(f)}
+                          aria-label={`Delete ${f.food_name}`}
+                          className="rounded-full p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
                         </button>
                         {g.period !== "today" && (
                           <button

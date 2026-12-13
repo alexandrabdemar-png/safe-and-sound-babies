@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { localISODate } from "@/lib/localDate";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -139,7 +140,7 @@ function ReceiptImportPage() {
         if (error) throw error;
       }
       if (foods.length && activeChildId) {
-        const today = new Date().toISOString().slice(0, 10);
+        const today = localISODate();
         const { error } = await supabase.from("first_foods").insert(
           foods.map((f) => ({
             child_id: activeChildId,

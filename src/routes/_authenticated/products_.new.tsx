@@ -1,4 +1,5 @@
 import { logError } from "@/lib/sanitize-error";
+import { addLocalDays, localDateToTimestamp, localISODate } from "@/lib/localDate";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import {
   Component,
@@ -100,15 +101,8 @@ export const Route = createFileRoute("/_authenticated/products_/new")({
       { name: "twitter:card", content: "summary" },{ title: "Add product — Peace of Mine" }] }),
 });
 
-function toISODate(d: Date) {
-  return d.toISOString().slice(0, 10);
-}
-
-function addDays(dateStr: string, days: number): string {
-  const d = new Date(dateStr + "T00:00:00");
-  d.setDate(d.getDate() + days);
-  return d.toISOString().slice(0, 10);
-}
+const toISODate = localISODate;
+const addDays = addLocalDays;
 
 function formatDate(iso: string) {
   return new Date(iso + "T00:00:00").toLocaleDateString(undefined, {
@@ -182,7 +176,7 @@ function NewProductPage() {
           brand: brand.trim() || null,
           category: activeCategory?.label ?? category,
           barcode: barcode.trim() || null,
-          purchased_at: purchasedAt ? new Date(purchasedAt).toISOString() : null,
+          purchased_at: purchasedAt ? localDateToTimestamp(purchasedAt) : null,
           added_at: new Date().toISOString(),
           replace_at: computedReplaceAt || null,
           size: category === "sleep_sack" ? swaddleSize.trim() || null : null,
@@ -1030,7 +1024,7 @@ function SaveProductSheet({
           brand: product.brand || null,
           category: product.category,
           model: product.model || null,
-          purchased_at: new Date(purchasedAt).toISOString(),
+          purchased_at: localDateToTimestamp(purchasedAt),
           added_at: new Date().toISOString(),
           replace_at: replaceDate,
           predicted_replacement_date: replaceDate,
