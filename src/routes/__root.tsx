@@ -18,6 +18,8 @@ import { useAuthAutoRefresh } from "@/hooks/useAuthAutoRefresh";
 import { startAuthEventDiagnostics } from "@/lib/authDiagnostics";
 import { supabase } from "@/integrations/supabase/client";
 import { PageReliability } from '@/components/PageReliability';
+import { AppLaunchScreen } from "@/components/AppLaunchScreen";
+import { dismissLaunchScreen, isLaunchScreenShowing, launchScreenInlineScript } from "@/lib/launchScreen";
 
 function NotFoundComponent() {
   return (
@@ -126,11 +128,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    // suppressHydrationWarning: the launch-screen script below may add a
+    // class to <html> before React hydrates.
+    <html lang="en" suppressHydrationWarning>
       <head>
+        {/* Must run before first paint — see src/lib/launchScreen.ts */}
+        <script dangerouslySetInnerHTML={{ __html: launchScreenInlineScript }} />
         <HeadContent />
       </head>
       <body>
+        <AppLaunchScreen />
         {children}
         <Scripts />
       </body>
@@ -140,7 +147,17 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const router = useRouter();
   useDeepLinks();
+  // App launch screen: Home dismisses it itself once its data is in; any
+  // other first screen (sign-in, onboarding, terms…) dismisses it as soon
+  // as its route has resolved.
+  useEffect(() => {
+    if (!isLaunchScreenShowing()) return;
+    return router.subscribe("onResolved", ({ toLocation }) => {
+      if (toLocation.pathname !== "/" && toLocation.pathname !== "/home") dismissLaunchScreen();
+    });
+  }, [router]);
   useAuthAutoRefresh();
   useEffect(() => {
     startAuthEventDiagnostics(supabase);

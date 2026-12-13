@@ -48,6 +48,7 @@ import {
 
 import { CheckCircle2, ShieldAlert, ShieldCheck } from "lucide-react";
 import { SoftBlob } from "@/components/SoftBlob";
+import { dismissLaunchScreen } from "@/lib/launchScreen";
 
 export const Route = createFileRoute("/_authenticated/home")({
   ssr: false,
@@ -121,6 +122,11 @@ function todayKey() {
 function HomePage() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
+  // Keep the app's launch screen up until Home has something to show, so a
+  // cold start goes launch screen → Home with no spinners in between.
+  useEffect(() => {
+    if (!loading) dismissLaunchScreen();
+  }, [loading]);
   const [child, setChild] = useState<Child | null>(null);
   const [moments, setMoments] = useState<Moment[]>([]);
   const [alerts, setAlerts] = useState<AlertSummary>({ recalls: 0, replace: 0 });

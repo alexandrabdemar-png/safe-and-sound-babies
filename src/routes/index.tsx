@@ -3,7 +3,6 @@ import { settleWithin } from '@/lib/promiseTimeout';
 import { isNativeApp } from "@/lib/isNativeApp";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useState } from "react";
-import { Loader2 } from "lucide-react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { supabase } from "@/integrations/supabase/client";
@@ -86,8 +85,9 @@ const categories = [
 
 function Index() {
   const navigate = useNavigate();
-  // Inside the iPhone app, never show the marketing page: show a plain
-  // splash, then go straight to Home (signed in) or the sign-in screen.
+  // Inside the iPhone app, never show the marketing page: the branded
+  // launch screen (AppLaunchScreen, over everything) stays up while this
+  // goes straight to Home (signed in) or the sign-in screen.
   const [nativeSplash, setNativeSplash] = useState(false);
   useLayoutEffect(() => {
     if (!isNativeApp()) return;
@@ -116,11 +116,7 @@ function Index() {
   }, [navigate]);
 
   if (nativeSplash) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
-        <Loader2 className="h-6 w-6 animate-spin text-primary" aria-label="Loading" />
-      </div>
-    );
+    return <div className="min-h-screen bg-background" />;
   }
 
   return (
