@@ -103,6 +103,9 @@ function IdentifyProductPage() {
             <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
             Your photo is only used to identify the product. It isn't saved anywhere.
           </p>
+          <p className="mt-1 font-body text-[11px] leading-relaxed text-muted-foreground">
+            Please make sure no children or faces are in the photo — just the product.
+          </p>
         </div>
       </header>
 
