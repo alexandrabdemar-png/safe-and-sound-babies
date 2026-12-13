@@ -39,17 +39,29 @@ const DISMISSED_4DAY_KEY = "safesound.dismissed4DayReminder";
 export const Route = createFileRoute("/_authenticated/first-foods")({
   ssr: false,
   component: FirstFoodsPage,
-  head: () => ({ meta: [
-      { name: "description", content: "Food Log in Peace of Mine: baby safety, saved products, and family tracking." },
+  head: () => ({
+    meta: [
+      {
+        name: "description",
+        content: "Food Log in Peace of Mine: baby safety, saved products, and family tracking.",
+      },
       { property: "og:title", content: "Food Log \u2014 Peace of Mine" },
-      { property: "og:description", content: "Food Log in Peace of Mine: baby safety, saved products, and family tracking." },
+      {
+        property: "og:description",
+        content: "Food Log in Peace of Mine: baby safety, saved products, and family tracking.",
+      },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },{ title: "Food Log — Peace of Mine" }] }),
+      { name: "twitter:card", content: "summary" },
+      { title: "Food Log — Peace of Mine" },
+    ],
+  }),
 });
 
 import { TOP_ALLERGENS, type Allergen } from "@/lib/topAllergens";
 import { useProGate } from "@/hooks/useProGate";
 import { FoodSearch } from "@/components/FoodSearch";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { DialogOverlay, DialogPortal } from "@/components/ui/dialog";
 
 export { TOP_ALLERGENS } from "@/lib/topAllergens";
 export type { Allergen } from "@/lib/topAllergens";
@@ -184,6 +196,10 @@ function FirstFoodsPage() {
   // lookup here is for the ingredient list rather than recall matching.
   const [scanOpen, setScanOpen] = useState(false);
   const [lookingUp, setLookingUp] = useState(false);
+  // True once a package scan has filled the form: the "usual foods" chips and
+  // the food search are then hidden so the scanned details sit at the top of
+  // the sheet instead of below two things the parent no longer needs.
+  const [fromScan, setFromScan] = useState(false);
   const { requirePro } = useProGate();
   const [loggingAgainId, setLoggingAgainId] = useState<string | null>(null);
 
@@ -198,10 +214,14 @@ function FirstFoodsPage() {
     setBrand("");
     setBarcode("");
     setIsPackaged(null);
+    setFromScan(false);
     setShowForm(true);
-    requestAnimationFrame(() =>
-      formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
-    );
+  }
+
+  /** Close the log-a-food sheet without saving. */
+  function closeForm() {
+    setShowForm(false);
+    setEditingId(null);
   }
 
   /** "Your usual foods" chip: pre-fill the form from a food already in the log. */
@@ -284,6 +304,7 @@ function FirstFoodsPage() {
     setBrand(f.brand ?? "");
     setBarcode(f.barcode ?? "");
     setIsPackaged(f.is_packaged ?? null);
+    setFromScan(false);
     setShowForm(true);
   }
 
@@ -311,11 +332,15 @@ function FirstFoodsPage() {
       // something like paint markers — logging it here would mirror it into
       // Products as "Baby food". Send it to the product scanner instead.
       const categoryText = [result.categories ?? "", ...(result.categories_tags ?? [])].join(" ");
-      const looksLikeFood = /food|grocer|snack|beverage|drink|baby food|puree|pouch|cereal|formula|yogurt|fruit|vegetable/i.test(
-        `${categoryText} ${name}`,
-      );
+      const looksLikeFood =
+        /food|grocer|snack|beverage|drink|baby food|puree|pouch|cereal|formula|yogurt|fruit|vegetable/i.test(
+          `${categoryText} ${name}`,
+        );
       if (result.source !== "openfoodfacts" && !looksLikeFood) {
         setIsPackaged(null);
+        // Close the sheet so the toast's "Add product" button can be tapped
+        // (an open sheet blocks taps on everything behind it).
+        closeForm();
         toast(`${name || "That"} doesn't look like a food.`, {
           description: "Add it under Products so we track it as gear.",
           action: { label: "Add product", onClick: () => navigate({ to: "/products/scan" }) },
@@ -323,6 +348,7 @@ function FirstFoodsPage() {
         return;
       }
       if (name) setFoodName(name);
+      setFromScan(true);
       if (result.brands) setBrand(result.brands.split(",")[0]!.trim());
       if (result.ingredients_text) setIngredients(result.ingredients_text);
 
@@ -346,6 +372,9 @@ function FirstFoodsPage() {
 
   function openFormIfClosed() {
     setShowForm(true);
+    // The scan just filled in the form: show it from the top so the parent
+    // sees the product, brand and ingredients without scrolling.
+    requestAnimationFrame(() => formRef.current?.scrollTo({ top: 0 }));
   }
 
   function startScan() {
@@ -371,7 +400,7 @@ function FirstFoodsPage() {
   // went wrong on our end" showing up right after adding food and going
   // back to Home, even though the save itself had already succeeded.
   const mountedRef = useRef(true);
-  const formRef = useRef<HTMLDivElement>(null);
+  const formRef = useRef<HTMLDivElement>(null); // scrollable body of the log-a-food sheet
   const brandInputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     mountedRef.current = true;
@@ -615,7 +644,13 @@ function FirstFoodsPage() {
               <button
                 type="button"
                 onClick={() => {
-                  if (!requirePro("Receipt import", "Upload a receipt photo and pick which products and foods to watch for recalls.")) return;
+                  if (
+                    !requirePro(
+                      "Receipt import",
+                      "Upload a receipt photo and pick which products and foods to watch for recalls.",
+                    )
+                  )
+                    return;
                   navigate({ to: "/receipt-import" });
                 }}
                 className="flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 font-body text-xs font-semibold"
@@ -624,7 +659,7 @@ function FirstFoodsPage() {
               </button>
               <button
                 type="button"
-                onClick={() => (showForm ? setShowForm(false) : openAdd())}
+                onClick={openAdd}
                 className="flex items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 font-body text-xs font-semibold text-primary-foreground"
               >
                 <Plus className="h-3.5 w-3.5" /> Add food
@@ -698,263 +733,288 @@ function FirstFoodsPage() {
           )}
 
           {/* Add food form */}
-          {showForm && (
-            <div
-              ref={formRef}
-              className="scroll-mt-4 rounded-2xl border border-border/60 bg-card p-4 animate-scale-in"
-            >
-              <p className="mb-3 font-display text-sm font-semibold">
-                {editingId ? "Edit food" : "Log a food"}
-              </p>
-
-              {!editingId && usualFoods.length > 0 && (
-                <div className="mb-3">
-                  <p className="mb-1 font-body text-xs text-muted-foreground">Your usual foods</p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {usualFoods.map((f) => (
-                      <button
-                        key={f.id}
-                        type="button"
-                        onClick={() => fillFrom(f)}
-                        className="rounded-full border border-border/60 bg-background px-3 py-1 font-body text-xs text-foreground/80 hover:border-primary/60"
-                      >
-                        {parseFoodName(f.food_name).base}
-                        {f.brand ? (
-                          <span className="text-muted-foreground"> · {f.brand}</span>
-                        ) : null}
-                      </button>
-                    ))}
-                  </div>
+          <DialogPrimitive.Root
+            open={showForm}
+            onOpenChange={(o) => {
+              if (!o) closeForm();
+            }}
+          >
+            <DialogPortal>
+              <DialogOverlay />
+              <DialogPrimitive.Content
+                aria-describedby={undefined}
+                // A stray tap on the dimmed background shouldn't throw away
+                // what the parent typed — close with ✕ or Cancel instead.
+                onInteractOutside={(e) => e.preventDefault()}
+                onOpenAutoFocus={(e) => e.preventDefault()}
+                className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[92dvh] w-full max-w-md flex-col rounded-t-3xl border border-border/60 bg-card shadow-xl duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:rounded-3xl"
+              >
+                <div className="flex items-center justify-between border-b border-border/60 px-4 pb-3 pt-4">
+                  <DialogPrimitive.Title className="font-display text-base font-semibold">
+                    {editingId ? "Edit food" : "Log a food"}
+                  </DialogPrimitive.Title>
+                  <DialogPrimitive.Close
+                    aria-label="Close"
+                    className="rounded-full p-1.5 text-muted-foreground hover:bg-muted"
+                  >
+                    <X className="h-4 w-4" />
+                  </DialogPrimitive.Close>
                 </div>
-              )}
 
-              {!editingId && (
-                <FoodSearch
-                  knownBrands={foods.map((f) => f.brand)}
-                  onPick={(p) => {
-                    setFoodName(p.name);
-                    if (p.kind === "fresh") {
-                      setIsPackaged(false);
-                    } else if (p.kind === "typed") {
-                      if (p.brand) {
-                        setBrand(p.brand);
-                        setIsPackaged(true);
-                      }
-                    } else {
-                      setIsPackaged(true);
-                      if (p.brand) setBrand(p.brand);
-                      if (p.barcode) setBarcode(p.barcode);
-                    }
-                  }}
-                />
-              )}
-
-              <div className="mb-3">
-                <label className="mb-1 block font-body text-xs text-muted-foreground">
-                  What kind of food is it?
-                </label>
-                <div className="flex gap-2">
-                  {([true, false] as const).map((v) => (
-                    <button
-                      key={String(v)}
-                      type="button"
-                      onClick={() => setIsPackaged(v)}
-                      className={`flex-1 rounded-xl border px-3 py-2 font-body text-xs transition-colors ${
-                        isPackaged === v
-                          ? "border-primary bg-primary text-primary-foreground"
-                          : "border-border/60 bg-background text-muted-foreground"
-                      }`}
-                    >
-                      {v ? "Store-bought" : "Fresh or homemade"}
-                    </button>
-                  ))}
-                </div>
-                {isPackaged === true && !barcode && (
-                  <p className="mt-1.5 font-body text-[11px] text-muted-foreground">
-                    For the most accurate recall checks,{" "}
-                    <button
-                      type="button"
-                      onClick={startScan}
-                      className="font-semibold text-primary"
-                    >
-                      scan the barcode
-                    </button>
-                    . Otherwise enter the brand and the product name exactly as printed.
-                  </p>
-                )}
-                {isPackaged === false && (
-                  <p className="mt-1.5 font-body text-[11px] text-muted-foreground">
-                    Fresh and homemade foods aren't checked against recalls.
-                  </p>
-                )}
-              </div>
-
-              <div className="mb-3">
-                <label className="mb-1 block font-body text-xs text-muted-foreground">
-                  Brand{" "}
-                  <span className="text-muted-foreground/60">
-                    {isPackaged ? "(needed for recall checks)" : "(optional)"}
-                  </span>
-                </label>
-                <input
-                  type="text"
-                  ref={brandInputRef}
-                  placeholder="e.g. Happy Baby"
-                  value={brand}
-                  onChange={(e) => setBrand(e.target.value)}
-                  className="w-full rounded-xl border border-border/60 bg-background px-3 py-2 font-body text-sm outline-none focus:border-primary"
-                />
-              </div>
-
-              <div className="mb-3">
-                <label className="mb-1 block font-body text-xs text-muted-foreground">
-                  {isPackaged ? "Product name" : "Food name"}{" "}
-                  {isPackaged && (
-                    <span className="text-muted-foreground/60">(exactly as printed)</span>
+                <div ref={formRef} className="flex-1 overflow-y-auto overscroll-contain px-4 pt-4">
+                  {barcode && (
+                    <div className="mb-3 flex items-start gap-2 rounded-xl bg-primary/10 px-3 py-2">
+                      <ScanLine className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+                      <p className="font-body text-xs text-foreground/80">
+                        Scanned code {barcode} — check the name and ingredients match the package
+                        before saving.
+                      </p>
+                    </div>
                   )}
-                </label>
-                <input
-                  id="first-food-name"
-                  type="text"
-                  autoComplete="off"
-                  placeholder="e.g. Banana, or the full name on the package"
-                  value={foodName}
-                  onChange={(e) => setFoodName(e.target.value)}
-                  className="w-full rounded-xl border border-border/60 bg-background px-3 py-2 font-body text-sm outline-none focus:border-primary"
-                />
-              </div>
 
-              {isPackaged === true && brand.trim() && foodName.trim() && (
-                <p className="-mt-1 mb-3 font-body text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
-                  ✓ {brand.trim()} {foodName.trim()} will be checked for recalls
-                </p>
-              )}
+                  {!editingId && !fromScan && usualFoods.length > 0 && (
+                    <div className="mb-3">
+                      <p className="mb-1 font-body text-xs text-muted-foreground">
+                        Your usual foods
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {usualFoods.map((f) => (
+                          <button
+                            key={f.id}
+                            type="button"
+                            onClick={() => fillFrom(f)}
+                            className="rounded-full border border-border/60 bg-background px-3 py-1 font-body text-xs text-foreground/80 hover:border-primary/60"
+                          >
+                            {parseFoodName(f.food_name).base}
+                            {f.brand ? (
+                              <span className="text-muted-foreground"> · {f.brand}</span>
+                            ) : null}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
-              <div className="mb-3">
-                <label className="mb-1 block font-body text-xs text-muted-foreground">
-                  Date eaten
-                </label>
-                <input
-                  type="date"
-                  value={dateIntroduced}
-                  max={localISODate()}
-                  onChange={(e) => setDateIntroduced(e.target.value)}
-                  className="w-full rounded-xl border border-border/60 bg-background px-3 py-2 font-body text-sm outline-none focus:border-primary"
-                />
-              </div>
+                  {!editingId && !fromScan && (
+                    <FoodSearch
+                      knownBrands={foods.map((f) => f.brand)}
+                      onPick={(p) => {
+                        setFoodName(p.name);
+                        if (p.kind === "fresh") {
+                          setIsPackaged(false);
+                        } else if (p.kind === "typed") {
+                          if (p.brand) {
+                            setBrand(p.brand);
+                            setIsPackaged(true);
+                          }
+                        } else {
+                          setIsPackaged(true);
+                          if (p.brand) setBrand(p.brand);
+                          if (p.barcode) setBarcode(p.barcode);
+                        }
+                      }}
+                    />
+                  )}
 
-              <div className="mb-3">
-                <label className="flex items-center gap-2 font-body text-sm cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={isAllergen}
-                    onChange={(e) => setIsAllergen(e.target.checked)}
-                    className="rounded"
-                  />
-                  <span>This is one of the top 9 allergens</span>
-                </label>
-              </div>
+                  <div className="mb-3">
+                    <label className="mb-1 block font-body text-xs text-muted-foreground">
+                      What kind of food is it?
+                    </label>
+                    <div className="flex gap-2">
+                      {([true, false] as const).map((v) => (
+                        <button
+                          key={String(v)}
+                          type="button"
+                          onClick={() => setIsPackaged(v)}
+                          className={`flex-1 rounded-xl border px-3 py-2 font-body text-xs transition-colors ${
+                            isPackaged === v
+                              ? "border-primary bg-primary text-primary-foreground"
+                              : "border-border/60 bg-background text-muted-foreground"
+                          }`}
+                        >
+                          {v ? "Store-bought" : "Fresh or homemade"}
+                        </button>
+                      ))}
+                    </div>
+                    {isPackaged === true && !barcode && (
+                      <p className="mt-1.5 font-body text-[11px] text-muted-foreground">
+                        For the most accurate recall checks,{" "}
+                        <button
+                          type="button"
+                          onClick={startScan}
+                          className="font-semibold text-primary"
+                        >
+                          scan the barcode
+                        </button>
+                        . Otherwise enter the brand and the product name exactly as printed.
+                      </p>
+                    )}
+                    {isPackaged === false && (
+                      <p className="mt-1.5 font-body text-[11px] text-muted-foreground">
+                        Fresh and homemade foods aren't checked against recalls.
+                      </p>
+                    )}
+                  </div>
 
-              {isAllergen && (
-                <div className="mb-3">
-                  <label className="mb-1 block font-body text-xs text-muted-foreground">
-                    Which allergen?
-                  </label>
-                  <div className="flex flex-wrap gap-2">
-                    {TOP_ALLERGENS.map((a) => (
+                  <div className="mb-3">
+                    <label className="mb-1 block font-body text-xs text-muted-foreground">
+                      Brand{" "}
+                      <span className="text-muted-foreground/60">
+                        {isPackaged ? "(needed for recall checks)" : "(optional)"}
+                      </span>
+                    </label>
+                    <input
+                      type="text"
+                      ref={brandInputRef}
+                      placeholder="e.g. Happy Baby"
+                      value={brand}
+                      onChange={(e) => setBrand(e.target.value)}
+                      className="w-full rounded-xl border border-border/60 bg-background px-3 py-2 font-body text-sm outline-none focus:border-primary"
+                    />
+                  </div>
+
+                  <div className="mb-3">
+                    <label className="mb-1 block font-body text-xs text-muted-foreground">
+                      {isPackaged ? "Product name" : "Food name"}{" "}
+                      {isPackaged && (
+                        <span className="text-muted-foreground/60">(exactly as printed)</span>
+                      )}
+                    </label>
+                    <input
+                      id="first-food-name"
+                      type="text"
+                      autoComplete="off"
+                      placeholder="e.g. Banana, or the full name on the package"
+                      value={foodName}
+                      onChange={(e) => setFoodName(e.target.value)}
+                      className="w-full rounded-xl border border-border/60 bg-background px-3 py-2 font-body text-sm outline-none focus:border-primary"
+                    />
+                  </div>
+
+                  {isPackaged === true && brand.trim() && foodName.trim() && (
+                    <p className="-mt-1 mb-3 font-body text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                      ✓ {brand.trim()} {foodName.trim()} will be checked for recalls
+                    </p>
+                  )}
+
+                  <div className="mb-3">
+                    <label className="mb-1 block font-body text-xs text-muted-foreground">
+                      Date eaten
+                    </label>
+                    <input
+                      type="date"
+                      value={dateIntroduced}
+                      max={localISODate()}
+                      onChange={(e) => setDateIntroduced(e.target.value)}
+                      className="w-full rounded-xl border border-border/60 bg-background px-3 py-2 font-body text-sm outline-none focus:border-primary"
+                    />
+                  </div>
+
+                  <div className="mb-3">
+                    <label className="flex items-center gap-2 font-body text-sm cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={isAllergen}
+                        onChange={(e) => setIsAllergen(e.target.checked)}
+                        className="rounded"
+                      />
+                      <span>This is one of the top 9 allergens</span>
+                    </label>
+                  </div>
+
+                  {isAllergen && (
+                    <div className="mb-3">
+                      <label className="mb-1 block font-body text-xs text-muted-foreground">
+                        Which allergen?
+                      </label>
+                      <div className="flex flex-wrap gap-2">
+                        {TOP_ALLERGENS.map((a) => (
+                          <button
+                            key={a}
+                            type="button"
+                            onClick={() => setSelectedAllergen(selectedAllergen === a ? "" : a)}
+                            className={`rounded-full border px-3 py-1 font-body text-xs transition-colors ${
+                              selectedAllergen === a
+                                ? "border-primary bg-primary text-primary-foreground"
+                                : "border-border/60 bg-background text-muted-foreground hover:border-primary/60"
+                            }`}
+                          >
+                            {a}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="mb-3">
+                    <div className="mb-1 flex items-center justify-between gap-2">
+                      <label className="block font-body text-xs text-muted-foreground">
+                        Ingredients <span className="text-muted-foreground/60">(optional)</span>
+                      </label>
                       <button
-                        key={a}
                         type="button"
-                        onClick={() => setSelectedAllergen(selectedAllergen === a ? "" : a)}
-                        className={`rounded-full border px-3 py-1 font-body text-xs transition-colors ${
-                          selectedAllergen === a
-                            ? "border-primary bg-primary text-primary-foreground"
-                            : "border-border/60 bg-background text-muted-foreground hover:border-primary/60"
-                        }`}
+                        onClick={startScan}
+                        disabled={lookingUp}
+                        className="flex items-center gap-1 font-body text-xs font-semibold text-primary disabled:opacity-60"
                       >
-                        {a}
+                        <ScanLine className="h-3 w-3" /> Scan package
                       </button>
-                    ))}
+                    </div>
+                    <textarea
+                      placeholder="Scan a package to fill this in, or type the ingredients as printed."
+                      value={ingredients}
+                      onChange={(e) => setIngredients(e.target.value)}
+                      rows={3}
+                      className="w-full resize-none rounded-xl border border-border/60 bg-background px-3 py-2 font-body text-sm outline-none focus:border-primary"
+                    />
+                    {parseIngredients(ingredients).length > 0 && (
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {parseIngredients(ingredients).map((ing) => (
+                          <span
+                            key={ing}
+                            className="rounded-full bg-muted px-2 py-0.5 font-body text-[11px] text-foreground/70"
+                          >
+                            {ing}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="mb-4">
+                    <label className="mb-1 block font-body text-xs text-muted-foreground">
+                      Reaction notes <span className="text-muted-foreground/60">(optional)</span>
+                    </label>
+                    <textarea
+                      placeholder="Any reaction to note? e.g. mild rash, no issues, etc."
+                      value={reactionNotes}
+                      onChange={(e) => setReactionNotes(e.target.value)}
+                      rows={2}
+                      className="w-full resize-none rounded-xl border border-border/60 bg-background px-3 py-2 font-body text-sm outline-none focus:border-primary"
+                    />
                   </div>
                 </div>
-              )}
 
-              <div className="mb-3">
-                <div className="mb-1 flex items-center justify-between gap-2">
-                  <label className="block font-body text-xs text-muted-foreground">
-                    Ingredients <span className="text-muted-foreground/60">(optional)</span>
-                  </label>
+                <div className="flex gap-2 border-t border-border/60 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
                   <button
                     type="button"
-                    onClick={startScan}
-                    disabled={lookingUp}
-                    className="flex items-center gap-1 font-body text-xs font-semibold text-primary disabled:opacity-60"
+                    onClick={handleSave}
+                    disabled={saving}
+                    className="flex-1 rounded-full bg-primary py-2 font-body text-sm font-semibold text-primary-foreground disabled:opacity-60"
                   >
-                    <ScanLine className="h-3 w-3" /> Scan package
+                    {saving ? "Saving…" : editingId ? "Save changes" : "Log food"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={closeForm}
+                    className="rounded-full border border-border/60 px-4 py-2 font-body text-sm text-muted-foreground"
+                  >
+                    Cancel
                   </button>
                 </div>
-                <textarea
-                  placeholder="Scan a package to fill this in, or type the ingredients as printed."
-                  value={ingredients}
-                  onChange={(e) => setIngredients(e.target.value)}
-                  rows={3}
-                  className="w-full resize-none rounded-xl border border-border/60 bg-background px-3 py-2 font-body text-sm outline-none focus:border-primary"
-                />
-                {parseIngredients(ingredients).length > 0 && (
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {parseIngredients(ingredients).map((ing) => (
-                      <span
-                        key={ing}
-                        className="rounded-full bg-muted px-2 py-0.5 font-body text-[11px] text-foreground/70"
-                      >
-                        {ing}
-                      </span>
-                    ))}
-                  </div>
-                )}
-                {barcode && (
-                  <p className="mt-1.5 font-body text-[11px] text-muted-foreground">
-                    Scanned code {barcode} — please check the name and ingredients match the package
-                    before saving.
-                  </p>
-                )}
-              </div>
-
-              <div className="mb-4">
-                <label className="mb-1 block font-body text-xs text-muted-foreground">
-                  Reaction notes <span className="text-muted-foreground/60">(optional)</span>
-                </label>
-                <textarea
-                  placeholder="Any reaction to note? e.g. mild rash, no issues, etc."
-                  value={reactionNotes}
-                  onChange={(e) => setReactionNotes(e.target.value)}
-                  rows={2}
-                  className="w-full resize-none rounded-xl border border-border/60 bg-background px-3 py-2 font-body text-sm outline-none focus:border-primary"
-                />
-              </div>
-
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={handleSave}
-                  disabled={saving}
-                  className="flex-1 rounded-full bg-primary py-2 font-body text-sm font-semibold text-primary-foreground disabled:opacity-60"
-                >
-                  {saving ? "Saving…" : editingId ? "Save changes" : "Log food"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowForm(false);
-                    setEditingId(null);
-                  }}
-                  className="rounded-full border border-border/60 px-4 py-2 font-body text-sm text-muted-foreground"
-                >
-                  Cancel
-                </button>
-              </div>
-            </div>
-          )}
+              </DialogPrimitive.Content>
+            </DialogPortal>
+          </DialogPrimitive.Root>
 
           {/* Search bar + sort toggle */}
           {foods.length > 0 && (
