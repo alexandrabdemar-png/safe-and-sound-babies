@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { transactionToSubscriptionRow, type AppleTransaction } from "./appleIap.server";
+import { canClaimAppleTransaction, transactionToSubscriptionRow, type AppleTransaction } from "./appleIap.server";
 
 type JWSTransactionDecodedPayload = AppleTransaction;
 const Environment = { PRODUCTION: "Production", SANDBOX: "Sandbox" } as const;
@@ -89,5 +89,30 @@ describe("transactionToSubscriptionRow", () => {
     expect(row.current_period_end).toBeNull();
     // No expiry at all is never treated as "still in period".
     expect(row.plan).toBe("free");
+  });
+});
+
+describe("canClaimAppleTransaction", () => {
+  const me = "11111111-1111-1111-1111-111111111111";
+  const other = "22222222-2222-2222-2222-222222222222";
+
+  it("accepts an in-app purchase made by the signed-in account", () => {
+    expect(canClaimAppleTransaction({ appAccountToken: me }, me, null)).toBe(true);
+  });
+  it("rejects an in-app purchase made by another account", () => {
+    expect(canClaimAppleTransaction({ appAccountToken: other }, me, null)).toBe(false);
+  });
+  it("accepts an unclaimed offer code redemption, which has no account token", () => {
+    expect(canClaimAppleTransaction({ offerType: 3 }, me, null)).toBe(true);
+  });
+  it("rejects an offer code redemption another account already claimed", () => {
+    expect(canClaimAppleTransaction({ offerType: 3 }, me, other)).toBe(false);
+  });
+  it("rejects a token-less transaction that is not an offer code redemption", () => {
+    expect(canClaimAppleTransaction({}, me, null)).toBe(false);
+    expect(canClaimAppleTransaction({ offerType: 1 }, me, null)).toBe(false);
+  });
+  it("accepts a later renewal of a redemption this account already owns", () => {
+    expect(canClaimAppleTransaction({}, me, me)).toBe(true);
   });
 });

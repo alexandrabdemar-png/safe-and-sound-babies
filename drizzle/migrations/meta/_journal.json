@@ -50,6 +50,27 @@
       "when": 1796220427955,
       "tag": "0006_recall_health_devices_check_fix",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797169359286,
+      "tag": "0007_promo_codes_friends_family",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797169377909,
+      "tag": "0008_promo_redemptions_policy_perf",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797169402181,
+      "tag": "0009_retire_website_promo_codes",
+      "breakpoints": true
     }
   ]
 }

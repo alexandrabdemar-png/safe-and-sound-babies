@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { fetchAppleTransaction } from "@/lib/appleApi.server";
 import {
+  canClaimAppleTransaction,
   getServiceRoleSupabase,
   transactionToSubscriptionRow,
   type AppleEnv,
@@ -49,22 +50,28 @@ export const verifyAppleTransaction = createServerFn({ method: "POST" })
       }
       if (!tx) throw lastErr instanceof Error ? lastErr : new Error("Could not verify purchase with Apple");
 
-      // appAccountToken is set to the signed-in user's own id when the
-      // native plugin starts the purchase (see AppleIAPPlugin.swift's
-      // purchase(), which requires it) and is echoed back by Apple on
-      // every transaction tied to that purchase. Required, not just
-      // checked-when-present: transaction ids are numeric and not
-      // meaningfully secret, so an authenticated user guessing or
-      // otherwise obtaining someone else's transactionId and calling this
-      // endpoint directly must not be able to claim it just because no
-      // token happened to be attached — every transaction that ever went
-      // through this app's own purchase flow always has one.
-      if (!tx.appAccountToken || tx.appAccountToken !== userId) {
+      // A purchase made in the app carries the buyer's user id as
+      // appAccountToken (AppleIAPPlugin.swift's purchase() requires it).
+      // Transaction ids are numeric and not secret, so a token-less
+      // transaction is accepted only for an Apple offer code redemption
+      // that no other account has claimed: see canClaimAppleTransaction.
+      const admin = getServiceRoleSupabase();
+      let existingOwnerId: string | null = null;
+      if (tx.originalTransactionId) {
+        const { data: existing, error: existingError } = await admin
+          .from("subscriptions")
+          .select("user_id")
+          .eq("apple_original_transaction_id", tx.originalTransactionId)
+          .maybeSingle();
+        if (existingError) throw new Error(existingError.message);
+        existingOwnerId = (existing as { user_id: string } | null)?.user_id ?? null;
+      }
+      if (!canClaimAppleTransaction(tx, userId, existingOwnerId)) {
         throw new Error("This transaction does not belong to the signed-in account");
       }
 
       const row = transactionToSubscriptionRow(userId, tx);
-      const { error } = await getServiceRoleSupabase()
+      const { error } = await admin
         .from("subscriptions")
         .upsert(row as never, { onConflict: "apple_original_transaction_id" });
       if (error) throw new Error(error.message);

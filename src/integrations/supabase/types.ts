@@ -1003,6 +1003,67 @@ export type Database = {
         }
         Relationships: []
       }
+      promo_codes: {
+        Row: {
+          active: boolean
+          code: string
+          created_at: string
+          free_months: number
+          max_redemptions: number
+          redeemed_count: number
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          code: string
+          created_at?: string
+          free_months: number
+          max_redemptions: number
+          redeemed_count?: number
+        }
+        Update: {
+          active?: boolean
+          code?: string
+          created_at?: string
+          free_months?: number
+          max_redemptions?: number
+          redeemed_count?: number
+        }
+        Relationships: []
+      }
+      promo_redemptions: {
+        Row: {
+          code: string
+          id: string
+          pro_until: string
+          redeemed_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          id?: string
+          pro_until: string
+          redeemed_at?: string
+          user_id: string
+        }
+        Update: {
+          code?: string
+          id?: string
+          pro_until?: string
+          redeemed_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "promo_redemptions_code_fkey"
+            columns: ["code"]
+            isOneToOne: false
+            referencedRelation: "promo_codes"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
       recall_health_checks: {
         Row: {
           checked_at: string
@@ -1386,6 +1447,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      redeem_promo_code: { Args: { p_code: string }; Returns: Json }
       run_recall_health_check_now: {
         Args: Record<PropertyKey, never>
         Returns: string

@@ -1,0 +1,2 @@
+DROP POLICY "Users view own promo redemptions" ON public.promo_redemptions;
+CREATE POLICY "Users view own promo redemptions" ON public.promo_redemptions FOR SELECT TO authenticated USING ((select auth.uid()) = user_id);

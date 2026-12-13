@@ -11,6 +11,8 @@ export type AppleTransaction = {
   productId?: string;
   bundleId?: string;
   appAccountToken?: string;
+  /** 1 intro, 2 promotional, 3 offer code, 4 win-back. */
+  offerType?: number;
   expiresDate?: number;
   revocationDate?: number;
   environment?: string;
@@ -94,4 +96,27 @@ export function transactionToSubscriptionRow(
     cancel_at_period_end: revoked,
     updated_at: new Date().toISOString(),
   };
+}
+
+/** Apple's offerType for a subscription started with an offer code. */
+export const APPLE_OFFER_TYPE_CODE = 3;
+
+/**
+ * Decides whether the signed-in user may attach this Apple transaction to
+ * their account. A purchase made in the app carries the buyer's user id as
+ * appAccountToken and must match. A transaction with no token is accepted
+ * only when it was started with an Apple offer code (redeemed in the App
+ * Store, so the app never got to attach a token) and no other account has
+ * claimed that subscription, or when this user already owns the row (a
+ * later renewal of a subscription they claimed).
+ */
+export function canClaimAppleTransaction(
+  tx: Pick<AppleTransaction, "appAccountToken" | "offerType">,
+  userId: string,
+  existingOwnerId: string | null,
+): boolean {
+  if (existingOwnerId && existingOwnerId !== userId) return false;
+  if (tx.appAccountToken) return tx.appAccountToken === userId;
+  if (existingOwnerId === userId) return true;
+  return tx.offerType === APPLE_OFFER_TYPE_CODE;
 }
