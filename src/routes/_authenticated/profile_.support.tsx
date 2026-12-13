@@ -1,6 +1,9 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { ChevronLeft, HelpCircle, Mail } from "lucide-react";
+import { useState } from "react";
+import { Bug, ChevronLeft, HelpCircle, Lightbulb, Mail, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { FeedbackSheet } from "@/components/FeedbackSheet";
+import type { FeedbackCategoryId } from "@/lib/feedback";
 import { SUPPORT_EMAIL } from "@/lib/constants";
 
 export const Route = createFileRoute("/_authenticated/profile_/support")({
@@ -37,11 +40,11 @@ const FAQ = [
   },
   {
     q: "The app isn't loading — what should I try?",
-    a: "Check your internet connection and try refreshing. If the issue persists, sign out from Profile and sign back in. If you're still seeing problems, email us at the address below.",
+    a: "Check your internet connection and try refreshing. If the issue persists, sign out from Profile and sign back in. Still stuck? Tap \"Report a problem\" at the top of this page — your app version and device details are included automatically, which helps us fix it faster.",
   },
   {
     q: "How do I report a safety issue or incorrect recall information?",
-    a: `Email us at ${SUPPORT_EMAIL} with the product name and the issue you noticed. We take safety accuracy very seriously and will investigate right away.`,
+    a: `Tap "Wrong recall or product info" at the top of this page (or email ${SUPPORT_EMAIL}) with the product name and what looks wrong — a screenshot helps. We take safety accuracy very seriously and will investigate right away.`,
   },
   {
     q: "Can I use Peace of Mine without a subscription?",
@@ -51,6 +54,13 @@ const FAQ = [
 
 function SupportPage() {
   const navigate = useNavigate();
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [feedbackCategory, setFeedbackCategory] = useState<FeedbackCategoryId>("bug");
+
+  function openFeedback(category: FeedbackCategoryId) {
+    setFeedbackCategory(category);
+    setFeedbackOpen(true);
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
@@ -71,6 +81,32 @@ function SupportPage() {
       </header>
 
       <main className="mx-auto w-full max-w-2xl flex-1 px-5 py-6 sm:px-6 space-y-4">
+        <div className="rounded-3xl border border-border/60 bg-card p-5">
+          <p className="font-display text-base font-semibold">Tell us what's going on</p>
+          <p className="mb-4 font-body text-xs text-muted-foreground">
+            Sent straight to our team with your app details, so we can help faster.
+          </p>
+          <div className="grid gap-2">
+            {(
+              [
+                { id: "bug", icon: Bug, label: "Report a problem" },
+                { id: "safety_data", icon: ShieldAlert, label: "Wrong recall or product info" },
+                { id: "idea", icon: Lightbulb, label: "Share an idea" },
+              ] as const
+            ).map(({ id, icon: Icon, label }) => (
+              <Button
+                key={id}
+                variant="outline"
+                className="w-full justify-start rounded-full"
+                onClick={() => openFeedback(id)}
+              >
+                <Icon className="mr-2 h-4 w-4 text-primary" /> {label}
+              </Button>
+            ))}
+          </div>
+        </div>
+        <FeedbackSheet open={feedbackOpen} onOpenChange={setFeedbackOpen} defaultCategory={feedbackCategory} />
+
         <div className="rounded-3xl border border-border/60 bg-card p-5">
           <div className="flex items-center gap-3 mb-4">
             <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary">
