@@ -158,7 +158,11 @@ function RecallHealthPage() {
                               ? " · run by hand"
                               : run.trigger === "independent_audit"
                                 ? " · checked against CPSC/FDA"
-                                : " · scheduled"}
+                                : run.trigger === "scanner_check"
+                                  ? " · barcode scanner"
+                                  : run.trigger === "reminders_check"
+                                    ? " · guidelines, reminders & push"
+                                    : " · scheduled"}
                             {index === 0 ? " · latest" : ""}
                           </p>
                         </div>

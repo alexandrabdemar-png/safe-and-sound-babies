@@ -47,6 +47,7 @@ import { Route as EmergencyShareTokenRouteImport } from './routes/emergency-shar
 import { Route as AuthenticatedBottlesNewRouteImport } from './routes/_authenticated/bottles_.new'
 import { Route as AuthenticatedMomentsNewRouteImport } from './routes/_authenticated/moments_.new'
 import { Route as AuthenticatedProductsIdRouteImport } from './routes/_authenticated/products_.$id'
+import { Route as AuthenticatedProductsIdentifyRouteImport } from './routes/_authenticated/products_.identify'
 import { Route as AuthenticatedProductsNewRouteImport } from './routes/_authenticated/products_.new'
 import { Route as AuthenticatedProductsScanRouteImport } from './routes/_authenticated/products_.scan'
 import { Route as AuthenticatedProfileCaregiversRouteImport } from './routes/_authenticated/profile_.caregivers'
@@ -260,6 +261,12 @@ const AuthenticatedProductsIdRoute = AuthenticatedProductsIdRouteImport.update({
   path: '/products/$id',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedProductsIdentifyRoute =
+  AuthenticatedProductsIdentifyRouteImport.update({
+    id: '/products_/identify',
+    path: '/products/identify',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedProductsNewRoute =
   AuthenticatedProductsNewRouteImport.update({
     id: '/products_/new',
@@ -388,6 +395,7 @@ export interface FileRoutesByFullPath {
   '/bottles/new': typeof AuthenticatedBottlesNewRoute
   '/moments/new': typeof AuthenticatedMomentsNewRoute
   '/products/$id': typeof AuthenticatedProductsIdRoute
+  '/products/identify': typeof AuthenticatedProductsIdentifyRoute
   '/products/new': typeof AuthenticatedProductsNewRoute
   '/products/scan': typeof AuthenticatedProductsScanRoute
   '/profile/caregivers': typeof AuthenticatedProfileCaregiversRoute
@@ -442,6 +450,7 @@ export interface FileRoutesByTo {
   '/bottles/new': typeof AuthenticatedBottlesNewRoute
   '/moments/new': typeof AuthenticatedMomentsNewRoute
   '/products/$id': typeof AuthenticatedProductsIdRoute
+  '/products/identify': typeof AuthenticatedProductsIdentifyRoute
   '/products/new': typeof AuthenticatedProductsNewRoute
   '/products/scan': typeof AuthenticatedProductsScanRoute
   '/profile/caregivers': typeof AuthenticatedProfileCaregiversRoute
@@ -498,6 +507,7 @@ export interface FileRoutesById {
   '/_authenticated/bottles_/new': typeof AuthenticatedBottlesNewRoute
   '/_authenticated/moments_/new': typeof AuthenticatedMomentsNewRoute
   '/_authenticated/products_/$id': typeof AuthenticatedProductsIdRoute
+  '/_authenticated/products_/identify': typeof AuthenticatedProductsIdentifyRoute
   '/_authenticated/products_/new': typeof AuthenticatedProductsNewRoute
   '/_authenticated/products_/scan': typeof AuthenticatedProductsScanRoute
   '/_authenticated/profile_/caregivers': typeof AuthenticatedProfileCaregiversRoute
@@ -554,6 +564,7 @@ export interface FileRouteTypes {
     | '/bottles/new'
     | '/moments/new'
     | '/products/$id'
+    | '/products/identify'
     | '/products/new'
     | '/products/scan'
     | '/profile/caregivers'
@@ -608,6 +619,7 @@ export interface FileRouteTypes {
     | '/bottles/new'
     | '/moments/new'
     | '/products/$id'
+    | '/products/identify'
     | '/products/new'
     | '/products/scan'
     | '/profile/caregivers'
@@ -663,6 +675,7 @@ export interface FileRouteTypes {
     | '/_authenticated/bottles_/new'
     | '/_authenticated/moments_/new'
     | '/_authenticated/products_/$id'
+    | '/_authenticated/products_/identify'
     | '/_authenticated/products_/new'
     | '/_authenticated/products_/scan'
     | '/_authenticated/profile_/caregivers'
@@ -973,6 +986,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedProductsIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/products_/identify': {
+      id: '/_authenticated/products_/identify'
+      path: '/products/identify'
+      fullPath: '/products/identify'
+      preLoaderRoute: typeof AuthenticatedProductsIdentifyRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/products_/new': {
       id: '/_authenticated/products_/new'
       path: '/products/new'
@@ -1103,6 +1123,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedBottlesNewRoute: typeof AuthenticatedBottlesNewRoute
   AuthenticatedMomentsNewRoute: typeof AuthenticatedMomentsNewRoute
   AuthenticatedProductsIdRoute: typeof AuthenticatedProductsIdRoute
+  AuthenticatedProductsIdentifyRoute: typeof AuthenticatedProductsIdentifyRoute
   AuthenticatedProductsNewRoute: typeof AuthenticatedProductsNewRoute
   AuthenticatedProductsScanRoute: typeof AuthenticatedProductsScanRoute
   AuthenticatedProfileCaregiversRoute: typeof AuthenticatedProfileCaregiversRoute
@@ -1136,6 +1157,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedBottlesNewRoute: AuthenticatedBottlesNewRoute,
   AuthenticatedMomentsNewRoute: AuthenticatedMomentsNewRoute,
   AuthenticatedProductsIdRoute: AuthenticatedProductsIdRoute,
+  AuthenticatedProductsIdentifyRoute: AuthenticatedProductsIdentifyRoute,
   AuthenticatedProductsNewRoute: AuthenticatedProductsNewRoute,
   AuthenticatedProductsScanRoute: AuthenticatedProductsScanRoute,
   AuthenticatedProfileCaregiversRoute: AuthenticatedProfileCaregiversRoute,

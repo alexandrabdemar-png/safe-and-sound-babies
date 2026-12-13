@@ -26,6 +26,7 @@ import {
   ShieldCheck,
   Sparkles,
   ScanLine,
+  Camera,
   X,
 } from "lucide-react";
 import { checkRecallsForProduct, recallSourceLabel, recordRecallInDb, stampRecallCheckedAt, type RecallHit } from "@/lib/recallCheck";
@@ -92,8 +93,18 @@ class SearchErrorBoundary extends Component<{ children: ReactNode }, { failed: b
   }
 }
 
+export type NewProductSearch = { name?: string; brand?: string; category?: string; from?: "photo" };
+
 export const Route = createFileRoute("/_authenticated/products_/new")({
   ssr: false,
+  // Prefill from "Show us your product" (photo identification). Nothing is
+  // saved until the parent reviews the form and taps Save.
+  validateSearch: (s: Record<string, unknown>): NewProductSearch => ({
+    name: typeof s.name === "string" ? s.name.slice(0, 120) : undefined,
+    brand: typeof s.brand === "string" ? s.brand.slice(0, 80) : undefined,
+    category: typeof s.category === "string" ? s.category.slice(0, 40) : undefined,
+    from: s.from === "photo" ? "photo" : undefined,
+  }),
   component: NewProductPage,
   head: () => ({ meta: [
       { name: "description", content: "Add product in Peace of Mine: baby safety, saved products, and family tracking." },
@@ -122,10 +133,13 @@ function NewProductPage() {
 
   const { activeChildId, children: childOptions } = useActiveChild();
   const [saving, setSaving] = useState(false);
-  const [category, setCategory] = useState<CategoryKey | "">("");
-  const [name, setName] = useState("");
+  const prefill = Route.useSearch();
+  const [category, setCategory] = useState<CategoryKey | "">(
+    CATEGORIES.some((c) => c.key === prefill.category) ? (prefill.category as CategoryKey) : "",
+  );
+  const [name, setName] = useState(prefill.name ?? "");
   const [formChildId, setFormChildId] = useState<string | null>(null);
-  const [brand, setBrand] = useState("");
+  const [brand, setBrand] = useState(prefill.brand ?? "");
   const [barcode, setBarcode] = useState("");
   const [scannerOpen, setScannerOpen] = useState(false);
   const [purchasedAt, setPurchasedAt] = useState(toISODate(new Date()));
@@ -259,6 +273,17 @@ function NewProductPage() {
           >
             <Link to="/products/scan">
               <ScanLine className="h-4 w-4 text-primary" /> Scan a barcode instead
+            </Link>
+          </Button>
+
+          {/* No barcode or name on it (e.g. a hand-me-down walker): identify from a photo. Pro. */}
+          <Button
+            asChild
+            variant="outline"
+            className="-mt-3 h-12 w-full gap-2 rounded-2xl border-primary/25 bg-card font-body text-sm font-semibold text-foreground"
+          >
+            <Link to="/products/identify">
+              <Camera className="h-4 w-4 text-primary" /> No barcode? Show us a photo
             </Link>
           </Button>
 
