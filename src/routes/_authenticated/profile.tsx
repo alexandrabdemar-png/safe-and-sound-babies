@@ -698,8 +698,15 @@ function ShareSection() {
   );
 }
 
-const FEEDBACK_TYPES = ["Something isn't working", "Feature request", "General feedback"] as const;
+// Must match supabase/functions/_shared/feedback.ts — the old label
+// "Something isn't working" was rejected server-side, so bug reports failed.
+const FEEDBACK_TYPES = ["Bug report", "Feature request", "General feedback"] as const;
 type FeedbackType = (typeof FEEDBACK_TYPES)[number];
+const FEEDBACK_LABELS: Record<FeedbackType, string> = {
+  "Bug report": "Something isn't working",
+  "Feature request": "Feature request",
+  "General feedback": "General feedback",
+};
 
 function FeedbackSection() {
   const [open, setOpen] = useState(false);
@@ -764,7 +771,11 @@ function FeedbackSection() {
                   onChange={(e) => setType(e.target.value as FeedbackType)}
                   className="w-full rounded-xl border border-border bg-background px-3 py-2.5 font-body text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary/40"
                 >
-                  {FEEDBACK_TYPES.map((t) => <option key={t}>{t}</option>)}
+                  {FEEDBACK_TYPES.map((t) => (
+                    <option key={t} value={t}>
+                      {FEEDBACK_LABELS[t]}
+                    </option>
+                  ))}
                 </select>
               </div>
               <div>

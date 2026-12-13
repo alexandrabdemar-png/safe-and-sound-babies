@@ -1,16 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { hasProSubscription } from "@/lib/serverProGate";
 
 /**
- * Milestone ("moment") logging is a Pro feature, but until now the only
- * check was the client-side useProGate() screen in
- * routes/_authenticated/moments_.new.tsx — the insert itself went straight
- * to `milestones` from the browser, and that table's RLS only checks child
- * access, not subscription state. A free user could log unlimited moments
- * with a direct client call. Routing the write through this server
- * function makes the paywall authoritative, the same way
- * children.functions.ts does for multi-child support.
+ * Milestone ("moment") logging is free for every family: logging is what
+ * times the app's safety reminders, so gating it broke the promise made in
+ * onboarding (Huckleberry-style: tracking free, insights paid). Pro keeps
+ * the detailed per-milestone safety checklist (see moments_.new.tsx).
  *
  * Keeps the icon-column fallback that saveMomentResilient had: some
  * deployments briefly had `milestones.icon` missing from the schema cache,
@@ -48,11 +43,7 @@ export const saveMoment = createServerFn({ method: "POST" })
   })
 
   .handler(async ({ data, context }) => {
-    const { supabase, userId } = context;
-
-    if (!(await hasProSubscription(supabase, userId))) {
-      throw new Error("Milestone logging is a Pro feature. Upgrade to Pro to log moments.");
-    }
+    const { supabase } = context;
 
     const payload = { ...data, completed: true };
     let { error } = await supabase.from("milestones").insert(payload as never);

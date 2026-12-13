@@ -23,9 +23,10 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ReportIssueButton } from "@/components/ReportIssueSheet";
 import { localDateToTimestamp, localISODate } from "@/lib/localDate";
 
-import { CATEGORY_BY_KEY, categoryFromLabel } from "@/lib/productCategories";
+import { CATEGORIES, CATEGORY_BY_KEY, categoryFromLabel } from "@/lib/productCategories";
 import { formatMonthYear, daysBetween } from "@/lib/predictions";
 import { requestGuidelines, useGuidelinesInFlight } from "@/lib/guidelinesInFlight";
 import { GUIDELINES_PRO_DESCRIPTION, GUIDELINES_PRO_FEATURE } from "@/lib/guidelineStatus";
@@ -459,6 +460,20 @@ function ProductDetailPage() {
             <Trash2 className="h-4 w-4 mr-2" /> Delete product
           </Button>
 
+          <div className="flex justify-center">
+            <ReportIssueButton
+              label="Something wrong with this product? Report it"
+              title="Report a product issue"
+              context={`Product: ${product.name} (${product.id}) · category: ${product.category ?? "none"}`}
+              reasons={[
+                { label: "Wrong category or details", type: "Bug report" },
+                { label: "Wrong recall match", type: "Bug report" },
+                { label: "Wrong replacement date", type: "Bug report" },
+                { label: "Something else", type: "General feedback" },
+              ]}
+            />
+          </div>
+
           <ProductInfoFooter className="text-center" />
         </div>
       </main>
@@ -481,6 +496,9 @@ function EditProductDialog({
   const [brand, setBrand] = useState(product.brand ?? "");
   const [size, setSize] = useState(product.size ?? "");
   const [lot, setLot] = useState(product.lot_number ?? "");
+  const [categoryKey, setCategoryKey] = useState<string>(
+    categoryFromLabel(product.category)?.key ?? "other",
+  );
   const [purchased, setPurchased] = useState(
     product.purchased_at ? localISODate(new Date(product.purchased_at)) : "",
   );
@@ -493,6 +511,7 @@ function EditProductDialog({
     setBrand(product.brand ?? "");
     setSize(product.size ?? "");
     setLot(product.lot_number ?? "");
+    setCategoryKey(categoryFromLabel(product.category)?.key ?? "other");
     setPurchased(product.purchased_at ? localISODate(new Date(product.purchased_at)) : "");
   }, [open, product]);
 
@@ -503,6 +522,7 @@ function EditProductDialog({
       return;
     }
     setSaving(true);
+    const categoryChanged = categoryKey !== (categoryFromLabel(product.category)?.key ?? "other");
     const { error } = await supabase
       .from("products")
       .update({
@@ -510,6 +530,20 @@ function EditProductDialog({
         brand: brand.trim() || null,
         size: size.trim() || null,
         purchased_at: purchased ? localDateToTimestamp(purchased) : null,
+        // A wrong category (e.g. paint markers scanned into the Food Log and
+        // mirrored as "Baby food") can be corrected here; product_type
+        // follows it so recall matching uses the right kind of product.
+        ...(categoryChanged
+          ? {
+              category: CATEGORIES.find((c) => c.key === categoryKey)?.label ?? categoryKey,
+              product_type:
+                categoryKey === "car_seat"
+                  ? "car_seat"
+                  : ["baby_food", "formula", "breast_milk"].includes(categoryKey)
+                    ? "food"
+                    : "other",
+            }
+          : {}),
         // Only send lot_number when it changed: older databases may not
         // have the column yet (see fetchProductDetailResilient).
         ...((lot.trim() || null) !== (product.lot_number ?? null)
@@ -541,6 +575,21 @@ function EditProductDialog({
           <div className="space-y-1.5">
             <Label htmlFor="edit-brand">Brand</Label>
             <Input id="edit-brand" value={brand} onChange={(e) => setBrand(e.target.value)} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="edit-category">Category</Label>
+            <select
+              id="edit-category"
+              value={categoryKey}
+              onChange={(e) => setCategoryKey(e.target.value)}
+              className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+            >
+              {CATEGORIES.map((c) => (
+                <option key={c.key} value={c.key}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">

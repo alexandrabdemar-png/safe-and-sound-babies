@@ -25,6 +25,8 @@ import {
   extraRecallToCatalogRow,
 } from "../_shared/recallBatch.ts";
 import { fetchAllExtraRecallSources, getLastSourceStatus } from "../_shared/allRecallSources.ts";
+import { emailCheckAlert } from "../_shared/checkAlert.ts";
+import { easternHour } from "../_shared/easternTime.ts";
 import {
   evaluateRecallAudit,
   recallKey,
@@ -62,6 +64,13 @@ Deno.serve(async (req) => {
     { auth: { persistSession: false } },
   );
   const now = new Date();
+
+  // pg_cron runs in UTC, so it calls this (POST) at both UTC hours that can
+  // be 8am/7pm Eastern; only the call that lands on 8am or 7pm ET runs, which
+  // keeps the schedule right across daylight saving. GET always runs.
+  if (req.method === "POST" && ![8, 19].includes(easternHour(now))) {
+    return json({ skipped: true, reason: "outside the 8am/7pm ET window" });
+  }
 
   // Recent result? Return it rather than re-fetching every source.
   const { data: recent } = await supabase
@@ -184,6 +193,8 @@ Deno.serve(async (req) => {
     ],
   });
   if (insErr) console.warn("[recall-audit] could not save result:", insErr.message);
+
+  if (result.status !== "pass") await emailCheckAlert("Recall audit", result.status, result.checks);
 
   return json({ cached: false, status: result.status, checked_at: now.toISOString(), ...report });
 });

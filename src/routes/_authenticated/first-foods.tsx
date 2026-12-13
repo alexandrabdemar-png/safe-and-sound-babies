@@ -306,6 +306,22 @@ function FirstFoodsPage() {
         return;
       }
       const name = result.product_name || result.generic_name || "";
+      // Only Open Food Facts is a food database. A hit from the general
+      // product databases (Open Products/Beauty Facts, UPCitemdb) is
+      // something like paint markers — logging it here would mirror it into
+      // Products as "Baby food". Send it to the product scanner instead.
+      const categoryText = [result.categories ?? "", ...(result.categories_tags ?? [])].join(" ");
+      const looksLikeFood = /food|grocer|snack|beverage|drink|baby food|puree|pouch|cereal|formula|yogurt|fruit|vegetable/i.test(
+        `${categoryText} ${name}`,
+      );
+      if (result.source !== "openfoodfacts" && !looksLikeFood) {
+        setIsPackaged(null);
+        toast(`${name || "That"} doesn't look like a food.`, {
+          description: "Add it under Products so we track it as gear.",
+          action: { label: "Add product", onClick: () => navigate({ to: "/products/scan" }) },
+        });
+        return;
+      }
       if (name) setFoodName(name);
       if (result.brands) setBrand(result.brands.split(",")[0]!.trim());
       if (result.ingredients_text) setIngredients(result.ingredients_text);
