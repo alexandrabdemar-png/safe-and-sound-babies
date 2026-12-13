@@ -466,10 +466,10 @@ function ProductDetailPage() {
               title="Report a product issue"
               context={`Product: ${product.name} (${product.id}) · category: ${product.category ?? "none"}`}
               reasons={[
-                { label: "Wrong category or details", type: "Bug report" },
-                { label: "Wrong recall match", type: "Bug report" },
-                { label: "Wrong replacement date", type: "Bug report" },
-                { label: "Something else", type: "General feedback" },
+                { label: "Wrong category or details", type: "safety_data" },
+                { label: "Wrong recall match", type: "safety_data" },
+                { label: "Wrong replacement date", type: "safety_data" },
+                { label: "Something else", type: "other" },
               ]}
             />
           </div>

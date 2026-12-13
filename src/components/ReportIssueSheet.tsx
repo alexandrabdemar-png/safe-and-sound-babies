@@ -22,17 +22,18 @@ import { extractFunctionsErrorMessage } from "@/lib/functionsError";
  * context automatically (screen, product, app version, device), so the
  * parent writes one line instead of explaining where they were.
  *
- * Server labels must stay in sync with supabase/functions/_shared/feedback.ts.
+ * Categories and context fields must match supabase/functions/_shared/feedback.ts
+ * (the full Profile → Send feedback sheet, FeedbackSheet.tsx, uses the same).
  */
-type ServerType = "Bug report" | "Feature request" | "General feedback";
+type ServerCategory = "bug" | "safety_data" | "idea" | "other";
 
-export type ReportReason = { label: string; type: ServerType };
+export type ReportReason = { label: string; type: ServerCategory };
 
 const DEFAULT_REASONS: ReportReason[] = [
-  { label: "Something isn't working", type: "Bug report" },
-  { label: "Wrong or missing information", type: "Bug report" },
-  { label: "Idea or request", type: "Feature request" },
-  { label: "Something else", type: "General feedback" },
+  { label: "Something isn't working", type: "bug" },
+  { label: "Wrong or missing information", type: "safety_data" },
+  { label: "Idea or request", type: "idea" },
+  { label: "Something else", type: "other" },
 ];
 
 export function ReportIssueSheet({
@@ -59,17 +60,21 @@ export function ReportIssueSheet({
     if (!message.trim()) return;
     setSending(true);
     try {
-      const ctx = [
-        `Reason: ${reason.label}`,
-        context,
-        `Screen: ${pathname}`,
-        `App: ${isNativeApp() ? "iPhone app" : "web"} ${APP_VERSION}`,
-        typeof navigator !== "undefined" ? `Device: ${navigator.userAgent.slice(0, 200)}` : null,
-      ]
-        .filter(Boolean)
-        .join("\n");
+      // What it's about goes in the message (the server only keeps the
+      // known device fields from `context`), so the email reads on its own.
+      const body = [message.trim(), "", `— ${reason.label}`, context].filter((l) => l !== undefined).join("\n");
       const { error } = await supabase.functions.invoke("submit-feedback", {
-        body: { type: reason.type, message: message.trim(), appVersion: APP_VERSION, context: ctx },
+        body: {
+          category: reason.type,
+          message: body.slice(0, 2000),
+          appVersion: APP_VERSION,
+          okToContact: true,
+          context: {
+            platform: isNativeApp() ? "iPhone app" : "web",
+            screen: pathname,
+            userAgent: typeof navigator !== "undefined" ? navigator.userAgent : undefined,
+          },
+        },
       });
       if (error) throw error;
       toast.success("Thanks — we read every report.");
