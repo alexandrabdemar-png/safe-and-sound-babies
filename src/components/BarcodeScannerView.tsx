@@ -12,6 +12,7 @@ import {
   type BarcodeSession,
   type MlKitLike,
 } from "@/lib/nativeBarcodeSession";
+import { validateBarcode } from "@/lib/barcodeValidation";
 
 // Platform dispatcher: uses the native ML Kit barcode scanner
 // (@capacitor-mlkit/barcode-scanning — Google's ML Kit on-device detector)
@@ -138,14 +139,16 @@ function NativeMlKitBarcodeScannerView({
       );
       if (cancelled) return;
 
+      // Retail product codes only. Baby-gear boxes also carry QR codes,
+      // Code 128 serial/lot labels and shipping codes; with those enabled the
+      // camera often locked onto one of them first, which then failed as
+      // "not a recognized product code" and dropped parents into the manual
+      // form — the scanner looked broken.
       const formats = [
         BarcodeFormat.UpcA,
         BarcodeFormat.UpcE,
         BarcodeFormat.Ean13,
         BarcodeFormat.Ean8,
-        BarcodeFormat.Code128,
-        BarcodeFormat.Code39,
-        BarcodeFormat.QrCode,
       ];
 
       try {
@@ -155,6 +158,9 @@ function NativeMlKitBarcodeScannerView({
           {
             onDetected: (code) => {
               if (detectedRef.current) return;
+              // Not a product barcode (e.g. a stray code next to the UPC):
+              // keep the camera running instead of ending the scan.
+              if (!validateBarcode(code).ok) return;
               detectedRef.current = true;
               setSessionRunning(false);
               hapticSuccess();

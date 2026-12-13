@@ -1,5 +1,6 @@
 import { hapticSuccess } from "@/lib/haptic";
 import { useEffect, useId, useRef, useState } from "react";
+import { validateBarcode } from "@/lib/barcodeValidation";
 import {
   Html5Qrcode,
   Html5QrcodeSupportedFormats,
@@ -27,7 +28,6 @@ const SCAN_FORMATS = [
   Html5QrcodeSupportedFormats.UPC_E,
   Html5QrcodeSupportedFormats.EAN_13,
   Html5QrcodeSupportedFormats.EAN_8,
-  Html5QrcodeSupportedFormats.QR_CODE,
 ];
 
 const SCAN_CONFIG: Html5QrcodeCameraScanConfig = {
@@ -100,6 +100,8 @@ export function WebBarcodeScannerView({
         SCAN_CONFIG,
         (decodedText) => {
           if (detectedRef.current) return;
+          // Skip anything that isn't a retail product code and keep scanning.
+          if (!validateBarcode(decodedText).ok) return;
           detectedRef.current = true;
           setDetected(true);
           hapticSuccess();

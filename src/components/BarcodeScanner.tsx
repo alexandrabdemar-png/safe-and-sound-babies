@@ -72,7 +72,7 @@ export function BarcodeScanner({ open, onClose, onDetected, manualEntryFieldId }
           </p>
         )}
         <p className="text-xs text-muted-foreground text-center">
-          Point the camera at a product barcode (UPC, EAN, QR).
+          Point the camera at the product barcode (the UPC under the stripes).
         </p>
         <Button variant="outline" onClick={onClose}>
           Cancel
