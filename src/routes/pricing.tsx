@@ -41,7 +41,10 @@ const FREE_FEATURES = [
   'Milestone logging with the key safety step for each one',
 ];
 
+const NEW_PRO_FEATURE = 'Identify gear from a photo — no barcode needed';
+
 const PRO_FEATURES = [
+  NEW_PRO_FEATURE,
   'Full safety checklist for every milestone',
   'Custom reminder timing',
   'Share access with a co-parent or caregiver',
@@ -394,7 +397,14 @@ function PricingPage() {
             {PRO_FEATURES.map((f) => (
               <li key={f} className="flex items-start gap-2 text-sm">
                 <Check className="h-4 w-4 text-primary mt-0.5 shrink-0" />
-                <span>{f}</span>
+                <span className={f === NEW_PRO_FEATURE ? 'font-semibold' : undefined}>
+                  {f}
+                  {f === NEW_PRO_FEATURE && (
+                    <span className="ml-1.5 rounded-full bg-primary px-1.5 py-0.5 align-middle text-[10px] font-semibold uppercase tracking-wide text-primary-foreground">
+                      New
+                    </span>
+                  )}
+                </span>
               </li>
             ))}
           </ul>

@@ -573,6 +573,12 @@ function ScanPage() {
                 </div>
                 {!foundProduct && (
                   <div className="mt-3 space-y-2">
+                    <Link
+                      to="/products/identify"
+                      className="flex items-center justify-center gap-2 rounded-2xl border border-primary/30 bg-primary/5 px-4 py-3 font-body text-sm font-semibold text-primary"
+                    >
+                      Identify it from a photo instead
+                    </Link>
                     <p className="font-body text-xs text-muted-foreground">
                       Not every product is in the barcode database yet.{" "}
                       <Link

@@ -16,7 +16,12 @@ import { formatMonthYear, isOverdue } from "@/lib/predictions";
 import { CATEGORY_BY_KEY, categoryFromLabel, type CategoryKey } from "@/lib/productCategories";
 import { isOnboardingPlaceholderProduct } from "@/lib/onboardingPlaceholderProduct";
 import { guidelineCaption } from "@/lib/guidelineStatus";
-import { useGuidelinesInFlight } from "@/lib/guidelinesInFlight";
+import { requestGuidelines, useGuidelinesInFlight } from "@/lib/guidelinesInFlight";
+
+// Products this session already tried to backfill, so a lookup that keeps
+// failing isn't retried on every visit.
+const backfillTried = new Set<string>();
+const NO_GUIDELINE_CATEGORIES = new Set(["baby_food", "formula", "breast_milk"]);
 
 export const Route = createFileRoute("/_authenticated/products")({
   ssr: false,
@@ -84,6 +89,37 @@ function ProductsPage() {
     })();
     return () => { cancelled = true; };
   }, [activeChildId, guidelineRequests.settled]);
+
+  // Self-heal: a Pro product whose guideline lookup never finished (app
+  // closed mid-request, a timeout) gets it requested again here, a few at a
+  // time. The daily reminders-health check reports anything still missing.
+  useEffect(() => {
+    if (!isPro || subscriptionLoading || products.length === 0) return;
+    let cancelled = false;
+    (async () => {
+      const candidates = products.filter(
+        (p) =>
+          !backfillTried.has(p.id) &&
+          !guidelineRequests.ids.has(p.id) &&
+          !NO_GUIDELINE_CATEGORIES.has(categoryFromLabel(p.category)?.key ?? ""),
+      );
+      if (candidates.length === 0) return;
+      const { data } = await supabase
+        .from("product_guidelines")
+        .select("product_id")
+        .in("product_id", candidates.map((p) => p.id));
+      if (cancelled) return;
+      const have = new Set((data ?? []).map((g) => g.product_id as string));
+      for (const p of candidates.filter((c) => !have.has(c.id)).slice(0, 3)) {
+        backfillTried.add(p.id);
+        requestGuidelines(p.id).catch(() => {});
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run when the list or plan changes, not per in-flight tick
+  }, [products, isPro, subscriptionLoading]);
 
   return (
     <div className="flex min-h-screen flex-col bg-background pb-28 animate-fade-in">
