@@ -6,12 +6,12 @@ import { parseIdentifyResponse } from "./identifyProduct.functions";
 describe("parseIdentifyResponse", () => {
   it("reads candidates and clamps unknown categories to other", () => {
     const r = parseIdentifyResponse(
-      '```json\n{"isProduct":true,"candidates":[{"brand":"VTech","name":"Sit-to-Stand Learning Walker","model":null,"category":"walker","confidence":"high"},{"brand":"VTech","name":"push walker","category":"toys","confidence":"medium"}],"tips":"The sticker underneath shows the model."}\n```',
+      '```json\n{"isProduct":true,"candidates":[{"brand":"VTech","name":"Sit-to-Stand Learning Walker","model":null,"category":"walker","confidence":"high"},{"brand":"VTech","name":"push walker","category":"spaceship","confidence":"medium"}],"tips":"The sticker underneath shows the model."}\n```',
     );
     expect(r.status).toBe("ok");
     if (r.status !== "ok") return;
-    expect(r.candidates[0]).toMatchObject({ brand: "VTech", categoryKey: "other", confidence: "high" });
-    expect(r.candidates[1].categoryKey).toBe("toys");
+    expect(r.candidates[0]).toMatchObject({ brand: "VTech", categoryKey: "walker", confidence: "high" });
+    expect(r.candidates[1].categoryKey).toBe("other");
     expect(r.tips).toMatch(/sticker/);
   });
   it("handles non-products and garbage", () => {

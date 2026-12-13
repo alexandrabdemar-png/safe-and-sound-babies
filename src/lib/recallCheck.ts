@@ -47,6 +47,7 @@ const RECALL_AGENCY_HOME_URL: Record<string, string> = {
   nhtsa: "https://www.nhtsa.gov/recalls",
   health_canada: "https://recalls-rappels.canada.ca/en",
   eu_safety_gate: "https://ec.europa.eu/safety-gate-alerts/screen/webReport",
+  fda_announcement: "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts",
 };
 
 /**
@@ -62,6 +63,7 @@ const RECALL_AGENCY_SHORT_LABEL: Record<string, string> = {
   nhtsa: "NHTSA.gov",
   health_canada: "Health Canada",
   eu_safety_gate: "EU Safety Gate",
+  fda_announcement: "FDA.gov",
 };
 
 /**
@@ -92,6 +94,7 @@ export function recallSourceLabel(hit: { url?: string | null; source?: string | 
   if (hit.source === "nhtsa") return "U.S. National Highway Traffic Safety Administration (NHTSA)";
   if (hit.source === "health_canada") return "Health Canada";
   if (hit.source === "eu_safety_gate") return "EU Safety Gate";
+  if (hit.source === "fda_announcement") return "U.S. Food and Drug Administration (FDA)";
   return "the official recall notice linked below";
 }
 
@@ -315,6 +318,12 @@ type CriticalRecall = {
   reason: string;
   url: string;
   date: string;
+  /**
+   * Only match the keyword phrases themselves — skip the single-word
+   * reverse check, for recalls whose words are common on their own
+   * ("tractor", "wheel").
+   */
+  exactOnly?: boolean;
 };
 
 /**
@@ -324,6 +333,16 @@ type CriticalRecall = {
  * that are not yet reliably queryable via CPSC or FDA APIs.
  */
 export const CRITICAL_RECALLS: CriticalRecall[] = [
+  {
+    id: "once-upon-a-farm-tractor-wheels-2026",
+    title: "Once Upon a Farm Recalls All Tractor Wheels Toddler Soft-Baked Bars (Choking Hazard)",
+    keywords: ["tractor wheel", "tractor-wheel", "tractorwheel"],
+    exactOnly: true,
+    reason:
+      "All flavors, sizes and lots are recalled: the bars can form a dry, sticky mass that may block a toddler's airway. FDA classified it Class I (most serious). Don't serve them — throw away or return for a refund.",
+    url: "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts/once-upon-farm-recalls-all-lots-and-varieties-tractor-wheels-organic-toddler-soft-baked-bars-due",
+    date: "Oct 30, 2026",
+  },
   {
     id: "nara-organics-infant-formula-2024",
     title: "Nara Organics Recalls All Lots of Nara Infant Formula",
@@ -346,6 +365,7 @@ export function checkCriticalRecalls(productName: string): CriticalRecall | null
     for (const kw of recall.keywords) {
       if (name.includes(kw.toLowerCase())) return recall;
     }
+    if (recall.exactOnly) continue;
     // Reverse-check: any meaningful keyword word appears in product name
     const kwWords = recall.keywords
       .flatMap((kw) => kw.toLowerCase().split(/\s+/))

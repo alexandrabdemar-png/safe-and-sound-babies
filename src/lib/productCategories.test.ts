@@ -129,3 +129,11 @@ describe("CategoryKey coverage — guessCategoryFromText only ever returns a rea
     }
   });
 });
+
+describe("guessCategoryFromText — walkers", () => {
+  it("recognizes push and sit-to-stand walkers", () => {
+    expect(guessCategoryFromText("VTech Sit-to-Stand Learning Walker")).toBe("walker");
+    expect(guessCategoryFromText("wooden push toy walker")).toBe("walker");
+    expect(guessCategoryFromText("UPPAbaby Vista stroller")).toBe("stroller");
+  });
+});

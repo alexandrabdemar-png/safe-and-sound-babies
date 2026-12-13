@@ -13,7 +13,7 @@ export type ExtractedReceiptItem = {
 
 const CATEGORY_KEYS = [
   "car_seat", "crib", "bassinet", "stroller", "carrier", "high_chair", "swing", "bouncer",
-  "activity_center", "sleep_sack", "baby_gate", "play_yard", "baby_monitor", "pacifier",
+  "activity_center", "walker", "sleep_sack", "baby_gate", "play_yard", "baby_monitor", "pacifier",
   "formula", "baby_food", "toothbrush", "toys", "bottle", "bath", "diaper", "teether",
   "vitamins", "other",
 ];
