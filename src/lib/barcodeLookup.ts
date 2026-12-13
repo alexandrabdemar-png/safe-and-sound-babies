@@ -2,6 +2,8 @@
 // Order: Open Food Facts → Open Products Facts → Open Beauty Facts → UPCitemdb trial.
 // All endpoints are free / no-key (UPCitemdb trial is rate-limited but public).
 
+import { decodeIngredientText } from "@/lib/foodIngredients";
+
 export type BarcodeLookupResult = {
   product_name?: string;
   generic_name?: string;
@@ -47,8 +49,11 @@ async function tryOpenFacts(
       categories: p.categories,
       categories_tags: p.categories_tags,
       image_front_small_url: p.image_front_small_url,
-      ingredients_text:
-        p.ingredients_text_en || p.ingredients_text || undefined,
+      ingredients_text: (() => {
+        const raw = p.ingredients_text_en || p.ingredients_text;
+        // Decode "&lt;2%" etc. so the saved text and the form field read cleanly.
+        return raw ? decodeIngredientText(String(raw)) : undefined;
+      })(),
       allergens_tags: Array.isArray(p.allergens_tags) ? p.allergens_tags : [],
       source,
     };

@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { CATEGORY_BY_KEY, categoryFromLabel } from "@/lib/productCategories";
 import { formatMonthYear, daysBetween } from "@/lib/predictions";
 import { lookupAndSaveGuidelines } from "@/lib/guidelines.functions";
+import { useProGate } from "@/hooks/useProGate";
 import { ProductInfoFooter } from "@/components/ProductInfoFooter";
 import {
   recallFallbackUrl,
@@ -74,6 +75,7 @@ type RecallInfo = {
 function ProductDetailPage() {
   const { id } = Route.useParams();
   const navigate = useNavigate();
+  const { isPro, requirePro } = useProGate();
   const [loading, setLoading] = useState(true);
   const [product, setProduct] = useState<Product | null>(null);
   const [guideline, setGuideline] = useState<Guideline | null>(null);
@@ -140,9 +142,24 @@ function ProductDetailPage() {
 
   async function refreshAI() {
     if (!product) return;
+    if (!requirePro("Safety guidelines", "Get AI-estimated size-up and replacement dates for your gear.")) return;
     setRefreshingAI(true);
     try {
-      await lookupAndSaveGuidelines({ data: { productId: product.id } });
+      // The server answers Free accounts with { skipped, reason:
+      // "pro_required" } and unparseable AI output with { needsManualEntry }
+      // instead of throwing — handle both so Refresh never silently no-ops.
+      const res = (await lookupAndSaveGuidelines({ data: { productId: product.id } })) as
+        | { skipped: true; reason: string }
+        | { needsManualEntry: true }
+        | { guideline: unknown };
+      if ("skipped" in res && res.skipped) {
+        requirePro("Safety guidelines", "Get AI-estimated size-up and replacement dates for your gear.");
+        return;
+      }
+      if ("needsManualEntry" in res && res.needsManualEntry) {
+        toast.error("We couldn't find guidelines for this product. Check its manual or packaging.");
+        return;
+      }
       toast.success("Guidelines refreshed");
       await load();
     } catch (e) {
@@ -391,7 +408,9 @@ function ProductDetailPage() {
               </div>
             ) : (
               <p className="font-body text-sm text-muted-foreground">
-                No guidelines yet. Tap Refresh to fetch.
+                {isPro
+                  ? "No guidelines yet. Tap Refresh to fetch."
+                  : "Size-up and replacement guidelines are part of Pro."}
               </p>
             )}
           </div>

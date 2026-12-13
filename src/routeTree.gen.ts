@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthDiagnosticsRouteImport } from './routes/auth-diagnostics'
 import { Route as LegalConsentRouteImport } from './routes/legal-consent'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
+import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as PrivacyPolicyRouteImport } from './routes/privacy-policy'
 import { Route as RecallSearchRouteImport } from './routes/recall-search'
 import { Route as RecallsRouteImport } from './routes/recalls'
@@ -31,7 +32,6 @@ import { Route as AuthenticatedFirstFoodsRouteImport } from './routes/_authentic
 import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated/home'
 import { Route as AuthenticatedHomecomingChecklistRouteImport } from './routes/_authenticated/homecoming-checklist'
 import { Route as AuthenticatedMomentsRouteImport } from './routes/_authenticated/moments'
-import { Route as AuthenticatedPricingRouteImport } from './routes/_authenticated/pricing'
 import { Route as AuthenticatedProductsRouteImport } from './routes/_authenticated/products'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedRecallCheckRouteImport } from './routes/_authenticated/recall-check'
@@ -90,6 +90,11 @@ const LegalConsentRoute = LegalConsentRouteImport.update({
 const OnboardingRoute = OnboardingRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PricingRoute = PricingRouteImport.update({
+  id: '/pricing',
+  path: '/pricing',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyPolicyRoute = PrivacyPolicyRouteImport.update({
@@ -172,11 +177,6 @@ const AuthenticatedHomecomingChecklistRoute =
 const AuthenticatedMomentsRoute = AuthenticatedMomentsRouteImport.update({
   id: '/moments',
   path: '/moments',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedPricingRoute = AuthenticatedPricingRouteImport.update({
-  id: '/pricing',
-  path: '/pricing',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedProductsRoute = AuthenticatedProductsRouteImport.update({
@@ -356,6 +356,7 @@ export interface FileRoutesByFullPath {
   '/auth-diagnostics': typeof AuthDiagnosticsRoute
   '/legal-consent': typeof LegalConsentRoute
   '/onboarding': typeof OnboardingRoute
+  '/pricing': typeof PricingRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/recall-search': typeof RecallSearchRoute
   '/recalls': typeof RecallsRoute
@@ -372,7 +373,6 @@ export interface FileRoutesByFullPath {
   '/home': typeof AuthenticatedHomeRoute
   '/homecoming-checklist': typeof AuthenticatedHomecomingChecklistRoute
   '/moments': typeof AuthenticatedMomentsRoute
-  '/pricing': typeof AuthenticatedPricingRoute
   '/products': typeof AuthenticatedProductsRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/recall-check': typeof AuthenticatedRecallCheckRoute
@@ -410,6 +410,7 @@ export interface FileRoutesByTo {
   '/auth-diagnostics': typeof AuthDiagnosticsRoute
   '/legal-consent': typeof LegalConsentRoute
   '/onboarding': typeof OnboardingRoute
+  '/pricing': typeof PricingRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/recall-search': typeof RecallSearchRoute
   '/recalls': typeof RecallsRoute
@@ -426,7 +427,6 @@ export interface FileRoutesByTo {
   '/home': typeof AuthenticatedHomeRoute
   '/homecoming-checklist': typeof AuthenticatedHomecomingChecklistRoute
   '/moments': typeof AuthenticatedMomentsRoute
-  '/pricing': typeof AuthenticatedPricingRoute
   '/products': typeof AuthenticatedProductsRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/recall-check': typeof AuthenticatedRecallCheckRoute
@@ -466,6 +466,7 @@ export interface FileRoutesById {
   '/auth-diagnostics': typeof AuthDiagnosticsRoute
   '/legal-consent': typeof LegalConsentRoute
   '/onboarding': typeof OnboardingRoute
+  '/pricing': typeof PricingRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/recall-search': typeof RecallSearchRoute
   '/recalls': typeof RecallsRoute
@@ -482,7 +483,6 @@ export interface FileRoutesById {
   '/_authenticated/home': typeof AuthenticatedHomeRoute
   '/_authenticated/homecoming-checklist': typeof AuthenticatedHomecomingChecklistRoute
   '/_authenticated/moments': typeof AuthenticatedMomentsRoute
-  '/_authenticated/pricing': typeof AuthenticatedPricingRoute
   '/_authenticated/products': typeof AuthenticatedProductsRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/recall-check': typeof AuthenticatedRecallCheckRoute
@@ -522,6 +522,7 @@ export interface FileRouteTypes {
     | '/auth-diagnostics'
     | '/legal-consent'
     | '/onboarding'
+    | '/pricing'
     | '/privacy-policy'
     | '/recall-search'
     | '/recalls'
@@ -538,7 +539,6 @@ export interface FileRouteTypes {
     | '/home'
     | '/homecoming-checklist'
     | '/moments'
-    | '/pricing'
     | '/products'
     | '/profile'
     | '/recall-check'
@@ -576,6 +576,7 @@ export interface FileRouteTypes {
     | '/auth-diagnostics'
     | '/legal-consent'
     | '/onboarding'
+    | '/pricing'
     | '/privacy-policy'
     | '/recall-search'
     | '/recalls'
@@ -592,7 +593,6 @@ export interface FileRouteTypes {
     | '/home'
     | '/homecoming-checklist'
     | '/moments'
-    | '/pricing'
     | '/products'
     | '/profile'
     | '/recall-check'
@@ -631,6 +631,7 @@ export interface FileRouteTypes {
     | '/auth-diagnostics'
     | '/legal-consent'
     | '/onboarding'
+    | '/pricing'
     | '/privacy-policy'
     | '/recall-search'
     | '/recalls'
@@ -647,7 +648,6 @@ export interface FileRouteTypes {
     | '/_authenticated/home'
     | '/_authenticated/homecoming-checklist'
     | '/_authenticated/moments'
-    | '/_authenticated/pricing'
     | '/_authenticated/products'
     | '/_authenticated/profile'
     | '/_authenticated/recall-check'
@@ -687,6 +687,7 @@ export interface RootRouteChildren {
   AuthDiagnosticsRoute: typeof AuthDiagnosticsRoute
   LegalConsentRoute: typeof LegalConsentRoute
   OnboardingRoute: typeof OnboardingRoute
+  PricingRoute: typeof PricingRoute
   PrivacyPolicyRoute: typeof PrivacyPolicyRoute
   RecallSearchRoute: typeof RecallSearchRoute
   RecallsRoute: typeof RecallsRoute
@@ -746,6 +747,13 @@ declare module '@tanstack/react-router' {
       path: '/onboarding'
       fullPath: '/onboarding'
       preLoaderRoute: typeof OnboardingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pricing': {
+      id: '/pricing'
+      path: '/pricing'
+      fullPath: '/pricing'
+      preLoaderRoute: typeof PricingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy-policy': {
@@ -858,13 +866,6 @@ declare module '@tanstack/react-router' {
       path: '/moments'
       fullPath: '/moments'
       preLoaderRoute: typeof AuthenticatedMomentsRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/pricing': {
-      id: '/_authenticated/pricing'
-      path: '/pricing'
-      fullPath: '/pricing'
-      preLoaderRoute: typeof AuthenticatedPricingRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/products': {
@@ -1090,7 +1091,6 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedHomeRoute: typeof AuthenticatedHomeRoute
   AuthenticatedHomecomingChecklistRoute: typeof AuthenticatedHomecomingChecklistRoute
   AuthenticatedMomentsRoute: typeof AuthenticatedMomentsRoute
-  AuthenticatedPricingRoute: typeof AuthenticatedPricingRoute
   AuthenticatedProductsRoute: typeof AuthenticatedProductsRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedRecallCheckRoute: typeof AuthenticatedRecallCheckRoute
@@ -1124,7 +1124,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedHomeRoute: AuthenticatedHomeRoute,
   AuthenticatedHomecomingChecklistRoute: AuthenticatedHomecomingChecklistRoute,
   AuthenticatedMomentsRoute: AuthenticatedMomentsRoute,
-  AuthenticatedPricingRoute: AuthenticatedPricingRoute,
   AuthenticatedProductsRoute: AuthenticatedProductsRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedRecallCheckRoute: AuthenticatedRecallCheckRoute,
@@ -1172,6 +1171,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthDiagnosticsRoute: AuthDiagnosticsRoute,
   LegalConsentRoute: LegalConsentRoute,
   OnboardingRoute: OnboardingRoute,
+  PricingRoute: PricingRoute,
   PrivacyPolicyRoute: PrivacyPolicyRoute,
   RecallSearchRoute: RecallSearchRoute,
   RecallsRoute: RecallsRoute,

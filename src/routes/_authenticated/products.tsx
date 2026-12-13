@@ -49,7 +49,7 @@ type Product = {
 function ProductsPage() {
   const navigate = useNavigate();
   const { activeChildId } = useActiveChild();
-  const { requirePro } = useProGate();
+  const { requirePro, isPro, loading: planLoading } = useProGate();
   const [loading, setLoading] = useState(true);
   const [products, setProducts] = useState<Product[]>([]);
 
@@ -138,7 +138,9 @@ function ProductsPage() {
           ) : (
             <>
               <ul className="space-y-3">
-                {products.map((p) => <ProductCard key={p.id} product={p} />)}
+                {products.map((p) => (
+                  <ProductCard key={p.id} product={p} isPro={isPro} planLoading={planLoading} />
+                ))}
               </ul>
               <ProductInfoFooter className="mt-5 text-center" />
             </>
@@ -151,7 +153,15 @@ function ProductsPage() {
   );
 }
 
-function ProductCard({ product }: { product: Product }) {
+function ProductCard({
+  product,
+  isPro,
+  planLoading,
+}: {
+  product: Product;
+  isPro: boolean;
+  planLoading: boolean;
+}) {
   const cat = categoryFromLabel(product.category) ?? CATEGORY_BY_KEY.other;
   const meta = [product.brand, product.size, cat?.label ?? product.category].filter(Boolean).join(" · ");
 
@@ -191,8 +201,18 @@ function ProductCard({ product }: { product: Product }) {
                   {formatMonthYear(replaceDate)}
                 </span>
               )}
-              {!replaceDate && (
-                <span className="font-body text-[11px] text-muted-foreground/70">Fetching guidelines…</span>
+              {!replaceDate && !planLoading && (
+                // Never show an open-ended "Fetching…": Free accounts are
+                // refused the lookup server-side (reason "pro_required"),
+                // Food Log items are mirrored by a DB trigger that never runs
+                // a lookup, and a failed Pro lookup isn't retried from here.
+                <span className="font-body text-[11px] text-muted-foreground/70">
+                  {cat?.key === "baby_food" || /baby food/i.test(product.category ?? "")
+                    ? "Watching for recalls"
+                    : isPro
+                      ? "No replacement date yet"
+                      : "Replacement dates with Pro"}
+                </span>
               )}
             </div>
           </div>

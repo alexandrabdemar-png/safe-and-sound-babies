@@ -10,12 +10,13 @@ import { useIsNativeIOS } from '@/hooks/useIsNativeIOS';
 import { createPortalSession } from '@/utils/payments.functions';
 import { verifyAppleTransaction } from '@/utils/appleIap.functions';
 import { getStripeEnvironment } from '@/lib/stripe';
+import { isPreviewHost } from '@/lib/previewHost';
 import { openUrl } from '@/lib/browser';
 import { toast } from 'sonner';
 import type { AppleProduct } from 'apple-iap';
 import { appleProductIdForPeriod, appleTrialLabel, loadAppleProduct } from '@/lib/appleProducts';
 
-export const Route = createFileRoute('/_authenticated/pricing')({
+export const Route = createFileRoute('/pricing')({
   ssr: false,
   component: PricingPage,
   head: () => ({ meta: [
@@ -55,6 +56,19 @@ function PricingPage() {
   const { checkout } = Route.useSearch();
   const isNativeIOS = useIsNativeIOS();
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  // Pricing is public (outside /_authenticated) so prospective parents can
+  // compare plans before creating an account. null = still checking.
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    supabase.auth.getSession().then(({ data }) => {
+      if (!cancelled) setSignedIn(!!data.session);
+    }).catch(() => { if (!cancelled) setSignedIn(false); });
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSignedIn(!!session);
+    });
+    return () => { cancelled = true; sub.subscription.unsubscribe(); };
+  }, []);
   const [userEmail, setUserEmail] = useState<string | undefined>();
   const [userId, setUserId] = useState<string | undefined>();
   const [portalLoading, setPortalLoading] = useState(false);
@@ -203,15 +217,28 @@ function PricingPage() {
       await handleAppleUpgrade();
       return;
     }
+    // Never send a real customer into Stripe test mode: a published web build
+    // that still carries a pk_test_ key can't take payments. The previews
+    // (Lovable editor / localhost) keep test checkout for QA.
+    if (webCheckoutInTestMode) {
+      toast.info('Web checkout is opening soon. You can subscribe today in the Peace of Mine iPhone app.');
+      return;
+    }
     const { data } = await supabase.auth.getUser();
     if (!data.user) {
-      toast.error('Please sign in to upgrade');
+      navigate({ to: '/auth', search: { mode: 'signup' } });
       return;
     }
     setUserEmail(data.user.email);
     setUserId(data.user.id);
     setCheckoutOpen(true);
   };
+
+  const webCheckoutInTestMode =
+    isNativeIOS === false &&
+    typeof window !== 'undefined' &&
+    !isPreviewHost(window.location.hostname) &&
+    !String(import.meta.env.VITE_PAYMENTS_CLIENT_TOKEN ?? '').startsWith('pk_live_');
 
   const handleManage = async () => {
     // An Apple-originated subscription is managed through the App Store,
@@ -264,7 +291,7 @@ function PricingPage() {
     <div className="min-h-screen bg-background pb-24">
       <PaymentTestModeBanner />
       <header className="max-w-2xl mx-auto p-4 flex items-center gap-2">
-        <Button variant="ghost" size="icon" onClick={() => navigate({ to: '/home' })}>
+        <Button variant="ghost" size="icon" onClick={() => navigate({ to: signedIn ? '/home' : '/' })}>
           <ArrowLeft className="h-5 w-5" />
         </Button>
         <h1 className="text-lg font-semibold">Plans</h1>
@@ -333,7 +360,7 @@ function PricingPage() {
               </li>
             ))}
           </ul>
-          {!isPro && (
+          {!isPro && signedIn && (
             <div className="text-sm text-muted-foreground border-t pt-3">You're on this plan.</div>
           )}
         </div>
@@ -392,7 +419,9 @@ function PricingPage() {
                 {applePurchasing || isNativeIOS === null || (isNativeIOS && !appleProductReady && !appleProductError) ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
-                  appleProductError ? 'Subscription unavailable' : trialLabel ? 'Start free trial' : 'Subscribe'
+                  appleProductError ? 'Subscription unavailable'
+                    : signedIn === false && isNativeIOS === false ? 'Create an account to start your free trial'
+                    : trialLabel ? 'Start free trial' : 'Subscribe'
                 )}
               </Button>
               {isNativeIOS && appleProductError && (
