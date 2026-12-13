@@ -145,6 +145,6 @@ export function guessCategoryFromText(text: string): CategoryKey | "" {
   if (/\bbath\b|bathtub|bath ?(tub|seat|toy)|baby ?(soap|shampoo|wash|lotion)|shampoo/.test(hay)) return "bath";
   if (/\bdiapers?\b|\bwipes?\b|diaper ?(bag|pail|cream|rash)/.test(hay)) return "diaper";
   if (/teether|teething/.test(hay)) return "teether";
-  if (/\btoys?\b|\bblocks?\b|\brattle\b/.test(hay)) return "toys";
+  if (/\btoys?\b|\bblocks?\b|\brattle\b|\bmarkers?\b|\bcrayons?\b|\bplay-?doh\b|finger ?paints?/.test(hay)) return "toys";
   return "";
 }

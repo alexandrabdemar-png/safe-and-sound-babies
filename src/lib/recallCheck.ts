@@ -2,6 +2,7 @@ import { logError } from "@/lib/sanitize-error";
 import { supabase } from "@/integrations/supabase/client";
 import { guessCategoryFromText } from "@/lib/productCategories";
 import { isColumnUnavailableError } from "@/lib/errors";
+import { markBackgroundRequest } from "@/lib/backgroundRequest";
 
 /**
  * recallCheck.ts — Inline and background product recall detection
@@ -377,11 +378,24 @@ type RawCpscRecall = {
  * search is very slow" (no cap, so a hung saferproducts.gov/api.fda.gov
  * response left the button spinning forever rather than failing fast).
  */
-async function fetchWithTimeout(url: string, timeoutMs = 10_000): Promise<Response> {
+/**
+ * Recall lookups run while the parent is saving a product, so they are marked
+ * as background requests: a slow or failing CPSC/FDA server must never make
+ * PageReliability swap the whole screen for "This page took too long to load".
+ * The timeout covers reading the body too (CPSC responses can be several MB),
+ * so a slow download gives up and the save carries on; the scheduled recall
+ * scan still checks the product afterwards.
+ */
+async function fetchJsonWithTimeout<T>(url: string, timeoutMs = 10_000): Promise<T | null> {
   const controller = new AbortController();
+  markBackgroundRequest(controller.signal);
   const id = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    return await fetch(url, { signal: controller.signal });
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) return null;
+    return (await res.json()) as T;
+  } catch {
+    return null;
   } finally {
     clearTimeout(id);
   }
@@ -398,9 +412,7 @@ async function fetchWithTimeout(url: string, timeoutMs = 10_000): Promise<Respon
 export async function fetchCpscRecallsForProduct(productName: string): Promise<RecallHit[]> {
   try {
     const url = `https://www.saferproducts.gov/RestWebServices/Recall?format=json&Keyword=${encodeURIComponent(productName)}`;
-    const res = await fetchWithTimeout(url);
-    if (!res.ok) return [];
-    const data: RawCpscRecall[] = await res.json();
+    const data = await fetchJsonWithTimeout<RawCpscRecall[]>(url);
     if (!Array.isArray(data)) return [];
 
     return data
@@ -455,11 +467,11 @@ type RawFdaResult = {
 export async function fetchFdaRecallsForProduct(productName: string): Promise<RecallHit[]> {
   try {
     const enc = encodeURIComponent(productName);
-    const [res1, res2] = await Promise.all([
-      fetchWithTimeout(
+    const responses = await Promise.all([
+      fetchJsonWithTimeout<{ results?: RawFdaResult[] }>(
         `https://api.fda.gov/food/enforcement.json?search=recalling_firm_name:${enc}+OR+product_description:${enc}&limit=10`,
       ),
-      fetchWithTimeout(
+      fetchJsonWithTimeout<{ results?: RawFdaResult[] }>(
         `https://api.fda.gov/food/enforcement.json?search=product_description:${enc}&limit=10`,
       ),
     ]);
@@ -467,18 +479,12 @@ export async function fetchFdaRecallsForProduct(productName: string): Promise<Re
     const seen = new Set<string>();
     const combined: RawFdaResult[] = [];
 
-    for (const res of [res1, res2]) {
-      if (!res.ok) continue;
-      try {
-        const data = await res.json();
-        for (const r of (data?.results ?? []) as RawFdaResult[]) {
-          const key = r.recall_number ?? "";
-          if (key && seen.has(key)) continue;
-          if (key) seen.add(key);
-          combined.push(r);
-        }
-      } catch {
-        // ignore parse errors for individual FDA response
+    for (const data of responses) {
+      for (const r of data?.results ?? []) {
+        const key = r.recall_number ?? "";
+        if (key && seen.has(key)) continue;
+        if (key) seen.add(key);
+        combined.push(r);
       }
     }
 
@@ -507,7 +513,7 @@ export async function fetchFdaRecallsForProduct(productName: string): Promise<Re
 
 // ── Food-vs-gear guard for the FDA query ────────────────────────────────────
 
-const FOOD_CATEGORIES = new Set(["formula", "breast_milk", "baby_food"]);
+const FOOD_CATEGORIES = new Set(["formula", "breast_milk", "baby_food", "vitamins"]);
 
 /**
  * True when a product name clearly names a non-food gear category (stroller,
@@ -522,6 +528,21 @@ const FOOD_CATEGORIES = new Set(["formula", "breast_milk", "baby_food"]);
 export function isLikelyNonFoodProduct(productName: string): boolean {
   const category = guessCategoryFromText(productName);
   return category !== "" && !FOOD_CATEGORIES.has(category);
+}
+
+/**
+ * When the parent has already picked a category (or a lookup supplied one),
+ * that decides whether FDA's food-recall data applies: only food categories
+ * get the FDA check. Reported bug: "markers" (filed under Toys) matched an
+ * FDA food recall and was shown as a food recall. Accepts a category key
+ * ("toys") or a free-text label ("Arts & Crafts").
+ */
+export function isFoodCategory(category: string): boolean {
+  const c = category.trim().toLowerCase();
+  if (FOOD_CATEGORIES.has(c)) return true;
+  if (/\b(food|formula|breast ?milk|snacks?|puree|vitamins?|supplements?|juice|cereal)\b/.test(c)) return true;
+  const guessed = guessCategoryFromText(c);
+  return guessed !== "" && FOOD_CATEGORIES.has(guessed);
 }
 
 // ── Main entry point ─────────────────────────────────────────────────────────
@@ -542,7 +563,10 @@ export function isLikelyNonFoodProduct(productName: string): boolean {
  *
  * IMPORTANT: CRITICAL_RECALLS must be manually updated for new recalls.
  */
-export async function checkRecallsForProduct(productName: string): Promise<RecallHit | null> {
+export async function checkRecallsForProduct(
+  productName: string,
+  opts: { category?: string | null } = {},
+): Promise<RecallHit | null> {
   // Step 1 — critical recalls (instant, no network)
   const critical = checkCriticalRecalls(productName);
   if (critical) {
@@ -560,7 +584,9 @@ export async function checkRecallsForProduct(productName: string): Promise<Recal
   // clearly name non-food gear, so a same-brand food recall can't outrank
   // "no recall found" for a stroller/crib/etc. search (see
   // isLikelyNonFoodProduct).
-  const skipFda = isLikelyNonFoodProduct(productName);
+  const skipFda = opts.category?.trim()
+    ? !isFoodCategory(opts.category)
+    : isLikelyNonFoodProduct(productName);
   const [cpscHits, fdaHits] = await Promise.all([
     fetchCpscRecallsForProduct(productName),
     skipFda ? Promise.resolve<RecallHit[]>([]) : fetchFdaRecallsForProduct(productName),

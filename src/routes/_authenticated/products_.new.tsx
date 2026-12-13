@@ -224,7 +224,7 @@ function NewProductPage() {
         });
 
         // Inline recall check — must complete before navigating
-        const hit = await checkRecallsForProduct(name.trim());
+        const hit = await checkRecallsForProduct(name.trim(), { category });
         void stampRecallCheckedAt(productId);
         if (hit) {
           await recordRecallInDb(productId, hit);
@@ -522,7 +522,7 @@ function NewProductPage() {
               disabled={saving}
               className="mt-2 h-12 w-full rounded-full bg-primary font-body text-sm font-semibold"
             >
-              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Add to My Products"}
+              {saving ? <Loader2 data-inline-spinner="" className="h-4 w-4 animate-spin" /> : "Add to My Products"}
             </Button>
           </form>
 
@@ -808,14 +808,14 @@ function ProductSearchAI({ onPick }: { onPick: (r: ProductSearchResult) => void 
           disabled={loading || !query.trim()}
           className="h-11 rounded-2xl px-4 font-body text-sm"
         >
-          {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Search"}
+          {loading ? <Loader2 data-inline-spinner="" className="h-4 w-4 animate-spin" /> : "Search"}
         </Button>
       </div>
 
       {/* States */}
       {loading && (
         <div className="flex items-center gap-2 py-2 font-body text-xs text-muted-foreground">
-          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          <Loader2 data-inline-spinner="" className="h-3.5 w-3.5 animate-spin" />
           Looking up safety data…
         </div>
       )}
@@ -942,7 +942,7 @@ function ProductNameInput({
         className="h-12 rounded-2xl bg-card px-4 pr-10 font-body text-base"
       />
       {loading && (
-        <Loader2 className="absolute right-4 top-6 h-4 w-4 -translate-y-1/2 animate-spin text-muted-foreground" />
+        <Loader2 data-inline-spinner="" className="absolute right-4 top-6 h-4 w-4 -translate-y-1/2 animate-spin text-muted-foreground" />
       )}
       {showList && (
         <ul className="mt-2 max-h-80 space-y-1.5 overflow-y-auto rounded-2xl border border-border bg-card p-1.5 shadow-warm-sm">
@@ -1073,7 +1073,7 @@ function SaveProductSheet({
         });
 
         // Inline recall check — must complete before navigating
-        const hit = await checkRecallsForProduct(product.name);
+        const hit = await checkRecallsForProduct(product.name, { category: product.category });
         void stampRecallCheckedAt(productId);
         if (hit) {
           await recordRecallInDb(productId, hit);
@@ -1201,7 +1201,7 @@ function SaveProductSheet({
               disabled={saving}
               className="h-12 w-full rounded-full bg-primary font-body text-sm font-semibold"
             >
-              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save & set reminder"}
+              {saving ? <Loader2 data-inline-spinner="" className="h-4 w-4 animate-spin" /> : "Save & set reminder"}
             </Button>
           </div>
         )}
