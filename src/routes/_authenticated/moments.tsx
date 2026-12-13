@@ -6,7 +6,6 @@ import { toast } from "sonner";
 import { ArrowLeft, Plus, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useActiveChild } from "@/hooks/useActiveChild";
-import { useProGate } from "@/hooks/useProGate";
 import { BottomNav } from "@/components/BottomNav";
 import { settleWithin } from '@/lib/promiseTimeout';
 import { SparkleIllustration } from "@/components/EmptyIllustration";
@@ -51,7 +50,6 @@ function formatDateLarge(dateStr: string | null) {
 }
 
 function MomentsPage() {
-  const { isPro, loading: planLoading } = useProGate();
   const { activeChildId, loading: childLoading, error: childError, refresh } = useActiveChild();
   const [moments, setMoments] = useState<ParsedMoment[]>([]);
   const [loading, setLoading] = useState(true);
@@ -134,11 +132,6 @@ function MomentsPage() {
             >
               <Link to="/moments/new">
                 <Plus className="mr-1 h-3.5 w-3.5" /> Log a moment
-                {!isPro && !planLoading && (
-                  <span className="ml-1.5 rounded-full bg-white/20 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide">
-                    Pro
-                  </span>
-                )}
               </Link>
             </Button>
           </div>

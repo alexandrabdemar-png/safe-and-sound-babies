@@ -48,7 +48,6 @@ import {
 
 import { CheckCircle2, ShieldAlert, ShieldCheck } from "lucide-react";
 import { SoftBlob } from "@/components/SoftBlob";
-import { useProGate } from "@/hooks/useProGate";
 
 export const Route = createFileRoute("/_authenticated/home")({
   ssr: false,
@@ -120,7 +119,6 @@ function todayKey() {
 }
 
 function HomePage() {
-  const { isPro } = useProGate();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [child, setChild] = useState<Child | null>(null);
@@ -1036,8 +1034,8 @@ function HomePage() {
                 <Sparkles className="h-3.5 w-3.5" />
               </span>
               <p className="font-body text-sm text-muted-foreground">
-                Personalized recommendations will start showing up here once you add a product
-                {isPro ? <> or log a milestone</> : null} for {child?.name || "your child"}.
+                Personalized recommendations will start showing up here once you add a product or
+                log a milestone for {child?.name || "your child"}.
               </p>
             </div>
           </div>

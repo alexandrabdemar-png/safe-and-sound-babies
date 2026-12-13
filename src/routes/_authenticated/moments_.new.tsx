@@ -3,7 +3,7 @@ import { localISODate } from "@/lib/localDate";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { ArrowLeft, Loader2, Sparkles, Lock, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Loader2, Sparkles, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -152,51 +152,6 @@ function NewMomentPage() {
     }
   }
 
-  if (!proLoading && !isPro) {
-    return (
-      <div className="flex min-h-screen flex-col bg-background pb-16">
-        <header className="px-5 pt-8 pb-4 sm:px-6">
-          <div className="mx-auto max-w-md">
-            <Button
-              asChild
-              variant="ghost"
-              size="sm"
-              className="-ml-2 rounded-full font-body text-xs"
-            >
-              <Link to="/home">
-                <ArrowLeft className="mr-1 h-3.5 w-3.5" /> Home
-              </Link>
-            </Button>
-          </div>
-        </header>
-        <main className="flex flex-1 flex-col items-center justify-center px-5 text-center">
-          <div className="mx-auto max-w-sm space-y-4">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
-              <Lock className="h-6 w-6 text-primary" />
-            </div>
-            <h2 className="font-display text-2xl font-semibold">
-              Milestone logging is a Pro feature
-            </h2>
-            <p className="font-body text-sm text-muted-foreground">
-              Everything in free, plus AI-assisted product guidance, tips and tricks, and safety
-              insights. Try free for 7 days.
-            </p>
-            <Button className="w-full rounded-full" onClick={() => navigate({ to: "/pricing" })}>
-              <Sparkles className="mr-2 h-4 w-4" /> See Pro plans
-            </Button>
-            <Button
-              variant="ghost"
-              className="w-full rounded-full"
-              onClick={() => navigate({ to: "/home" })}
-            >
-              Not now
-            </Button>
-          </div>
-        </main>
-      </div>
-    );
-  }
-
   if (safetyTip) {
     return (
       <div className="flex min-h-screen flex-col bg-background pb-16">
@@ -220,7 +175,9 @@ function NewMomentPage() {
         <main className="flex-1 px-5 sm:px-6">
           <div className="mx-auto max-w-md">
             <ul className="space-y-3">
-              {safetyTip.tips.map((tip, i) => {
+              {/* Logging is free. Free families get the headline and the most
+                  urgent step; Pro unlocks the full checklist for the milestone. */}
+              {(isPro || proLoading ? safetyTip.tips : safetyTip.tips.slice(0, 1)).map((tip, i) => {
                 const done = completedTips.has(i);
                 return (
                   <li key={i}>
@@ -251,9 +208,24 @@ function NewMomentPage() {
                 );
               })}
             </ul>
+            {!isPro && !proLoading && safetyTip.tips.length > 1 && (
+              <button
+                type="button"
+                onClick={() => navigate({ to: "/pricing" })}
+                className="mt-3 flex w-full items-center justify-between gap-3 rounded-2xl border border-dashed border-primary/40 bg-primary/5 p-4 text-left"
+              >
+                <span className="font-body text-sm text-foreground">
+                  {safetyTip.tips.length - 1} more safety step{safetyTip.tips.length - 1 === 1 ? "" : "s"} for
+                  this milestone
+                </span>
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary px-3 py-1 font-body text-xs font-semibold text-primary-foreground">
+                  <Sparkles className="h-3 w-3" /> Pro
+                </span>
+              </button>
+            )}
             {completedTips.size > 0 && (
               <p className="mt-3 font-body text-xs text-muted-foreground">
-                {completedTips.size} of {safetyTip.tips.length} done
+                {completedTips.size} of {isPro ? safetyTip.tips.length : 1} done
               </p>
             )}
             <Button

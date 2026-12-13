@@ -38,10 +38,11 @@ const FREE_FEATURES = [
   'Track unlimited baby products',
   'Manual product entry',
   'All safety notifications',
+  'Milestone logging with the key safety step for each one',
 ];
 
 const PRO_FEATURES = [
-  'Milestone & moment tracking',
+  'Full safety checklist for every milestone',
   'Custom reminder timing',
   'Share access with a co-parent or caregiver',
   'Barcode scanner for instant product entry',
