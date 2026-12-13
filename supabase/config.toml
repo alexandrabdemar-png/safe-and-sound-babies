@@ -15,3 +15,7 @@ verify_jwt = true
 
 [functions.submit-feedback]
 verify_jwt = true
+# Public on purpose: returns only counts and public recall titles, and
+# serves a cached result for 10 minutes (see recall-audit/index.ts).
+[functions.recall-audit]
+verify_jwt = false

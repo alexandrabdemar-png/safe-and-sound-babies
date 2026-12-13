@@ -211,7 +211,7 @@ function NewMomentPage() {
             <h1 className="mt-3 font-display text-2xl font-semibold tracking-tight">
               {safetyTip.title}
             </h1>
-            <p className="mt-1 font-body text-sm text-muted-foreground">
+            <p className="mt-1.5 font-body text-[11px] leading-relaxed text-muted-foreground">
               General reference guidance for this milestone, not personalized medical advice —
               talk to your pediatrician about anything specific to your child.
             </p>

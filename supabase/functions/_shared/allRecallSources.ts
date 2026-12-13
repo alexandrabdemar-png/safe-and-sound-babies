@@ -268,6 +268,42 @@ export async function fetchNhtsaRecalls(fetchImpl: typeof fetch): Promise<Normal
 export const HEALTH_CANADA_LOOKBACK_DAYS = 365;
 export const HEALTH_CANADA_MAX_RECORDS = 400;
 
+/**
+ * Health Canada's open-data feed has no original recall date — only "Last
+ * updated" — and Transport Canada re-touches old notices in batches (on
+ * 2026-12-08 dozens of 2024–2025 car-seat recalls were updated at once).
+ * Saving "Last updated" as the recall date made every one of them show up
+ * in this week's feed as a brand-new recall with the same opaque title.
+ *
+ * Transport Canada titles carry the recall number, whose first four digits
+ * are the year it was issued ("Transport Canada Recall - 2025372 - GOODBABY").
+ * When that year is earlier than the update's year, the notice is an old
+ * recall being updated: keep it for product matching, but with no recall
+ * date, so it stays out of the "new this week" feed.
+ */
+export function healthCanadaRecallDate(title: string, lastUpdated: string | null): string | null {
+  if (!lastUpdated) return null;
+  const m = /^Transport Canada Recall\s*-\s*(\d{4})\d+/i.exec(title);
+  if (m && m[1] < lastUpdated.slice(0, 4)) return null;
+  return lastUpdated.slice(0, 10);
+}
+
+/**
+ * Readable title for a Transport Canada notice: "Goodbaby child car seat
+ * recall" instead of "Transport Canada Recall - 2026354 - GOODBABY". Other
+ * Health Canada titles are already descriptive and are returned unchanged.
+ */
+export function healthCanadaTitle(title: string, product: string | null): string {
+  const m = /^Transport Canada Recall\s*-\s*(\d+)\s*-\s*(.+)$/i.exec(title.trim());
+  if (!m) return title;
+  const brand = m[2]
+    .trim()
+    .toLowerCase()
+    .replace(/\b([a-z])/g, (c) => c.toUpperCase());
+  const what = product?.replace(/\s+recalled by .*$/i, "").trim().toLowerCase() || "product";
+  return `${brand} ${what} recall (Transport Canada ${m[1]})`;
+}
+
 export async function fetchHealthCanadaRecalls(
   fetchImpl: typeof fetch,
 ): Promise<NormalizedRecall[]> {
@@ -311,10 +347,11 @@ export async function fetchHealthCanadaRecalls(
       // notice). Older code only looked for "URL_En"/"Link", so every Canadian
       // recall fell back to the generic landing page.
       const url = pick(r, "URL", "URL_En", "url_en", "Link");
+      const lastUpdated = pick(r, "Last updated", "Date", "PublishDate", "publish_date");
       out.push({
         source: "health_canada",
         source_id: sourceId,
-        title,
+        title: healthCanadaTitle(title, productName),
         brand: pick(r, "Brand_En", "brand_en", "Brand"),
         product_name: productName,
         category,
@@ -323,7 +360,7 @@ export async function fetchHealthCanadaRecalls(
         remedy: pick(r, "What you should do", "Remedy_En", "remedy_en"),
         url: url ?? "https://recalls-rappels.canada.ca/en",
         image_url: null,
-        recall_date: pick(r, "Last updated", "Date", "PublishDate", "publish_date"),
+        recall_date: healthCanadaRecallDate(title, lastUpdated),
         model: null,
         affected_date_start: null,
         affected_date_end: null,
