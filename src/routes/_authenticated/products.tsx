@@ -15,6 +15,8 @@ import { CategoryBadge } from "@/components/CategoryBadge";
 import { formatMonthYear, isOverdue } from "@/lib/predictions";
 import { CATEGORY_BY_KEY, categoryFromLabel, type CategoryKey } from "@/lib/productCategories";
 import { isOnboardingPlaceholderProduct } from "@/lib/onboardingPlaceholderProduct";
+import { guidelineCaption } from "@/lib/guidelineStatus";
+import { useGuidelinesInFlight } from "@/lib/guidelinesInFlight";
 
 export const Route = createFileRoute("/_authenticated/products")({
   ssr: false,
@@ -49,7 +51,8 @@ type Product = {
 function ProductsPage() {
   const navigate = useNavigate();
   const { activeChildId } = useActiveChild();
-  const { requirePro } = useProGate();
+  const { requirePro, isPro, loading: subscriptionLoading } = useProGate();
+  const guidelineRequests = useGuidelinesInFlight();
   const [loading, setLoading] = useState(true);
   const [products, setProducts] = useState<Product[]>([]);
 
@@ -80,7 +83,7 @@ function ProductsPage() {
       setLoading(false);
     })();
     return () => { cancelled = true; };
-  }, [activeChildId]);
+  }, [activeChildId, guidelineRequests.settled]);
 
   return (
     <div className="flex min-h-screen flex-col bg-background pb-28 animate-fade-in">
@@ -138,7 +141,15 @@ function ProductsPage() {
           ) : (
             <>
               <ul className="space-y-3">
-                {products.map((p) => <ProductCard key={p.id} product={p} />)}
+                {products.map((p) => (
+                  <ProductCard
+                    key={p.id}
+                    product={p}
+                    isPro={isPro}
+                    subscriptionLoading={subscriptionLoading}
+                    inFlight={guidelineRequests.ids.has(p.id)}
+                  />
+                ))}
               </ul>
               <ProductInfoFooter className="mt-5 text-center" />
             </>
@@ -151,11 +162,27 @@ function ProductsPage() {
   );
 }
 
-function ProductCard({ product }: { product: Product }) {
+function ProductCard({
+  product,
+  isPro,
+  subscriptionLoading,
+  inFlight,
+}: {
+  product: Product;
+  isPro: boolean;
+  subscriptionLoading: boolean;
+  inFlight: boolean;
+}) {
   const cat = categoryFromLabel(product.category) ?? CATEGORY_BY_KEY.other;
   const meta = [product.brand, product.size, cat?.label ?? product.category].filter(Boolean).join(" · ");
 
   const replaceDate = product.predicted_replacement_date ?? product.replace_at;
+  const caption = guidelineCaption({
+    inFlight,
+    isPro,
+    subscriptionLoading,
+    recallReady: Boolean(product.brand?.trim() || product.barcode?.trim()),
+  });
 
   return (
     <li>
@@ -192,7 +219,7 @@ function ProductCard({ product }: { product: Product }) {
                 </span>
               )}
               {!replaceDate && (
-                <span className="font-body text-[11px] text-muted-foreground/70">Fetching guidelines…</span>
+                <span className="font-body text-[11px] text-muted-foreground/70">{caption.text}</span>
               )}
             </div>
           </div>

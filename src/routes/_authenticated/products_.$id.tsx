@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import {
@@ -16,7 +16,9 @@ import { Button } from "@/components/ui/button";
 
 import { CATEGORY_BY_KEY, categoryFromLabel } from "@/lib/productCategories";
 import { formatMonthYear, daysBetween } from "@/lib/predictions";
-import { lookupAndSaveGuidelines } from "@/lib/guidelines.functions";
+import { requestGuidelines, useGuidelinesInFlight } from "@/lib/guidelinesInFlight";
+import { GUIDELINES_PRO_DESCRIPTION, GUIDELINES_PRO_FEATURE } from "@/lib/guidelineStatus";
+import { openProGate, useProGate } from "@/hooks/useProGate";
 import { ProductInfoFooter } from "@/components/ProductInfoFooter";
 import {
   recallFallbackUrl,
@@ -79,6 +81,11 @@ function ProductDetailPage() {
   const [guideline, setGuideline] = useState<Guideline | null>(null);
   const [recalls, setRecalls] = useState<RecallInfo[]>([]);
   const [refreshingAI, setRefreshingAI] = useState(false);
+  const { isPro, loading: subscriptionLoading } = useProGate();
+  const guidelineRequests = useGuidelinesInFlight();
+  const isFree = !isPro && !subscriptionLoading;
+  // A lookup started when the product was added may still be running.
+  const fetchingGuidelines = isPro && (refreshingAI || guidelineRequests.ids.has(id));
 
   async function load() {
     setLoading(true);
@@ -138,11 +145,28 @@ function ProductDetailPage() {
     load(); /* eslint-disable-next-line */
   }, [id]);
 
+  // Pick up guidelines saved by a lookup that finished while this page was open.
+  const seenSettled = useRef(guidelineRequests.settled);
+  useEffect(() => {
+    if (guidelineRequests.settled === seenSettled.current) return;
+    seenSettled.current = guidelineRequests.settled;
+    if (!refreshingAI) load();
+    /* eslint-disable-next-line */
+  }, [guidelineRequests.settled]);
+
   async function refreshAI() {
     if (!product) return;
+    if (isFree) {
+      openProGate(GUIDELINES_PRO_FEATURE, GUIDELINES_PRO_DESCRIPTION);
+      return;
+    }
     setRefreshingAI(true);
     try {
-      await lookupAndSaveGuidelines({ data: { productId: product.id } });
+      const outcome = await requestGuidelines(product.id);
+      if (outcome === "pro_required") {
+        openProGate(GUIDELINES_PRO_FEATURE, GUIDELINES_PRO_DESCRIPTION);
+        return;
+      }
       toast.success("Guidelines refreshed");
       await load();
     } catch (e) {
@@ -313,10 +337,10 @@ function ProductDetailPage() {
                 variant="ghost"
                 size="sm"
                 onClick={refreshAI}
-                disabled={refreshingAI}
+                disabled={fetchingGuidelines}
                 className="rounded-full text-xs"
               >
-                {refreshingAI ? (
+                {fetchingGuidelines ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
                   <>
@@ -391,7 +415,11 @@ function ProductDetailPage() {
               </div>
             ) : (
               <p className="font-body text-sm text-muted-foreground">
-                No guidelines yet. Tap Refresh to fetch.
+                {fetchingGuidelines
+                  ? "Fetching guidelines…"
+                  : isFree
+                    ? "We're watching this product for recalls. AI safety and replacement guidelines are included in Pro — tap Refresh to see the plans."
+                    : "No guidelines yet. Tap Refresh to fetch."}
               </p>
             )}
           </div>

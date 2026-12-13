@@ -41,7 +41,7 @@ import {
   type CategoryKey,
 } from "@/lib/productCategories";
 import { CategoryBadge } from "@/components/CategoryBadge";
-import { lookupAndSaveGuidelines } from "@/lib/guidelines.functions";
+import { requestGuidelines } from "@/lib/guidelinesInFlight";
 import { recordRecallInDb } from "@/lib/recallCheck";
 import { validateBarcode } from "@/lib/barcodeValidation";
 import { DataAsOf } from "@/components/DataAsOf";
@@ -333,7 +333,7 @@ function ScanPage() {
       if (error) throw error;
       const productId = (inserted as { id: string } | null)?.id;
       if (productId) {
-        lookupAndSaveGuidelines({ data: { productId } }).catch((err) =>
+        requestGuidelines(productId).catch((err) =>
           console.warn(
             "[guidelines] lookup failed:",
             err instanceof Error ? err.message : "unknown",

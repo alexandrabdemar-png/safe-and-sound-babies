@@ -11,6 +11,11 @@ function setCurrent(req: GateRequest) {
   listeners.forEach((l) => l(req));
 }
 
+/** Open the upgrade sheet directly, e.g. when the server says Pro is required. */
+export function openProGate(feature: string, description?: string) {
+  setCurrent(description ? { feature, description } : { feature });
+}
+
 export function useProGate() {
   const { isPro, loading } = useSubscription();
 

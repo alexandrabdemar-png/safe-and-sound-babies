@@ -1,3 +1,4 @@
+import { requestGuidelines } from "@/lib/guidelinesInFlight";
 import { logError } from "@/lib/sanitize-error";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import {
@@ -65,8 +66,9 @@ async function runSearchProducts(query: string): Promise<ProductSearchResult[]> 
 }
 
 async function runLookupGuidelines(productId: string): Promise<void> {
-  const { lookupAndSaveGuidelines } = await import("@/lib/guidelines.functions");
-  await lookupAndSaveGuidelines({ data: { productId } });
+  // Tracked so the list shows "Fetching…" only while this runs; Free
+  // accounts get a "pro_required" outcome, which needs no handling here.
+  await requestGuidelines(productId);
 }
 
 const BarcodeScanner = lazy(() =>
