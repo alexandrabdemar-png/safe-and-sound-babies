@@ -13,7 +13,16 @@ import { CATEGORY_BY_KEY } from "@/lib/productCategories";
 export const Route = createFileRoute("/_authenticated/products_/identify")({
   ssr: false,
   component: IdentifyProductPage,
-  head: () => ({ meta: [{ title: "Show us your product — Peace of Mine" }] }),
+  head: () => ({
+    meta: [
+      { title: "Show us your product — Peace of Mine" },
+      { name: "description", content: "Identify baby gear from a photo, review the match, and track recalls and replacement dates." },
+      { property: "og:title", content: "Show us your product — Peace of Mine" },
+      { property: "og:description", content: "Identify baby gear from a photo, review the match, and track recalls and replacement dates." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
 });
 
 /** Downscale to ~1024px JPEG in the browser: faster upload, and plenty for a logo. */

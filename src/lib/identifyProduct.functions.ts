@@ -1,6 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { generateText } from "ai";
-import { createAnthropic } from "@ai-sdk/anthropic";
+import { GatewayError, streamResponse } from "@lovable.dev/ai-gateway";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { hasProSubscription } from "@/lib/serverProGate";
 import { CATEGORIES } from "@/lib/productCategories";
@@ -89,23 +88,67 @@ export const identifyProductFromPhoto = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<IdentifyResult> => {
     const { supabase, userId } = context;
     if (!(await hasProSubscription(supabase, userId))) return { status: "pro_required" };
-
-    const apiKey = process.env.ANTHROPIC_API_KEY;
-    if (!apiKey) throw new Error("Photo identification isn't set up yet");
-    const anthropic = createAnthropic({ apiKey });
-
-    const { text } = await generateText({
-      model: anthropic("claude-sonnet-4-20250514"),
-      system: SYSTEM_PROMPT,
-      messages: [
-        {
-          role: "user",
-          content: [
-            { type: "image", image: data.imageBase64, mediaType: data.mediaType },
-            { type: "text", text: "Identify this product." },
-          ],
+    try {
+      const stream = await streamResponse({
+        model: "openai/gpt-6-astra",
+        instructions: SYSTEM_PROMPT,
+        input: [
+          {
+            role: "user",
+            content: [
+              { type: "input_text", text: "Identify this baby or kids product. Return only the requested JSON." },
+              {
+                type: "input_image",
+                image_url: `data:${data.mediaType};base64,${data.imageBase64}`,
+                detail: "high",
+              },
+            ],
+          },
+        ],
+        text: {
+          format: {
+            type: "json_schema",
+            name: "product_identification",
+            strict: true,
+            schema: {
+              type: "object",
+              properties: {
+                isProduct: { type: "boolean" },
+                candidates: {
+                  type: "array",
+                  maxItems: 3,
+                  items: {
+                    type: "object",
+                    properties: {
+                      brand: { type: ["string", "null"] },
+                      name: { type: "string" },
+                      model: { type: ["string", "null"] },
+                      category: { type: "string", enum: CATEGORY_KEYS },
+                      confidence: { type: "string", enum: ["high", "medium", "low"] },
+                    },
+                    required: ["brand", "name", "model", "category", "confidence"],
+                    additionalProperties: false,
+                  },
+                },
+                tips: { type: ["string", "null"] },
+              },
+              required: ["isProduct", "candidates", "tips"],
+              additionalProperties: false,
+            },
+          },
         },
-      ],
-    });
-    return parseIdentifyResponse(text);
+      });
+
+      let text = "";
+      for await (const event of stream) {
+        if (event.type === "response.output_text.delta") text += event.delta;
+      }
+      return parseIdentifyResponse(text);
+    } catch (error) {
+      if (error instanceof GatewayError) {
+        console.error("Photo identification failed", { code: error.code, ids: error.ids });
+        throw new Error("We couldn't identify that photo right now. Please try again.");
+      }
+      throw error;
+    }
   });

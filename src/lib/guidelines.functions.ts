@@ -1,6 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { generateText } from "ai";
-import { createAnthropic } from "@ai-sdk/anthropic";
+import { GatewayError, streamResponse } from "@lovable.dev/ai-gateway";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { predictReplacementDate } from "@/lib/predictions";
 import { hasProSubscription } from "@/lib/serverProGate";
@@ -71,9 +70,6 @@ export const lookupAndSaveGuidelines = createServerFn({ method: "POST" })
     if (!(await hasProSubscription(supabase, userId))) {
       return { skipped: true as const, reason: "pro_required" };
     }
-    const apiKey = process.env.ANTHROPIC_API_KEY;
-    if (!apiKey) throw new Error("ANTHROPIC_API_KEY is not configured");
-
     // Load product
     const { data: product, error: pErr } = await supabase
       .from("products")
@@ -84,18 +80,57 @@ export const lookupAndSaveGuidelines = createServerFn({ method: "POST" })
     if (pErr) throw pErr;
     if (!product) throw new Error("Product not found");
 
-    // Call Anthropic for guidelines
-    const anthropic = createAnthropic({ apiKey });
-    const { text } = await generateText({
-      model: anthropic("claude-sonnet-4-20250514"),
-      messages: [
-        { role: "system", content: SYSTEM_PROMPT },
-        {
-          role: "user",
-          content: `Product name: ${product.name}\nCategory: ${product.category ?? "unknown"}`,
+    let text = "";
+    try {
+      const stream = await streamResponse({
+        model: "openai/gpt-6-astra",
+        instructions: SYSTEM_PROMPT,
+        input: [
+          {
+            role: "user",
+            content: `Return only the requested JSON for this product.\nProduct name: ${product.name}\nCategory: ${product.category ?? "unknown"}`,
+          },
+        ],
+        text: {
+          format: {
+            type: "json_schema",
+            name: "baby_product_guidelines",
+            strict: true,
+            schema: {
+              type: "object",
+              properties: {
+                category: { type: "string" },
+                minWeightLbs: { type: ["number", "null"] },
+                maxWeightLbs: { type: ["number", "null"] },
+                minHeightInches: { type: ["number", "null"] },
+                maxHeightInches: { type: ["number", "null"] },
+                averageUseMonths: { type: ["number", "null"] },
+                replacementIntervalMonths: { type: ["number", "null"] },
+                sizeUpTrigger: { type: "string" },
+                replacementTrigger: { type: "string" },
+                recallCheckNeeded: { type: "boolean" },
+                source: { type: "string" },
+              },
+              required: [
+                "category", "minWeightLbs", "maxWeightLbs", "minHeightInches", "maxHeightInches",
+                "averageUseMonths", "replacementIntervalMonths", "sizeUpTrigger", "replacementTrigger",
+                "recallCheckNeeded", "source",
+              ],
+              additionalProperties: false,
+            },
+          },
         },
-      ],
-    });
+      });
+      for await (const event of stream) {
+        if (event.type === "response.output_text.delta") text += event.delta;
+      }
+    } catch (error) {
+      if (error instanceof GatewayError) {
+        console.error("Product guideline lookup failed", { code: error.code, ids: error.ids });
+        throw new Error("We couldn't fetch safety guidelines right now. Please try again.");
+      }
+      throw error;
+    }
 
     let parsed: Record<string, unknown>;
     try {
