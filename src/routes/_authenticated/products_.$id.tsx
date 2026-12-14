@@ -158,14 +158,31 @@ function ProductDetailPage() {
     load(); /* eslint-disable-next-line */
   }, [id]);
 
-  // Pick up guidelines saved by a lookup that finished while this page was open.
-  const seenSettled = useRef(guidelineRequests.settled);
+  // Pick up guidelines saved by a lookup for THIS product that finished while
+  // the page was open. Only the guideline is re-read, and without the page
+  // spinner, so an open Edit box keeps what the parent has typed.
+  const lookupRunningHere = guidelineRequests.ids.has(id);
+  const wasLookupRunningHere = useRef(lookupRunningHere);
   useEffect(() => {
-    if (guidelineRequests.settled === seenSettled.current) return;
-    seenSettled.current = guidelineRequests.settled;
-    if (!refreshingAI) load();
+    const justFinished = wasLookupRunningHere.current && !lookupRunningHere;
+    wasLookupRunningHere.current = lookupRunningHere;
+    if (!justFinished || refreshingAI) return;
+    let cancelled = false;
+    supabase
+      .from("product_guidelines")
+      .select(
+        "max_weight_lbs, max_height_inches, average_use_months, replacement_interval_months, size_up_trigger, replacement_trigger, source",
+      )
+      .eq("product_id", id)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (!cancelled && !error) setGuideline((data as Guideline) ?? null);
+      });
+    return () => {
+      cancelled = true;
+    };
     /* eslint-disable-next-line */
-  }, [guidelineRequests.settled]);
+  }, [lookupRunningHere, id]);
 
   async function refreshAI() {
     if (!product) return;
