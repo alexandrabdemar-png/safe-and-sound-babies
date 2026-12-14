@@ -15,7 +15,17 @@ export type BarcodeLookupResult = {
   ingredients_text?: string;
   /** Allergen tags e.g. ["en:milk", "en:soybeans"] (Open Facts only). */
   allergens_tags?: string[];
-  source: "openfoodfacts" | "openproductsfacts" | "openbeautyfacts" | "upcitemdb";
+  /** "catalog" is our own saved barcode list (uploads and parent submissions). */
+  source: "openfoodfacts" | "openproductsfacts" | "openbeautyfacts" | "upcitemdb" | "catalog";
+};
+
+/** A row from our own saved barcode list. */
+export type SavedBarcode = {
+  barcode: string;
+  name: string | null;
+  brand: string | null;
+  category: string | null;
+  image_url: string | null;
 };
 
 async function fetchWithTimeout(url: string, timeoutMs = 4000): Promise<Response | null> {
@@ -99,4 +109,63 @@ export async function lookupBarcode(code: string): Promise<BarcodeLookupResult |
   const results = await Promise.all(tasks);
   // Priority order matches array order above.
   return results.find((r) => r != null) ?? null;
+}
+
+/**
+ * The forms one barcode can be saved under: iOS reports a 12-digit UPC-A as
+ * a 13-digit EAN with a leading "0", and uploads use either form.
+ */
+export function barcodeVariants(code: string): string[] {
+  const clean = code.trim();
+  if (!clean) return [];
+  const variants = new Set([clean]);
+  if (/^0\d{12}$/.test(clean)) variants.add(clean.slice(1));
+  if (/^\d{12}$/.test(clean)) variants.add(`0${clean}`);
+  return [...variants];
+}
+
+/**
+ * Chooses what a food scan shows. Open Food Facts wins because only it
+ * carries the printed ingredient list; our saved list fills in a missing name
+ * or brand, and answers on its own when the food database has nothing. The
+ * general product databases come last.
+ */
+export function pickFoodLookup(
+  saved: SavedBarcode | null,
+  found: BarcodeLookupResult | null,
+): BarcodeLookupResult | null {
+  const usable = saved && (saved.name?.trim() || saved.brand?.trim()) ? saved : null;
+  if (found?.source === "openfoodfacts") {
+    if (!usable) return found;
+    const merged: BarcodeLookupResult = { ...found };
+    if (!merged.product_name && !merged.generic_name && usable.name) merged.product_name = usable.name;
+    if (!merged.brands && usable.brand) merged.brands = usable.brand;
+    return merged;
+  }
+  if (!usable) return found;
+  const result: BarcodeLookupResult = { source: "catalog" };
+  if (usable.name) result.product_name = usable.name;
+  if (usable.brand) result.brands = usable.brand;
+  if (usable.category) result.categories = usable.category;
+  if (usable.image_url) result.image_front_small_url = usable.image_url;
+  return result;
+}
+
+/**
+ * Food-scanner lookup: our saved barcode list and the public databases are
+ * asked together. `readSaved` is passed in so this module stays free of the
+ * signed-in database client (the public recall search imports it too); a
+ * failed read of the saved list never blocks the public lookup.
+ */
+export async function lookupFoodBarcode(
+  code: string,
+  readSaved: (variants: string[]) => Promise<SavedBarcode | null>,
+): Promise<BarcodeLookupResult | null> {
+  const variants = barcodeVariants(code);
+  if (variants.length === 0) return null;
+  const [saved, found] = await Promise.all([
+    readSaved(variants).catch(() => null),
+    lookupBarcode(code),
+  ]);
+  return pickFoodLookup(saved, found);
 }

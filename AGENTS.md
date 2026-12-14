@@ -13,3 +13,4 @@
 - An Apple transaction is attached to an account only through `canClaimAppleTransaction` (src/lib/appleIap.server.ts): offer codes are redeemed in the App Store and carry no appAccountToken, so token-less transactions are accepted only for unclaimed offer-code redemptions.
 - `promo_codes`, `promo_redemptions` and `redeem_promo_code` are retired and must not be wired into the app; in-app code unlocks break App Store rule 3.1.1.
 - `scripts/ios-configure.mjs` adds the two push-token forwarding methods to the generated AppDelegate.swift; without them the Capacitor push plugin never receives a device token and no iPhone registers for notifications.
+- The First Foods scanner looks barcodes up through `lookupFoodBarcode` (src/lib/barcodeLookup.ts), which reads `product_catalog` alongside the public databases; Open Food Facts still wins when it has the barcode because only it carries ingredients.

@@ -21,7 +21,7 @@ import {
 import { BottomNav } from "@/components/BottomNav";
 import { friendlyError } from "@/lib/errors";
 import { BarcodeScanner } from "@/components/BarcodeScanner";
-import { lookupBarcode } from "@/lib/barcodeLookup";
+import { lookupFoodBarcode, type SavedBarcode } from "@/lib/barcodeLookup";
 import { allergensFromTags, collectIngredients, parseIngredients } from "@/lib/foodIngredients";
 import { COMMON_BABY_FOOD_BRANDS, splitBrandFromQuery } from "@/lib/foodSearchMatch";
 import {
@@ -320,7 +320,18 @@ function FirstFoodsPage() {
     setLookingUp(true);
     try {
       setIsPackaged(true);
-      const result = await lookupBarcode(code);
+      // Our own saved barcode list is checked alongside the public food
+      // databases, so a package you uploaded is found here too.
+      const result = await lookupFoodBarcode(code, async (variants) => {
+        const { data, error } = await supabase
+          .from("product_catalog")
+          .select("barcode, name, brand, category, image_url")
+          .in("barcode", variants)
+          .order("barcode")
+          .limit(1);
+        if (error) throw error;
+        return (data?.[0] as SavedBarcode | undefined) ?? null;
+      });
       if (!result) {
         toast.error("We couldn't find that package. You can type the food in instead.");
         openFormIfClosed();
@@ -336,7 +347,10 @@ function FirstFoodsPage() {
         /food|grocer|snack|beverage|drink|baby food|puree|pouch|cereal|formula|yogurt|fruit|vegetable/i.test(
           `${categoryText} ${name}`,
         );
-      if (result.source !== "openfoodfacts" && !looksLikeFood) {
+      // A saved entry with no category can't be judged either way, so the
+      // parent reviews it in the form rather than being sent away.
+      const uncategorizedSaved = result.source === "catalog" && !categoryText.trim();
+      if (result.source !== "openfoodfacts" && !looksLikeFood && !uncategorizedSaved) {
         setIsPackaged(null);
         // Close the sheet so the toast's "Add product" button can be tapped
         // (an open sheet blocks taps on everything behind it).
