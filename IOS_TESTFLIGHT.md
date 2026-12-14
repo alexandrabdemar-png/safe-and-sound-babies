@@ -19,6 +19,7 @@ In Xcode, on the **App** target → *Signing & Capabilities*:
 1. Pick your Apple Developer **Team** (bundle id `com.peaceofmine.baby`).
 2. **+ Capability → Push Notifications**.
 3. **+ Capability → Background Modes** → check *Remote notifications*.
+   (`bun run ios:sync` also adds the push-token forwarding to `AppDelegate.swift` — without it no device registers.)
 4. **+ Capability → In-App Purchase**.
 
 ## Pro subscription (Apple In-App Purchase)

@@ -162,6 +162,30 @@ if (!existsSync(MANIFEST)) {
   added.push("PrivacyInfo.xcprivacy (created)");
 }
 
+// ---------------------------------------------------------------------------
+// Push registration: iOS hands the device token to AppDelegate, and Capacitor's
+// push plugin only hears about it if AppDelegate forwards it. The generated
+// AppDelegate does not, so without these two methods the app asks permission
+// but no device ever registers and no notification can be delivered.
+const APP_DELEGATE = "ios/App/App/AppDelegate.swift";
+if (existsSync(APP_DELEGATE)) {
+  const swift = readFileSync(APP_DELEGATE, "utf8");
+  if (!swift.includes("capacitorDidRegisterForRemoteNotifications")) {
+    const end = swift.lastIndexOf("}");
+    const methods =
+      "\n    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {\n" +
+      "        NotificationCenter.default.post(name: .capacitorDidRegisterForRemoteNotifications, object: deviceToken)\n" +
+      "    }\n\n" +
+      "    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {\n" +
+      "        NotificationCenter.default.post(name: .capacitorDidFailToRegisterForRemoteNotifications, object: error)\n" +
+      "    }\n";
+    writeFileSync(APP_DELEGATE, swift.slice(0, end) + methods + swift.slice(end));
+    added.push("AppDelegate push registration");
+  }
+} else {
+  console.error(`✗ ${APP_DELEGATE} not found — push notifications will not register.`);
+}
+
 if (removed.length) {
   console.log(`✓ Info.plist removed: ${removed.join(", ")}`);
 }
