@@ -14,3 +14,5 @@
 - `promo_codes`, `promo_redemptions` and `redeem_promo_code` are retired and must not be wired into the app; in-app code unlocks break App Store rule 3.1.1.
 - `scripts/ios-configure.mjs` adds the two push-token forwarding methods to the generated AppDelegate.swift; without them the Capacitor push plugin never receives a device token and no iPhone registers for notifications.
 - The First Foods scanner looks barcodes up through `lookupFoodBarcode` (src/lib/barcodeLookup.ts), which reads `product_catalog` alongside the public databases; Open Food Facts still wins when it has the barcode because only it carries ingredients.
+- Products are matched to recall notices with `productMatchesRecall` (supabase/functions/_shared/recallMatch.ts, copied in src/lib/recallCheck.ts): strict every-word match, else brand + model codes + most descriptive words, because parents word product names differently from the notice.
+- CPSC lookups use the `RecallTitle` / `ProductName` filters (`cpscSearchUrls`), never `Keyword`: CPSC ignores it and returns its whole 28 MB history, which times out.

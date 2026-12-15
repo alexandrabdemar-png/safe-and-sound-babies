@@ -329,7 +329,7 @@ describe("fetchCpscRecallsForProduct — timeout resilience", () => {
     const result = await promise;
 
     expect(result).toEqual([]);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalled();
     // The abort signal must actually have been wired through to fetch().
     const passedInit = fetchMock.mock.calls[0][1] as RequestInit;
     expect(passedInit?.signal).toBeInstanceOf(AbortSignal);

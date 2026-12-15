@@ -36,6 +36,7 @@ const BABY_CATEGORY_KEYWORDS = [
   "bottle",
   "nipple",
   "teether",
+  "toy",
   "teething",
   "play mat",
   "playmat",

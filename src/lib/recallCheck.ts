@@ -283,6 +283,73 @@ export function fuzzyMatchProduct(productName: string, recallText: string): bool
   return tokens.every((t) => textTokens.has(t));
 }
 
+function meaningfulTokens(s: string): string[] {
+  return [
+    ...new Set(
+      s
+        .toLowerCase()
+        .replace(/[^a-z0-9 ]+/g, " ")
+        .split(/\s+/)
+        .filter((w) => w.length >= 2 && !NOISE_WORDS.has(w))
+        .map(stem),
+    ),
+  ];
+}
+
+/**
+ * Copy of productMatchesRecall in supabase/functions/_shared/recallMatch.ts
+ * (see there for the rule and why): strict every-word match first, then a
+ * brand-anchored match that needs the brand, every model code, and at least
+ * three (and 60%) of the remaining descriptive words in the notice.
+ */
+export function productMatchesRecall(
+  p: { name: string; brand?: string | null },
+  recallText: string,
+): boolean {
+  if (fuzzyMatchProduct(p.name, recallText)) return true;
+  const brandTokens = meaningfulTokens(p.brand ?? "");
+  if (brandTokens.length === 0) return false;
+  const textTokens = new Set(meaningfulTokens(recallText));
+  if (!brandTokens.every((t) => textTokens.has(t))) return false;
+  const rest = meaningfulTokens(p.name).filter((t) => !brandTokens.includes(t));
+  const isCode = (t: string) => /\d/.test(t) || t.length <= 2;
+  if (!rest.filter(isCode).every((t) => textTokens.has(t))) return false;
+  const words = rest.filter((t) => !isCode(t));
+  const hits = words.filter((t) => textTokens.has(t)).length;
+  return hits >= 3 && hits / words.length >= 0.6;
+}
+
+/**
+ * CPSC ignores an unknown `Keyword` parameter and answers with its whole
+ * 28 MB recall history, which timed out on a phone, so the check came back
+ * empty. `RecallTitle` and `ProductName` are real filters: search them for
+ * the brand, or for the two longest words of the name when there is no brand.
+ */
+export function cpscSearchUrls(name: string, brand?: string | null): string[] {
+  const b = (brand ?? "").trim();
+  let terms: string[];
+  if (b) terms = [b];
+  else {
+    const words = [
+      ...new Set(
+        name
+          .toLowerCase()
+          .replace(/[^a-z0-9 ]+/g, " ")
+          .split(/\s+/)
+          .filter((w) => w.length >= 3 && !NOISE_WORDS.has(w)),
+      ),
+    ]
+      .sort((x, y) => y.length - x.length)
+      .slice(0, 2);
+    terms = words.length ? words : [name.trim()];
+  }
+  const base = "https://www.saferproducts.gov/RestWebServices/Recall?format=json";
+  return terms.flatMap((t) => [
+    `${base}&RecallTitle=${encodeURIComponent(t)}`,
+    `${base}&ProductName=${encodeURIComponent(t)}`,
+  ]);
+}
+
 /**
  * Compares a product's recorded lot/batch number against a recall's
  * affected-lot text. Deliberately does NOT try to parse numeric lot
@@ -387,6 +454,8 @@ type RawCpscRecall = {
   Description?: string;
   Products?: Array<{ Name?: string; Description?: string }>;
   Manufacturers?: Array<{ Name?: string }>;
+  Importers?: Array<{ Name?: string }>;
+  Distributors?: Array<{ Name?: string }>;
   Hazards?: Array<{ Name?: string }>;
 };
 
@@ -429,27 +498,43 @@ async function fetchJsonWithTimeout<T>(url: string, timeoutMs = 10_000): Promise
  * — that unfiltered fetch was the main reason adding a product manually felt
  * slow, since this check blocks the save until it completes.
  */
-export async function fetchCpscRecallsForProduct(productName: string): Promise<RecallHit[]> {
+export async function fetchCpscRecallsForProduct(
+  productName: string,
+  brand?: string | null,
+): Promise<RecallHit[]> {
   try {
-    const url = `https://www.saferproducts.gov/RestWebServices/Recall?format=json&Keyword=${encodeURIComponent(productName)}`;
-    const data = await fetchJsonWithTimeout<RawCpscRecall[]>(url);
-    if (!Array.isArray(data)) return [];
+    const pages = await Promise.all(
+      cpscSearchUrls(productName, brand).map((url) => fetchJsonWithTimeout<RawCpscRecall[]>(url)),
+    );
+    const seen = new Set<string>();
+    const data: RawCpscRecall[] = [];
+    for (const page of pages) {
+      if (!Array.isArray(page)) continue;
+      for (const r of page) {
+        const key = String(r.RecallID ?? r.RecallNumber ?? r.Title ?? "");
+        if (seen.has(key)) continue;
+        seen.add(key);
+        data.push(r);
+      }
+    }
 
     return data
       .filter((r) => {
         // Deliberately excludes the free-text Description fields: recall
         // notices routinely name sibling products only to say they're NOT
         // affected ("this recall does not include the Pipa, Pipa Lite, or
-        // Pipa RX"), and plain substring matching can't tell that apart from
-        // an actual match. Match only against the structured identifier
-        // fields, which name the actually-recalled product.
+        // Pipa RX"). Match only against the structured identifier fields.
         const recallText = [
           r.RecallHeading ?? r.Title ?? "",
           ...(r.Products ?? []).map((p) => p.Name ?? ""),
           ...(r.Manufacturers ?? []).map((m) => m.Name ?? ""),
+          ...(r.Importers ?? []).map((m) => m.Name ?? ""),
+          ...(r.Distributors ?? []).map((m) => m.Name ?? ""),
         ].join(" ");
-        return fuzzyMatchProduct(productName, recallText);
+        return productMatchesRecall({ name: productName, brand: brand ?? null }, recallText);
       })
+      // Newest first, so a parent sees the current recall, not a 2015 one.
+      .sort((a, b) => (b.RecallDate ?? "").localeCompare(a.RecallDate ?? ""))
       .slice(0, 5)
       .map((r) => ({
         source: "cpsc" as const,
@@ -585,7 +670,7 @@ export function isFoodCategory(category: string): boolean {
  */
 export async function checkRecallsForProduct(
   productName: string,
-  opts: { category?: string | null } = {},
+  opts: { category?: string | null; brand?: string | null } = {},
 ): Promise<RecallHit | null> {
   // Step 1 — critical recalls (instant, no network)
   const critical = checkCriticalRecalls(productName);
@@ -608,7 +693,7 @@ export async function checkRecallsForProduct(
     ? !isFoodCategory(opts.category)
     : isLikelyNonFoodProduct(productName);
   const [cpscHits, fdaHits] = await Promise.all([
-    fetchCpscRecallsForProduct(productName),
+    fetchCpscRecallsForProduct(productName, opts.brand),
     skipFda ? Promise.resolve<RecallHit[]>([]) : fetchFdaRecallsForProduct(productName),
   ]);
 

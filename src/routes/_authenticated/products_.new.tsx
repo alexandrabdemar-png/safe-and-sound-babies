@@ -224,7 +224,7 @@ function NewProductPage() {
         });
 
         // Inline recall check — must complete before navigating
-        const hit = await checkRecallsForProduct(name.trim(), { category });
+        const hit = await checkRecallsForProduct(name.trim(), { category, brand: brand.trim() || null });
         void stampRecallCheckedAt(productId);
         if (hit) {
           await recordRecallInDb(productId, hit);
@@ -1073,7 +1073,7 @@ function SaveProductSheet({
         });
 
         // Inline recall check — must complete before navigating
-        const hit = await checkRecallsForProduct(product.name, { category: product.category });
+        const hit = await checkRecallsForProduct(product.name, { category: product.category, brand: product.brand || null });
         void stampRecallCheckedAt(productId);
         if (hit) {
           await recordRecallInDb(productId, hit);

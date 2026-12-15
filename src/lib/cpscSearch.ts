@@ -5,7 +5,7 @@ const BABY_CATEGORY_KEYWORDS = [
   "car seat", "carseat", "stroller", "pram", "bassinet", "crib", "cradle",
   "pacifier", "soother", "bouncer", "swing", "high chair", "highchair",
   "carrier", "sling", "wrap", "swaddle", "sleep sack", "monitor",
-  "formula", "breast", "bottle", "nipple", "teether", "teething",
+  "formula", "breast", "bottle", "nipple", "teether", "teething", "toy",
   "play mat", "playmat", "activity mat", "jumper", "walker", "jolly",
   "rocker", "boppy", "dock a tot", "dockatot", "snoo", "mamaroo",
   "pack n play", "pack and play", "playard", "playpen",
@@ -91,12 +91,26 @@ function isWithinTenYears(recall: CpscRecall): boolean {
 }
 
 export async function searchCpsc(query: string): Promise<CpscRecall[]> {
-  const res = await fetchWithTimeout(
-    `https://www.saferproducts.gov/RestWebServices/Recall?format=json&Keyword=${encodeURIComponent(query)}`
-  );
-  if (!res.ok) throw new Error(`CPSC API error ${res.status}`);
-  const data = await res.json();
-  const all: CpscRecall[] = Array.isArray(data) ? data : [];
+  // CPSC ignores an unknown `Keyword` parameter and returns its whole recall
+  // history; RecallTitle and ProductName are the real text filters.
+  const base = "https://www.saferproducts.gov/RestWebServices/Recall?format=json";
+  const q = encodeURIComponent(query);
+  const responses = await Promise.all([
+    fetchWithTimeout(`${base}&RecallTitle=${q}`),
+    fetchWithTimeout(`${base}&ProductName=${q}`),
+  ]);
+  const seen = new Set<string>();
+  const all: CpscRecall[] = [];
+  for (const res of responses) {
+    if (!res.ok) throw new Error(`CPSC API error ${res.status}`);
+    const data = await res.json();
+    for (const r of (Array.isArray(data) ? data : []) as CpscRecall[]) {
+      const key = String(r.RecallID);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      all.push(r);
+    }
+  }
   return all
     .filter(isBabyRelated)
     .filter(isWithinTenYears)

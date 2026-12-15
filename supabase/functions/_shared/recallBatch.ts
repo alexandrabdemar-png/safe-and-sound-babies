@@ -10,7 +10,7 @@
 // the catalog rows, maps source_id -> uuid, then resolves these matches
 // against that map. This split is what makes the matching logic itself
 // testable under Vitest without a live Supabase connection.
-import { fuzzyMatchProduct } from "./recallMatch.ts";
+import { cpscIdentityText, fuzzyMatchProduct, productMatchesRecall } from "./recallMatch.ts";
 import {
   fetchAllExtraRecallSources,
   getLastSourceStatus,
@@ -197,6 +197,8 @@ export type CpscRawRecall = {
   Description?: string;
   Products?: Array<{ Name?: string; Description?: string; Model?: string; Type?: string }>;
   Manufacturers?: Array<{ Name?: string }>;
+  Importers?: Array<{ Name?: string }>;
+  Distributors?: Array<{ Name?: string }>;
   Hazards?: Array<{ Name?: string }>;
   Remedies?: Array<{ Name?: string }>;
   Images?: Array<{ URL?: string }>;
@@ -293,13 +295,10 @@ export function cpscRecallToCatalogRow(r: CpscRawRecall): RecallCatalogRow {
  * it could be for products with a distinguishing model number.
  */
 export function matchProductAgainstCpsc(product: BatchProduct, recall: CpscRawRecall): boolean {
-  const recallText = [
-    recall.Title ?? recall.RecallHeading ?? "",
-    ...(recall.Products ?? []).flatMap((p) => [p.Name ?? "", p.Model ?? "", p.Type ?? ""]),
-    ...(recall.Manufacturers ?? []).map((m) => m.Name ?? ""),
-  ].join(" ");
-  const productText = [productDisplayName(product), product.model ?? ""].filter(Boolean).join(" ");
-  return fuzzyMatchProduct(productText, recallText);
+  return productMatchesRecall(
+    { name: product.name, brand: product.brand, model: product.model },
+    cpscIdentityText(recall),
+  );
 }
 
 // ── FDA (per unique product name, capped) ───────────────────────────────────
@@ -403,8 +402,8 @@ function matchProductAgainstExtra(product: BatchProduct, recall: NormalizedRecal
   const recallText = [recall.title, recall.brand, recall.product_name, recall.model]
     .filter(Boolean)
     .join(" ");
-  return fuzzyMatchProduct(
-    [product.name, product.brand ?? "", product.model ?? ""].filter(Boolean).join(" "),
+  return productMatchesRecall(
+    { name: product.name, brand: product.brand, model: product.model },
     recallText,
   );
 }

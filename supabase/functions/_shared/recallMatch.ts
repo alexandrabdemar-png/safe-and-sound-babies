@@ -152,6 +152,81 @@ export function fuzzyMatchProduct(productName: string, recallText: string): bool
   return tokens.every((t) => textTokens.has(t));
 }
 
+function meaningfulTokens(s: string): string[] {
+  return [
+    ...new Set(
+      tokenize(s)
+        .filter((w) => w.length >= 2 && !NOISE_WORDS.has(w))
+        .map(stem),
+    ),
+  ];
+}
+
+export type RecallProductIdentity = {
+  name: string;
+  brand?: string | null;
+  model?: string | null;
+};
+
+/**
+ * Match a saved product against a recall notice's identity text.
+ *
+ * First the strict rule (every word present). If that fails and the product
+ * has a brand, a brand-anchored rule applies: the notice must name the brand,
+ * every model code (the model field, and any word with a digit or of two
+ * letters such as "RX") must appear, and at least three of the remaining
+ * descriptive words, and 60% of them, must appear.
+ *
+ * Why: parents name products their own way. "SHEIN Silicone Magnetic Sensory
+ * Ball / Baby Teether" never matched CPSC's "SHEIN ... Recalls Magnetic Balls
+ * (Magnetic Sensory Fidget Ball Sets)" because "silicone" and "teether" are
+ * not in the notice. The brand and code requirements keep the earlier
+ * guarantees: an unrelated brand never matches on shared generic words, and
+ * "Pipa RX" still does not match a "Pipa" recall.
+ */
+export function productMatchesRecall(p: RecallProductIdentity, recallText: string): boolean {
+  const full = [p.name, p.brand ?? "", p.model ?? ""].filter(Boolean).join(" ");
+  if (fuzzyMatchProduct(full, recallText)) return true;
+
+  const brandTokens = meaningfulTokens(p.brand ?? "");
+  if (brandTokens.length === 0) return false;
+  const textTokens = new Set(tokenize(recallText).map(stem));
+  if (!brandTokens.every((t) => textTokens.has(t))) return false;
+
+  const modelTokens = new Set(meaningfulTokens(p.model ?? ""));
+  const rest = meaningfulTokens(`${p.name} ${p.model ?? ""}`).filter((t) => !brandTokens.includes(t));
+  const isCode = (t: string) => modelTokens.has(t) || /\d/.test(t) || t.length <= 2;
+  if (!rest.filter(isCode).every((t) => textTokens.has(t))) return false;
+
+  const words = rest.filter((t) => !isCode(t));
+  const hits = words.filter((t) => textTokens.has(t)).length;
+  return hits >= 3 && hits / words.length >= 0.6;
+}
+
+/**
+ * CPSC search URLs for a product. CPSC ignores an unknown `Keyword` parameter
+ * and answers with its whole 28 MB recall history, which timed out, so every
+ * check came back empty. `RecallTitle` and `ProductName` are real filters:
+ * search them for the brand, or for the two longest words of the name when
+ * there is no brand.
+ */
+export function cpscSearchUrls(name: string, brand?: string | null): string[] {
+  const b = (brand ?? "").trim();
+  let terms: string[];
+  if (b) terms = [b];
+  else {
+    const words = [...new Set(tokenize(name).filter((w) => w.length >= 3 && !NOISE_WORDS.has(w)))]
+      .sort((x, y) => y.length - x.length)
+      .slice(0, 2);
+    terms = words.length ? words : [name.trim()];
+  }
+  const base = "https://www.saferproducts.gov/RestWebServices/Recall?format=json";
+  return terms.flatMap((t) => [
+    `${base}&RecallTitle=${encodeURIComponent(t)}`,
+    `${base}&ProductName=${encodeURIComponent(t)}`,
+  ]);
+}
+
 export type RecallHit = {
   source: "cpsc" | "nhtsa";
   id: string;
@@ -164,7 +239,7 @@ export type RecallHit = {
 async function fetchJson(fetchImpl: typeof fetch, url: string): Promise<unknown | null> {
   try {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 8000);
+    const timeout = setTimeout(() => controller.abort(), 12000);
     try {
       const res = await fetchImpl(url, {
         signal: controller.signal,
@@ -189,26 +264,44 @@ type CpscRecallRaw = {
   RecallDate?: string;
   Products?: Array<{ Name?: string; Model?: string; Type?: string }>;
   Manufacturers?: Array<{ Name?: string }>;
+  Importers?: Array<{ Name?: string }>;
+  Distributors?: Array<{ Name?: string }>;
   Hazards?: Array<{ Name?: string }>;
 };
+
+/** The fields of a CPSC notice that name the recalled product and its company. */
+export function cpscIdentityText(r: CpscRecallRaw): string {
+  return [
+    r.Title ?? r.RecallHeading ?? "",
+    ...(r.Products ?? []).flatMap((p) => [p.Name ?? "", p.Model ?? "", p.Type ?? ""]),
+    ...(r.Manufacturers ?? []).map((m) => m.Name ?? ""),
+    ...(r.Importers ?? []).map((m) => m.Name ?? ""),
+    ...(r.Distributors ?? []).map((m) => m.Name ?? ""),
+  ].join(" ");
+}
 
 export async function checkCpscRecalls(
   productName: string,
   fetchImpl: typeof fetch,
+  brand: string | null = null,
 ): Promise<RecallHit[]> {
-  const url = `https://www.saferproducts.gov/RestWebServices/Recall?format=json&Keyword=${encodeURIComponent(productName)}`;
-  const data = (await fetchJson(fetchImpl, url)) as CpscRecallRaw[] | null;
-  if (!Array.isArray(data)) return [];
+  const pages = await Promise.all(
+    cpscSearchUrls(productName, brand).map((url) => fetchJson(fetchImpl, url)),
+  );
+  const seen = new Set<string>();
+  const data: CpscRecallRaw[] = [];
+  for (const page of pages) {
+    if (!Array.isArray(page)) continue;
+    for (const r of page as CpscRecallRaw[]) {
+      const key = String(r.RecallID ?? r.RecallNumber ?? r.Title ?? "");
+      if (seen.has(key)) continue;
+      seen.add(key);
+      data.push(r);
+    }
+  }
 
   return data
-    .filter((r) => {
-      const recallText = [
-        r.Title ?? r.RecallHeading ?? "",
-        ...(r.Products ?? []).flatMap((p) => [p.Name ?? "", p.Model ?? "", p.Type ?? ""]),
-        ...(r.Manufacturers ?? []).map((m) => m.Name ?? ""),
-      ].join(" ");
-      return fuzzyMatchProduct(productName, recallText);
-    })
+    .filter((r) => productMatchesRecall({ name: productName, brand }, cpscIdentityText(r)))
     .slice(0, 5)
     .map((r) => ({
       source: "cpsc" as const,
@@ -292,13 +385,12 @@ export async function checkRecalls(
   category: string | null,
   fetchImpl: typeof fetch,
 ): Promise<CheckRecallsResult> {
-  const query = [brand, productName].filter(Boolean).join(" ").trim();
   const shouldCheckNhtsa =
     category === "car_seat" ||
     CAR_SEAT_HINT.test(`${productName} ${brand ?? ""} ${category ?? ""}`);
 
   const [cpscHits, nhtsaHits] = await Promise.all([
-    checkCpscRecalls(query || productName, fetchImpl),
+    checkCpscRecalls(productName, fetchImpl, brand),
     shouldCheckNhtsa ? checkNhtsaRecalls(productName, brand, fetchImpl) : Promise.resolve([]),
   ]);
 

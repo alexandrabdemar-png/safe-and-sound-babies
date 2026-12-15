@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
 import {
   fuzzyMatchProduct,
+  productMatchesRecall,
+  cpscSearchUrls,
   checkCpscRecalls,
   checkNhtsaRecalls,
   checkRecalls,
@@ -285,5 +287,50 @@ describe("checkRecalls orchestration", () => {
     );
     expect(result.recalled).toBe(false);
     expect(result.recalls).toEqual([]);
+  });
+});
+
+describe("productMatchesRecall — brand-anchored match for parent-worded names", () => {
+  const sheinNotice =
+    "SHEIN Distribution Corporation Recalls Magnetic Balls Due to Risk of Serious Injury or Death from Magnet Ingestion; Violate Mandatory Standard for Toys Magnetic Sensory Fidget Ball Sets Magnets SHEIN Distribution Corporation, of Los Angeles, California";
+
+  it("matches a recalled product whose saved name adds words the notice lacks", () => {
+    expect(
+      productMatchesRecall(
+        { name: "SHEIN Silicone Magnetic Sensory Ball / Baby Teether", brand: "SHEIN" },
+        sheinNotice,
+      ),
+    ).toBe(true);
+  });
+
+  it("does not match another product of the same brand", () => {
+    expect(
+      productMatchesRecall({ name: "SHEIN Kids Rain Jacket Yellow", brand: "SHEIN" }, sheinNotice),
+    ).toBe(false);
+  });
+
+  it("does not match when the notice never names the brand", () => {
+    expect(
+      productMatchesRecall(
+        { name: "Mushie Silicone Magnetic Sensory Ball", brand: "Mushie" },
+        sheinNotice,
+      ),
+    ).toBe(false);
+  });
+
+  it("still keeps a sibling model apart (Pipa RX vs a Pipa recall)", () => {
+    expect(
+      productMatchesRecall(
+        { name: "Nuna Pipa RX Infant Car Seat", brand: "Nuna" },
+        "Nuna Recalls Pipa Infant Car Seats Nuna Baby Essentials",
+      ),
+    ).toBe(false);
+  });
+
+  it("searches CPSC by brand with real filters, never the ignored Keyword", () => {
+    const urls = cpscSearchUrls("Silicone Magnetic Sensory Ball", "SHEIN");
+    expect(urls).toHaveLength(2);
+    expect(urls.join(" ")).toContain("RecallTitle=SHEIN");
+    expect(urls.join(" ")).not.toContain("Keyword=");
   });
 });
