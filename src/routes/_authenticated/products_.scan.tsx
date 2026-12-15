@@ -17,6 +17,7 @@ import {
   PackageSearch,
   RefreshCw,
   ShieldCheck,
+  WifiOff,
   Sparkles,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -46,6 +47,8 @@ import { CategoryBadge } from "@/components/CategoryBadge";
 import { requestGuidelines } from "@/lib/guidelinesInFlight";
 import { recordRecallInDb } from "@/lib/recallCheck";
 import { validateBarcode } from "@/lib/barcodeValidation";
+import { normalizeBarcode } from "@/lib/normalizeBarcode";
+import { readCachedScan, writeCachedScan } from "@/lib/scanCache";
 import { DataAsOf } from "@/components/DataAsOf";
 import { SeverityBadge } from "@/components/SeverityBadge";
 import { ProductInfoFooter } from "@/components/ProductInfoFooter";
@@ -64,7 +67,8 @@ const SOURCE_LABEL: Record<string, string> = {
   upcitemdb: "UPCitemdb",
   "go-upc": "Go-UPC",
   "barcode-lookup": "Barcode Lookup",
-  manual: "Community submission",
+  manual: "User added",
+  owner_upload: "Verified product catalog",
   seed: "Verified product catalog",
   "upcitemdb-verified": "Sourced UPC catalog (please confirm)",
 };
@@ -90,6 +94,23 @@ type RecallHit = {
 
 type RecallCheckResult = { recalled: boolean; recalls: RecallHit[] };
 
+/** A verified official recall notice saved against this exact barcode. */
+type BarcodeRecall = {
+  name: string | null;
+  brand: string | null;
+  safetyNote: string;
+  title: string | null;
+  url: string | null;
+  recallDate: string | null;
+};
+
+type CachedLookup = { product: LookupProduct; recalls: BarcodeRecall[] };
+
+/** One camera read can fire several times; repeats inside this window are dropped. */
+const REPEAT_READ_WINDOW_MS = 2_000;
+const STILL_SEARCHING_AFTER_MS = 3_000;
+const LOOKUP_GIVE_UP_AFTER_MS = 8_000;
+
 const toISODate = localISODate;
 
 function computeReplaceAt(
@@ -107,7 +128,15 @@ function guessCategory(p: LookupProduct): CategoryKey {
   return (guessCategoryFromText(hay) || "other") as CategoryKey;
 }
 
-type Step = "scanning" | "typing-barcode" | "looking-up" | "confirm" | "form" | "success";
+type Step =
+  | "scanning"
+  | "typing-barcode"
+  | "looking-up"
+  | "confirm"
+  | "not-found"
+  | "connection-error"
+  | "form"
+  | "success";
 
 function ScanPage() {
   const navigate = useNavigate();
@@ -121,6 +150,15 @@ function ScanPage() {
   const [lookupError, setLookupError] = useState<string | null>(null);
   const [foundProduct, setFoundProduct] = useState<LookupProduct | null>(null);
   const [upgradeAvailable, setUpgradeAvailable] = useState(false);
+  const [barcodeRecalls, setBarcodeRecalls] = useState<BarcodeRecall[]>([]);
+  const [typingError, setTypingError] = useState<string | null>(null);
+  // "Looking up…" becomes "Still searching…" after 3 s; at 8 s we stop waiting.
+  const [stillSearching, setStillSearching] = useState(false);
+  const [lookupTimedOut, setLookupTimedOut] = useState(false);
+  const stepRef = useRef(step);
+  stepRef.current = step;
+  const lastReadRef = useRef<{ code: string; at: number } | null>(null);
+  const lookupTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   const [recallInfo, setRecallInfo] = useState<RecallCheckResult | null>(null);
   const [checkingRecalls, setCheckingRecalls] = useState(false);
   // Distinct "couldn't check" state — separate from `recallInfo === null`
@@ -153,75 +191,121 @@ function ScanPage() {
   // check-recalls call is still in flight).
   const scanGenerationRef = useRef(0);
 
-  async function handleDetected(code: string) {
+  function clearLookupTimers() {
+    for (const t of lookupTimersRef.current) clearTimeout(t);
+    lookupTimersRef.current = [];
+  }
+  useEffect(() => clearLookupTimers, []);
+
+  function showFound(p: LookupProduct, generation: number) {
+    setFoundProduct(p);
+    setName(p.name?.trim() || "");
+    setBrand(p.brand?.trim() || "");
+    const guessedCategory = guessCategory(p);
+    setCategory(guessedCategory);
+    // Fire the name-based recall check now, while the parent reviews the
+    // match — it's shown as a banner on the form, not blocking the save.
+    void checkRecallsFor(p.name?.trim() || "", p.brand?.trim() || null, guessedCategory, generation);
+    setStep("confirm");
+  }
+
+  /** A camera read: drops repeat reads of the same code, then looks it up. */
+  function handleDetected(code: string) {
+    const key = normalizeBarcode(code);
+    const now = Date.now();
+    const last = lastReadRef.current;
+    if (last && last.code === key && now - last.at < REPEAT_READ_WINDOW_MS) return;
+    lastReadRef.current = { code: key, at: now };
+    void runLookup(code);
+  }
+
+  async function runLookup(code: string) {
     const generation = ++scanGenerationRef.current;
+    clearLookupTimers();
     setBarcode(code);
-    setStep("looking-up");
     setLookupError(null);
+    setTypingError(null);
     setRecallInfo(null);
     setRecallCheckError(null);
     setUpgradeAvailable(false);
+    setBarcodeRecalls([]);
+    setStillSearching(false);
+    setLookupTimedOut(false);
+    setFoundProduct(null);
 
-    // Reject malformed barcodes before spending an API call on them.
+    // Reject malformed barcodes before spending a lookup on them.
     const validation = validateBarcode(code);
     if (!validation.ok) {
-      setFoundProduct(null);
-      setLookupError(validation.reason);
-      setStep("form");
+      setTypingError(validation.reason);
+      setStep("typing-barcode");
       return;
     }
     const normalized = validation.barcode;
+    setBarcode(normalized);
+
+    // Scanned before: show the saved answer at once, then refresh quietly.
+    const cached = readCachedScan<CachedLookup>(normalized);
+    if (cached) {
+      setBarcodeRecalls(cached.recalls ?? []);
+      showFound(cached.product, generation);
+    } else {
+      if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        setStep("connection-error");
+        return;
+      }
+      setStep("looking-up");
+      lookupTimersRef.current = [
+        setTimeout(() => {
+          if (generation === scanGenerationRef.current) setStillSearching(true);
+        }, STILL_SEARCHING_AFTER_MS),
+        setTimeout(() => {
+          if (generation !== scanGenerationRef.current) return;
+          // Stop waiting. A late answer is still saved for the next scan,
+          // but it no longer replaces the screen the parent is now using.
+          scanGenerationRef.current++;
+          setLookupTimedOut(true);
+          setStep("not-found");
+        }, LOOKUP_GIVE_UP_AFTER_MS),
+      ];
+    }
 
     try {
+      // The backend reads the saved product list and the barcode recall list
+      // together and answers with both.
       const { data, error } = await supabase.functions.invoke("lookup-product", {
         body: { barcode: normalized },
       });
-      if (generation !== scanGenerationRef.current) return;
       if (error) throw error;
-      if (data?.found) {
-        const p = data.product as LookupProduct;
-        setFoundProduct(p);
-        setName(p.name?.trim() || "");
-        setBrand(p.brand?.trim() || "");
-        const guessedCategory = guessCategory(p);
-        setCategory(guessedCategory);
-        // Fire the recall check now, while the parent reviews the form —
-        // it's shown as a banner below, not blocking the save button.
-        void checkRecallsFor(
-          p.name?.trim() || "",
-          p.brand?.trim() || null,
-          guessedCategory,
-          generation,
-        );
-        setStep("confirm");
+      const recalls = Array.isArray(data?.recalls) ? (data.recalls as BarcodeRecall[]) : [];
+      const product = data?.found ? (data.product as LookupProduct) : null;
+      // Remember it even if the parent has moved on, so the next scan is instant.
+      if (product) writeCachedScan<CachedLookup>(normalized, { product, recalls });
+      if (generation !== scanGenerationRef.current) return;
+      clearLookupTimers();
+      setBarcodeRecalls(recalls);
+      if (cached) {
+        // Background refresh: only touch the match while it's still being
+        // reviewed, never details the parent has started editing.
+        if (product && stepRef.current === "confirm") {
+          setFoundProduct(product);
+          setName(product.name?.trim() || "");
+          setBrand(product.brand?.trim() || "");
+          setCategory(guessCategory(product));
+        }
+        return;
+      }
+      setLookupTimedOut(false);
+      if (product) {
+        showFound(product, generation);
       } else {
-        setFoundProduct(null);
         setUpgradeAvailable(Boolean(data?.upgradeAvailable));
-        setLookupError(
-          data?.upgradeAvailable
-            ? "We checked our free databases and couldn't find this product. Upgrade searches additional paid databases too."
-            : "We couldn't find this product in any database. Add the details manually below.",
-        );
+        setStep("not-found");
       }
     } catch (err) {
-      if (generation !== scanGenerationRef.current) return;
-      setFoundProduct(null);
-      // Surface the underlying reason. A blanket "check your connection"
-      // hid a real misconfiguration (the app was calling a stale backend
-      // project, so every lookup failed at the network layer) and sent
-      // parents chasing their wifi instead.
-      const detail = await extractFunctionsErrorMessage(err, "");
-      setLookupError(
-        detail
-          ? `Lookup failed (${detail}). Add the details manually below, or retry.`
-          : "Lookup failed. Add the details manually below, or retry.",
-      );
-    } finally {
-
-      // Found matches pause on an explicit confirm step (below); only
-      // unmatched/failed lookups drop straight into the manual form.
-      if (generation === scanGenerationRef.current)
-        setStep((prev) => (prev === "confirm" ? prev : "form"));
+      if (generation !== scanGenerationRef.current || cached) return;
+      clearLookupTimers();
+      logError("[scan] lookup failed", await extractFunctionsErrorMessage(err, "unknown"));
+      setStep("connection-error");
     }
   }
 
@@ -391,6 +475,12 @@ function ScanPage() {
     setRecallInfo(null);
     setCheckingRecalls(false);
     setLookupError(null);
+    setTypingError(null);
+    setBarcodeRecalls([]);
+    setStillSearching(false);
+    setLookupTimedOut(false);
+    clearLookupTimers();
+    lastReadRef.current = null;
     setName("");
     setBrand("");
     setCategory("other");
@@ -398,6 +488,23 @@ function ScanPage() {
     setCarSeatExpiry("");
     setSavedReplaceAt(null);
   }
+
+  const statusMessage =
+    step === "looking-up"
+      ? stillSearching
+        ? "Still searching…"
+        : "Looking up…"
+      : step === "confirm" && foundProduct
+        ? `Found ${[foundProduct.brand, foundProduct.name].filter(Boolean).join(" ") || "a product"}. ${
+            barcodeRecalls.length > 0 ? "Safety recall for this barcode. " : ""
+          }Is this your product?`
+        : step === "not-found"
+          ? `We couldn't find this product.${lookupTimedOut ? " The search took too long — your connection may be slow." : ""}`
+          : step === "connection-error"
+            ? "Can't connect right now. Check your connection and try again."
+            : step === "success"
+              ? `${name} saved to your products.`
+              : "";
 
   // Gate
   if (subLoading) {
@@ -447,6 +554,39 @@ function ScanPage() {
       <Header />
       <main className="flex-1 px-5 sm:px-6">
         <div className="mx-auto max-w-md">
+          {/* Always mounted so screen readers announce each status change. */}
+          <p role="status" aria-live="polite" className="sr-only">
+            {statusMessage}
+          </p>
+          {barcodeRecalls.length > 0 &&
+            (step === "confirm" || step === "not-found" || step === "form") && (
+              <div
+                role="alert"
+                className="mb-4 space-y-3 rounded-3xl border-2 border-destructive bg-destructive/10 p-4"
+              >
+                <div className="flex items-center gap-2 font-display text-base font-semibold text-destructive">
+                  <AlertTriangle className="h-5 w-5" /> Safety recall for this barcode
+                </div>
+                {barcodeRecalls.map((r, i) => (
+                  <div key={`${r.url ?? r.title ?? "recall"}-${i}`} className="space-y-1">
+                    {r.title && (
+                      <p className="font-body text-sm font-semibold text-foreground">{r.title}</p>
+                    )}
+                    <p className="font-body text-sm text-foreground">{r.safetyNote}</p>
+                    {r.url && (
+                      <a
+                        href={r.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-11 items-center gap-1 font-body text-sm font-semibold text-destructive underline underline-offset-2"
+                      >
+                        View official recall notice <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
           {step === "scanning" && (
             <ScanView
               onDetected={handleDetected}
@@ -458,22 +598,132 @@ function ScanPage() {
           {step === "typing-barcode" && (
             <form className="space-y-4 rounded-3xl border border-border bg-card p-5" onSubmit={(event) => {
               event.preventDefault();
-              void handleDetected(barcode);
+              void runLookup(barcode);
             }}>
               <Label htmlFor="typed-barcode">Barcode number</Label>
               <Input id="typed-barcode" inputMode="numeric" autoComplete="off" autoFocus value={barcode}
-                onChange={(event) => setBarcode(event.target.value.replace(/\D/g, ""))}
+                onChange={(event) => {
+                  setTypingError(null);
+                  setBarcode(event.target.value.replace(/\D/g, ""));
+                }}
+                aria-invalid={typingError ? true : undefined}
+                aria-describedby={typingError ? "typed-barcode-error" : undefined}
                 placeholder="Enter the number under the barcode" className="min-h-11" />
+              {typingError && (
+                <p id="typed-barcode-error" className="font-body text-sm text-destructive">
+                  {typingError}
+                </p>
+              )}
               <Button type="submit" disabled={!barcode} className="min-h-11 w-full">Look up barcode</Button>
-              <Button type="button" variant="outline" className="min-h-11 w-full" onClick={() => setStep("scanning")}>Back to scanner</Button>
+              <Button type="button" variant="outline" className="min-h-11 w-full" onClick={resetForAnother}>Back to scanner</Button>
             </form>
           )}
           {step === "looking-up" && (
             <div className="rounded-3xl bg-card border border-border px-6 py-12 text-center">
               <Loader2 className="mx-auto h-6 w-6 animate-spin text-primary" />
-              <p className="mt-4 font-body text-sm text-muted-foreground">
-                Looking up barcode <span className="font-mono">{barcode}</span>…
+              <p className="mt-4 font-body text-sm font-semibold text-foreground">
+                {stillSearching ? "Still searching…" : "Looking up…"}
               </p>
+              <p className="mt-1 font-mono text-sm text-muted-foreground">{barcode}</p>
+            </div>
+          )}
+          {step === "not-found" && (
+            <div className="space-y-4">
+              <div className="rounded-3xl border border-border bg-card px-6 py-8 text-center">
+                <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-muted">
+                  <PackageSearch className="h-5 w-5 text-muted-foreground" />
+                </div>
+                <h2 className="font-display text-xl font-semibold tracking-tight">
+                  We couldn&apos;t find this product
+                </h2>
+                <p className="mt-1 font-mono text-sm text-muted-foreground">{barcode}</p>
+                {lookupTimedOut && (
+                  <p className="mt-2 font-body text-sm text-muted-foreground">
+                    The search took too long — your connection may be slow.
+                  </p>
+                )}
+              </div>
+              <Button
+                type="button"
+                onClick={() => (lookupTimedOut ? void runLookup(barcode) : resetForAnother())}
+                className="h-12 w-full rounded-full font-body text-sm font-semibold"
+              >
+                <RefreshCw className="mr-2 h-4 w-4" /> Try again
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  scanGenerationRef.current++;
+                  clearLookupTimers();
+                  setStep("typing-barcode");
+                }}
+                className="h-12 w-full rounded-full font-body text-sm font-semibold"
+              >
+                Type the number in
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  scanGenerationRef.current++;
+                  clearLookupTimers();
+                  setStep("form");
+                }}
+                className="h-12 w-full rounded-full font-body text-sm font-semibold"
+              >
+                Add this product
+              </Button>
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => void navigate({ to: "/products/new" })}
+                  className="h-11 flex-1 rounded-full font-body text-sm"
+                >
+                  Search product
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => void navigate({ to: "/products/identify" })}
+                  className="h-11 flex-1 rounded-full font-body text-sm"
+                >
+                  Take photo
+                </Button>
+              </div>
+              {upgradeAvailable && (
+                <Link
+                  to="/pricing"
+                  className="flex min-h-11 items-center gap-1.5 rounded-xl bg-accent/10 px-3 py-2 font-body text-xs font-semibold text-accent"
+                >
+                  <Sparkles className="h-3.5 w-3.5" /> Pro searches additional paid product
+                  databases
+                </Link>
+              )}
+            </div>
+          )}
+          {step === "connection-error" && (
+            <div className="space-y-4">
+              <div className="rounded-3xl border border-border bg-card px-6 py-8 text-center">
+                <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-muted">
+                  <WifiOff className="h-5 w-5 text-muted-foreground" />
+                </div>
+                <h2 className="font-display text-xl font-semibold tracking-tight">
+                  Can&apos;t connect right now
+                </h2>
+                <p className="mt-2 font-body text-sm text-muted-foreground">
+                  Check your connection and try again.
+                </p>
+                <p className="mt-2 font-mono text-sm text-muted-foreground">{barcode}</p>
+              </div>
+              <Button
+                type="button"
+                onClick={() => void runLookup(barcode)}
+                className="h-12 w-full rounded-full font-body text-sm font-semibold"
+              >
+                <RefreshCw className="mr-2 h-4 w-4" /> Try again
+              </Button>
             </div>
           )}
           {step === "confirm" && foundProduct && (
@@ -587,27 +837,6 @@ function ScanPage() {
                     )}
                   </div>
                 </div>
-                {!foundProduct && (
-                  <div className="mt-3 space-y-2">
-                    <ScannerAlternatives
-                      onManualEntry={() => setStep("typing-barcode")}
-                      onSearchProduct={() => void navigate({ to: "/products/new" })}
-                      onTakePhoto={() => void navigate({ to: "/products/identify" })}
-                    />
-                    <p className="font-body text-xs text-muted-foreground">
-                      Not every product is in the barcode database yet. Try another option, or fill in the details below.
-                    </p>
-                    {upgradeAvailable && (
-                      <Link
-                        to="/pricing"
-                        className="flex items-center gap-1.5 rounded-xl bg-accent/10 px-3 py-2 font-body text-xs font-semibold text-accent"
-                      >
-                        <Sparkles className="h-3.5 w-3.5" /> Pro searches additional paid product
-                        databases
-                      </Link>
-                    )}
-                  </div>
-                )}
               </div>
 
               {checkingRecalls && (
@@ -632,7 +861,7 @@ function ScanPage() {
                         href={r.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="mt-2 inline-flex items-center gap-1 font-body text-xs font-semibold text-primary underline underline-offset-2"
+                        className="mt-2 inline-flex min-h-11 items-center gap-1 font-body text-xs font-semibold text-primary underline underline-offset-2"
                       >
                         View official recall notice <ExternalLink className="h-3 w-3" />
                       </a>
@@ -695,8 +924,8 @@ function ScanPage() {
                         onClick={() => setCategory(k)}
                         className={
                           active
-                            ? "flex items-center gap-2.5 rounded-2xl border border-primary bg-primary px-3 py-2 text-left font-body text-sm font-semibold text-primary-foreground"
-                            : "flex items-center gap-2.5 rounded-2xl border border-border bg-card px-3 py-2 text-left font-body text-sm text-foreground"
+                            ? "flex min-h-11 items-center gap-2.5 rounded-2xl border border-primary bg-primary px-3 py-2 text-left font-body text-sm font-semibold text-primary-foreground"
+                            : "flex min-h-11 items-center gap-2.5 rounded-2xl border border-border bg-card px-3 py-2 text-left font-body text-sm text-foreground"
                         }
                       >
                         <CategoryBadge
@@ -881,7 +1110,7 @@ function ScanPage() {
             asChild
             variant="ghost"
             size="sm"
-            className="-ml-2 rounded-full font-body text-xs"
+            className="-ml-2 min-h-11 rounded-full font-body text-xs"
           >
             <Link to="/products">
               <ArrowLeft className="mr-1 h-3.5 w-3.5" /> Products
@@ -946,7 +1175,8 @@ function ScanView({
         </div>
       ) : (
         <p className="text-center font-body text-xs text-muted-foreground">
-          Hold steady — we'll capture it automatically.
+          Point the camera at the barcode
+
         </p>
       )}
       <ScannerAlternatives onManualEntry={onManualEntry} onSearchProduct={onSearchProduct} onTakePhoto={onTakePhoto} />

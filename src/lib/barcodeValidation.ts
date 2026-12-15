@@ -16,10 +16,16 @@ export type BarcodeValidation =
  * than send garbage to paid lookup APIs.
  */
 export function validateBarcode(raw: string): BarcodeValidation {
-  const cleaned = (raw ?? "").replace(/\s+/g, "");
+  let cleaned = (raw ?? "").replace(/\s+/g, "");
   if (!cleaned) return { ok: false, reason: "No barcode detected." };
   if (!/^\d+$/.test(cleaned)) {
     return { ok: false, reason: "Barcode must contain digits only." };
+  }
+  // A UPC typed or stored without its leading zeros (9–11 digits): put them
+  // back when the result is a real UPC-A, so it is looked up like a scan.
+  if (cleaned.length >= 9 && cleaned.length <= 11) {
+    const padded = cleaned.padStart(12, "0");
+    if (verifyCheckDigit(padded)) cleaned = padded;
   }
   if (!VALID_LENGTHS.has(cleaned.length)) {
     return {

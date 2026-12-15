@@ -7,7 +7,7 @@ import {
   Html5QrcodeScannerState,
   type Html5QrcodeCameraScanConfig,
 } from "html5-qrcode";
-import { Keyboard, Loader2 } from "lucide-react";
+import { Flashlight, FlashlightOff, Keyboard, Loader2 } from "lucide-react";
 import { useScanTimeout } from "@/hooks/useScanTimeout";
 
 // Reads UPC-A, UPC-E, EAN-13, EAN-8 (retail product barcodes) and QR codes.
@@ -74,6 +74,9 @@ export function WebBarcodeScannerView({
   const [starting, setStarting] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [detected, setDetected] = useState(false);
+  // Flashlight: only offered when this camera reports a torch.
+  const [torchSupported, setTorchSupported] = useState(false);
+  const [torchOn, setTorchOn] = useState(false);
   const showManualPrompt = useScanTimeout(active && !starting && !error && !detected);
   // Latest callbacks, so the camera effect doesn't restart on every parent
   // re-render but also never calls a stale closure from the first render.
@@ -89,6 +92,8 @@ export function WebBarcodeScannerView({
     setDetected(false);
     setStarting(true);
     setError(null);
+    setTorchSupported(false);
+    setTorchOn(false);
 
     const scanner = new Html5Qrcode(containerId, {
       formatsToSupport: SCAN_FORMATS,
@@ -128,6 +133,13 @@ export function WebBarcodeScannerView({
           return;
         }
         setStarting(false);
+        try {
+          setTorchSupported(
+            scanner.getRunningTrackCameraCapabilities().torchFeature().isSupported(),
+          );
+        } catch {
+          // No torch information from this browser: leave the button hidden.
+        }
       })
       .catch((e) => {
         if (cancelled) return;
@@ -151,8 +163,31 @@ export function WebBarcodeScannerView({
     };
   }, [active, containerId]);
 
+  async function toggleTorch() {
+    const scanner = scannerRef.current;
+    if (!scanner) return;
+    const next = !torchOn;
+    try {
+      await scanner.getRunningTrackCameraCapabilities().torchFeature().apply(next);
+      setTorchOn(next);
+    } catch {
+      setTorchSupported(false);
+    }
+  }
+
   return (
     <div className={className}>
+      {torchSupported && !detected && !error && (
+        <button
+          type="button"
+          onClick={() => void toggleTorch()}
+          aria-pressed={torchOn}
+          aria-label={torchOn ? "Turn flashlight off" : "Turn flashlight on"}
+          className="absolute right-3 top-3 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full bg-black/60 text-white"
+        >
+          {torchOn ? <FlashlightOff className="h-5 w-5" /> : <Flashlight className="h-5 w-5" />}
+        </button>
+      )}
       <div
         id={containerId}
         className="h-full w-full overflow-hidden [&_video]:h-full [&_video]:w-full [&_video]:object-cover"

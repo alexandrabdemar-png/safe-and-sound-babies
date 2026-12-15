@@ -1,3 +1,4 @@
+import { normalizeBarcode } from "@/lib/normalizeBarcode";
 import { logError } from "@/lib/sanitize-error";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
@@ -322,12 +323,12 @@ function FirstFoodsPage() {
       setIsPackaged(true);
       // Our own saved barcode list is checked alongside the public food
       // databases, so a package you uploaded is found here too.
-      const result = await lookupFoodBarcode(code, async (variants) => {
+      const result = await lookupFoodBarcode(code, async () => {
         const { data, error } = await supabase
           .from("product_catalog")
           .select("barcode, name, brand, category, image_url")
-          .in("barcode", variants)
-          .order("barcode")
+          .eq("barcode_normalized", normalizeBarcode(code))
+          .order("created_at")
           .limit(1);
         if (error) throw error;
         return (data?.[0] as SavedBarcode | undefined) ?? null;

@@ -712,6 +712,7 @@ export type Database = {
       product_catalog: {
         Row: {
           barcode: string
+          barcode_normalized: string | null
           brand: string | null
           category: string | null
           created_at: string
@@ -726,6 +727,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           barcode: string
+          barcode_normalized?: never
           brand?: string | null
           category?: string | null
           created_at?: string
@@ -739,6 +741,7 @@ export type Database = {
         }
         Update: {
           barcode?: string
+          barcode_normalized?: never
           brand?: string | null
           category?: string | null
           created_at?: string
@@ -1194,6 +1197,66 @@ export type Database = {
         }
         Relationships: []
       }
+      recalled_products: {
+        Row: {
+          barcode: string
+          barcode_normalized: string | null
+          brand: string | null
+          category: string | null
+          created_at: string
+          id: string
+          image_url: string | null
+          is_baby_product: boolean
+          name: string | null
+          raw: Json | null
+          recall_id: string
+          safety_note: string
+          source: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          barcode: string
+          barcode_normalized?: never
+          brand?: string | null
+          category?: string | null
+          created_at?: string
+          id?: string
+          image_url?: string | null
+          is_baby_product?: boolean
+          name?: string | null
+          raw?: Json | null
+          recall_id: string
+          safety_note: string
+          source: string
+          updated_at?: string
+        }
+        Update: {
+          barcode?: string
+          barcode_normalized?: never
+          brand?: string | null
+          category?: string | null
+          created_at?: string
+          id?: string
+          image_url?: string | null
+          is_baby_product?: boolean
+          name?: string | null
+          raw?: Json | null
+          recall_id?: string
+          safety_note?: string
+          source?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recalled_products_recall_id_fkey"
+            columns: ["recall_id"]
+            isOneToOne: false
+            referencedRelation: "recalls"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       recalls: {
         Row: {
           affected_date_end: string | null
@@ -1424,6 +1487,7 @@ export type Database = {
       }
     }
     Functions: {
+      barcode_check_digit_ok: { Args: { digits: string }; Returns: boolean }
       first_food_product_name: {
         Args: { p_food_name: string }
         Returns: string
@@ -1447,6 +1511,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      normalize_barcode: { Args: { code: string }; Returns: string }
       redeem_promo_code: { Args: { p_code: string }; Returns: Json }
       run_recall_health_check_now: {
         Args: Record<PropertyKey, never>

@@ -1,6 +1,6 @@
 import { hapticSuccess } from "@/lib/haptic";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Keyboard, Loader2, X } from "lucide-react";
+import { Flashlight, FlashlightOff, Keyboard, Loader2, X } from "lucide-react";
 import { useScanTimeout } from "@/hooks/useScanTimeout";
 import {
   WebBarcodeScannerView,
@@ -94,6 +94,9 @@ function NativeMlKitBarcodeScannerView({
   const stopRef = useRef<(() => Promise<void>) | null>(null);
   const [permissionDenied, setPermissionDenied] = useState(false);
   const [sessionRunning, setSessionRunning] = useState(false);
+  // Flashlight: only offered when the phone reports one.
+  const [torchAvailable, setTorchAvailable] = useState(false);
+  const [torchOn, setTorchOn] = useState(false);
   const showManualPrompt = useScanTimeout(active && sessionRunning && !permissionDenied);
 
   // Callers pass fresh inline callbacks on every render. Keep the latest ones
@@ -194,7 +197,15 @@ function NativeMlKitBarcodeScannerView({
           return;
         }
         stopRef.current = session?.stop ?? null;
-        if (session) setSessionRunning(true);
+        if (session) {
+          setSessionRunning(true);
+          setTorchOn(false);
+          BarcodeScanner.isTorchAvailable()
+            .then(({ available }) => {
+              if (!cancelled) setTorchAvailable(available);
+            })
+            .catch(() => {});
+        }
       } catch (e) {
         if (cancelled || detectedRef.current) return;
         const message =
@@ -222,6 +233,17 @@ function NativeMlKitBarcodeScannerView({
     };
   }, [active]);
 
+  const toggleTorch = async () => {
+    try {
+      const { BarcodeScanner } = await import("@capacitor-mlkit/barcode-scanning");
+      await BarcodeScanner.toggleTorch();
+      const { enabled } = await BarcodeScanner.isTorchEnabled();
+      setTorchOn(enabled);
+    } catch {
+      setTorchAvailable(false);
+    }
+  };
+
   // Camera never started (e.g. permission declined): there is no native
   // preview to overlay, so rendering a full-screen layer would just swallow
   // every tap on the error message and the page's own back/close controls.
@@ -241,12 +263,23 @@ function NativeMlKitBarcodeScannerView({
           .barcode-scanner-active rules in styles.css) so the user always has
           a way out of the native camera session. */}
       <div className="barcode-scanner-ui pointer-events-none fixed inset-0 z-50 flex flex-col items-center justify-between p-6">
-        <div className="flex w-full justify-end">
+        <div className="flex w-full justify-end gap-2">
+          {torchAvailable && sessionRunning && (
+            <button
+              type="button"
+              onClick={() => void toggleTorch()}
+              aria-pressed={torchOn}
+              aria-label={torchOn ? "Turn flashlight off" : "Turn flashlight on"}
+              className="pointer-events-auto inline-flex h-11 w-11 items-center justify-center rounded-full bg-black/60 text-white"
+            >
+              {torchOn ? <FlashlightOff className="h-5 w-5" /> : <Flashlight className="h-5 w-5" />}
+            </button>
+          )}
           <button
             type="button"
             onClick={cancel}
             aria-label="Close scanner"
-            className="pointer-events-auto rounded-full bg-black/60 p-3 text-white"
+            className="pointer-events-auto inline-flex h-11 w-11 items-center justify-center rounded-full bg-black/60 text-white"
           >
             <X className="h-5 w-5" />
           </button>
@@ -254,7 +287,7 @@ function NativeMlKitBarcodeScannerView({
         <div className="h-40 w-64 rounded-2xl border-2 border-white/70" />
         {(showManualPrompt || onSearchProduct) && onManualEntry ? (
           <div className="flex flex-col items-center gap-2 rounded-2xl bg-black/70 px-4 py-3 text-center text-white">
-            <p className="text-sm">Having trouble scanning?</p>
+            <p className="text-sm">Point the camera at the barcode</p>
             {onSearchProduct ? <ScannerAlternatives
               onManualEntry={manualEntry}
               onSearchProduct={() => chooseAlternative(onSearchProductRef.current)}
@@ -262,7 +295,7 @@ function NativeMlKitBarcodeScannerView({
             /> : <button
               type="button"
               onClick={manualEntry}
-              className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-semibold text-black"
+              className="pointer-events-auto inline-flex min-h-11 items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-semibold text-black"
             >
               <Keyboard className="h-4 w-4" /> Type the name instead
             </button>}
@@ -271,7 +304,7 @@ function NativeMlKitBarcodeScannerView({
           <p className="rounded-full bg-black/60 px-4 py-2 text-center text-sm text-white">
             {permissionDenied
               ? "Camera access is needed to scan barcodes"
-              : "Point at the barcode — we'll capture it automatically"}
+              : "Point the camera at the barcode"}
           </p>
         )}
       </div>

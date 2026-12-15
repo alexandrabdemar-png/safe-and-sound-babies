@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import {
-  normalizeBarcode,
+  stripEanLeadingZero,
   startBarcodeSession,
   type MlKitLike,
   type PermissionState,
@@ -35,15 +35,15 @@ function makeScanner(opts: {
   return { scanner, calls, emit: (v?: string) => cb?.({ barcodes: [{ rawValue: v }] }) };
 }
 
-describe("normalizeBarcode", () => {
+describe("stripEanLeadingZero", () => {
   it("strips the iOS EAN-13 leading zero back to UPC-A", () => {
-    expect(normalizeBarcode("0047406191055")).toBe("047406191055");
+    expect(stripEanLeadingZero("0047406191055")).toBe("047406191055");
   });
   it("leaves real 13-digit EANs alone", () => {
-    expect(normalizeBarcode("8720874760276")).toBe("8720874760276");
+    expect(stripEanLeadingZero("8720874760276")).toBe("8720874760276");
   });
   it("leaves 12-digit UPCs alone", () => {
-    expect(normalizeBarcode("047406191055")).toBe("047406191055");
+    expect(stripEanLeadingZero("047406191055")).toBe("047406191055");
   });
 });
 

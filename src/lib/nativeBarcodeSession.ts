@@ -21,7 +21,7 @@ export type MlKitLike = {
  * iOS sometimes reports UPC-A barcodes as EAN-13 with a leading "0" (13
  * digits). Most lookup databases index the 12-digit UPC-A form.
  */
-export function normalizeBarcode(value: string): string {
+export function stripEanLeadingZero(value: string): string {
   return /^0\d{12}$/.test(value) ? value.slice(1) : value;
 }
 
@@ -117,7 +117,7 @@ export async function startBarcodeSession(
         const raw = barcodes?.[0]?.rawValue;
         if (!raw) return;
         detected = true;
-        void stop().then(() => onDetected(normalizeBarcode(raw)));
+        void stop().then(() => onDetected(stripEanLeadingZero(raw)));
       });
       if (cancelled()) {
         await stop();

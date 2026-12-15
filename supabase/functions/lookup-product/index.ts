@@ -34,6 +34,7 @@ import {
   type LookupResult,
   type ManualEntryInput,
 } from "../_shared/lookupProduct.ts";
+import { canonicalBarcode, normalizeBarcode } from "../_shared/normalizeBarcode.ts";
 import { hasAnyProSubscription } from "../_shared/subscription.ts";
 import { PAYWALL_DISABLED } from "../_shared/paywallConfig.ts";
 
@@ -44,7 +45,7 @@ const CORS_HEADERS = {
 
 const MAX_BARCODE_LENGTH = 128;
 
-function json(body: unknown, status = 200): Response {
+function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: { "Content-Type": "application/json", ...CORS_HEADERS },
@@ -100,6 +101,11 @@ function toResponseProduct(result: LookupResult) {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS_HEADERS });
+  return await handle(req);
+});
+
+async function handle(req: Request): Promise<Response> {
+  const json = jsonResponse;
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   let barcode: string | undefined;
@@ -134,7 +140,35 @@ Deno.serve(async (req) => {
   const { data: userData, error: userErr } = await supabase.auth.getUser(jwt);
   if (userErr || !userData.user) return json({ error: "Unauthorized" }, 401);
 
+  // Every comparison uses the normalized form (digits only, UPC-E expanded,
+  // no leading zeros) so a code matches however it was stored or scanned.
+  const normalized = normalizeBarcode(barcode);
+  if (!normalized) return json({ error: "barcode is required" }, 400);
+  // Outside databases index the full code, so they get the expanded form.
+  const lookupCode = canonicalBarcode(barcode);
+
   if (manualEntry) {
+    const { data: existing } = await supabase
+      .from("product_catalog")
+      .select("barcode, name, brand, category, is_baby_product, image_url, source")
+      .eq("barcode_normalized", normalized)
+      .order("created_at")
+      .limit(1);
+    const already = existing?.[0];
+    if (already) {
+      return json({
+        found: true,
+        product: {
+          barcode: already.barcode,
+          name: already.name,
+          brand: already.brand,
+          category: already.category,
+          isBabyProduct: already.is_baby_product,
+          imageUrl: already.image_url,
+          source: already.source,
+        },
+      });
+    }
     const entry = buildManualCatalogEntry(barcode, manualEntry);
     if (!entry) return json({ error: "A valid product name is required" }, 400);
     // Insert-only (not upsert) — a manual submission must never overwrite
@@ -159,14 +193,44 @@ Deno.serve(async (req) => {
     return json({ found: true, product: toResponseProduct(entry) });
   }
 
-  const { data: cached, error: cacheErr } = await supabase
-    .from("product_catalog")
-    .select("barcode, name, brand, category, is_baby_product, image_url, source")
-    .eq("barcode", barcode)
-    .maybeSingle();
+  // The saved product list and the barcode recall list are read together.
+  const [catalogRead, recallRead] = await Promise.all([
+    supabase
+      .from("product_catalog")
+      .select("barcode, name, brand, category, is_baby_product, image_url, source")
+      .eq("barcode_normalized", normalized)
+      .order("created_at")
+      .limit(1),
+    supabase
+      .from("recalled_products")
+      .select("name, brand, safety_note, recalls(title, url, source, recall_date)")
+      .eq("barcode_normalized", normalized)
+      .order("created_at"),
+  ]);
+  const cacheErr = catalogRead.error;
+  const cached = catalogRead.data?.[0];
+  if (recallRead.error) {
+    console.error("[lookup-product] recall list read failed:", recallRead.error.message);
+  }
+  // deno-lint-ignore no-explicit-any
+  const recalls = (recallRead.data ?? []).map((row: any) => {
+    const notice = Array.isArray(row.recalls) ? row.recalls[0] : row.recalls;
+    return {
+      name: row.name ?? null,
+      brand: row.brand ?? null,
+      safetyNote: row.safety_note,
+      title: notice?.title ?? null,
+      url: notice?.url ?? null,
+      recallDate: notice?.recall_date ?? null,
+    };
+  });
+  // `recalls` rides on every answer, found or not, so the warning shows even
+  // for a barcode we can't otherwise identify.
+  const answer = (body: Record<string, unknown>, status = 200) =>
+    jsonResponse(status === 200 ? { ...body, recalls } : body, status);
   if (cacheErr) console.error("[lookup-product] cache read failed:", cacheErr.message);
   if (cached) {
-    return json({
+    return answer({
       found: true,
       product: {
         barcode: cached.barcode,
@@ -180,10 +244,10 @@ Deno.serve(async (req) => {
     });
   }
 
-  const freeResult = await raceFreeSources(barcode, fetch);
+  const freeResult = await raceFreeSources(lookupCode, fetch);
   if (freeResult) {
     await cacheResult(supabase, freeResult);
-    return json({ found: true, product: toResponseProduct(freeResult) });
+    return answer({ found: true, product: toResponseProduct(freeResult) });
   }
 
   const paidConfig = {
@@ -191,7 +255,7 @@ Deno.serve(async (req) => {
     barcodeLookupApiKey: Deno.env.get("BARCODE_LOOKUP_API_KEY") || undefined,
   };
   const anyPaidSourceConfigured = Boolean(paidConfig.goUpcApiKey || paidConfig.barcodeLookupApiKey);
-  if (!anyPaidSourceConfigured) return json({ found: false });
+  if (!anyPaidSourceConfigured) return answer({ found: false });
 
   // Checks every row for the user, not just the most recent one — see
   // hasAnyProSubscription's doc comment for why a single most-recent row
@@ -202,12 +266,12 @@ Deno.serve(async (req) => {
     .select("plan,status,current_period_end")
     .eq("user_id", userData.user.id);
   if (!PAYWALL_DISABLED && !hasAnyProSubscription(subs ?? [])) {
-    return json({ found: false, upgradeAvailable: true });
+    return answer({ found: false, upgradeAvailable: true });
   }
 
-  const paidResult = await racePaidSources(barcode, fetch, paidConfig);
-  if (!paidResult) return json({ found: false });
+  const paidResult = await racePaidSources(lookupCode, fetch, paidConfig);
+  if (!paidResult) return answer({ found: false });
 
   await cacheResult(supabase, paidResult);
-  return json({ found: true, product: toResponseProduct(paidResult) });
-});
+  return answer({ found: true, product: toResponseProduct(paidResult) });
+}
