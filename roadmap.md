@@ -13,3 +13,6 @@
 - [x] Test every mobile tab, Add, sign-out, invalid login, stalled login, and Milestones retry
 - [ ] Verify successful fresh email signup/login and physical iOS session persistence (requires auto-confirm setting and device)
 - [x] Apple 3.1.1: iOS app must never reach Stripe checkout/billing portal
+- [x] Import the approved baby-product UPC spreadsheet into the shared catalog, retaining leading zeros, provenance, and duplicate protection
+- [x] Verify spreadsheet recall annotations against official notices and store confirmed notices with model/lot restrictions, separate from general safety advice
+- [x] Check signed-in search autofill and deployed barcode lookups for imported gear, food, and a flagged product
