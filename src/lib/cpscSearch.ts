@@ -39,6 +39,17 @@ export type FdaRecall = {
   url: string;
 };
 
+/**
+ * CPSC sends the notice headline as `Title`; the app reads `RecallHeading`.
+ * Without this, live results had no title and were matched on product names only.
+ */
+function withHeading(data: unknown): CpscRecall[] {
+  if (!Array.isArray(data)) return [];
+  return (data as Array<CpscRecall & { Title?: string }>)
+    .filter((r) => r && r.RecallID != null)
+    .map((r) => ({ ...r, RecallHeading: r.RecallHeading ?? r.Title ?? "" }));
+}
+
 export function isBabyRelated(recall: CpscRecall): boolean {
   const text = [
     recall.RecallHeading,
@@ -94,17 +105,27 @@ export async function searchCpsc(query: string): Promise<CpscRecall[]> {
   // CPSC ignores an unknown `Keyword` parameter and returns its whole recall
   // history; RecallTitle and ProductName are the real text filters.
   const base = "https://www.saferproducts.gov/RestWebServices/Recall?format=json";
-  const q = encodeURIComponent(query);
-  const responses = await Promise.all([
-    fetchWithTimeout(`${base}&RecallTitle=${q}`),
-    fetchWithTimeout(`${base}&ProductName=${q}`),
-  ]);
+  // The filters match a phrase exactly, so a several-word search is sent as
+  // its longest words and isStrongMatch below decides what really matches.
+  const words = [...new Set(query.toLowerCase().split(/\s+/).filter((w) => w.length >= 4))]
+    .sort((x, y) => y.length - x.length)
+    .slice(0, 3);
+  const terms = words.length ? words : [query.trim()];
+  const settled = await Promise.allSettled(
+    terms.flatMap((t) => [
+      fetchWithTimeout(`${base}&RecallTitle=${encodeURIComponent(t)}`),
+      fetchWithTimeout(`${base}&ProductName=${encodeURIComponent(t)}`),
+    ]),
+  );
+  // One slow or failed request must not sink the search; fail only when
+  // nothing came back at all.
+  const responses = settled.flatMap((r) => (r.status === "fulfilled" && r.value.ok ? [r.value] : []));
+  if (responses.length === 0) throw new Error("CPSC API unavailable");
   const seen = new Set<string>();
   const all: CpscRecall[] = [];
   for (const res of responses) {
-    if (!res.ok) throw new Error(`CPSC API error ${res.status}`);
-    const data = await res.json();
-    for (const r of (Array.isArray(data) ? data : []) as CpscRecall[]) {
+    const data = await res.json().catch(() => null);
+    for (const r of withHeading(data)) {
       const key = String(r.RecallID);
       if (seen.has(key)) continue;
       seen.add(key);
@@ -217,7 +238,7 @@ export async function fetchRecentBabyRecalls(daysBack = 30): Promise<CpscRecall[
       );
       if (!res.ok) return [] as CpscRecall[];
       const data = await res.json();
-      const all: CpscRecall[] = Array.isArray(data) ? data : [];
+      const all: CpscRecall[] = withHeading(data);
       return all.filter(isBabyRelated);
     } catch {
       return [] as CpscRecall[];
