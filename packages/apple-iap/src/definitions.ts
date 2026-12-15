@@ -76,6 +76,13 @@ export interface AppleIAPPlugin {
    * server (e.g. the app was killed mid-purchase). */
   restorePurchases(): Promise<{ transactions: AppleTransactionResult[] }>;
 
+  /** Opens Apple's "Redeem Code" sheet for an offer code created in App
+   * Store Connect, then resolves with every currently-entitled
+   * transaction (reported to the server like restorePurchases). Apple
+   * handles the code itself. App builds from before December 2026 don't
+   * have this method and reject with code "UNIMPLEMENTED". */
+  presentCodeRedemption(): Promise<{ transactions: AppleTransactionResult[] }>;
+
   /** Fires for a transaction StoreKit becomes aware of outside a direct
    * purchase() call — most importantly renewals, but also a purchase
    * resolved after being pending (e.g. Ask to Buy approval) or one made on

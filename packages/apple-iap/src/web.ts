@@ -21,4 +21,8 @@ export class AppleIAPWeb extends WebPlugin implements AppleIAPPlugin {
   async restorePurchases(): Promise<{ transactions: AppleTransactionResult[] }> {
     throw new Error("Apple In-App Purchase is only available on iOS native builds");
   }
+
+  async presentCodeRedemption(): Promise<{ transactions: AppleTransactionResult[] }> {
+    throw new Error("Apple In-App Purchase is only available on iOS native builds");
+  }
 }

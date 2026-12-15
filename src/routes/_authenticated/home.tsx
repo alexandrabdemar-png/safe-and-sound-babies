@@ -877,6 +877,34 @@ function HomePage() {
         </div>
       </header>
 
+      {/* Recall banner — first thing under the greeting so a parent sees a
+          recall affecting their products without scrolling. */}
+      {alerts.recalls > 0 && !recallBannerDismissed && (
+        <div className="px-5 pt-3 sm:px-6">
+          <div className="mx-auto max-w-md">
+            <Link
+              to="/alerts"
+              className="flex items-center justify-between rounded-2xl bg-destructive/90 px-4 py-3 text-white"
+            >
+              <span className="font-body text-sm font-semibold">
+                ⚠️ {alerts.recalls} recall{alerts.recalls > 1 ? "s" : ""} affecting your products —
+                tap to review
+              </span>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  dismissRecallBanner();
+                }}
+                className="ml-3 shrink-0 rounded-full p-1 hover:bg-white/20"
+                aria-label="Dismiss recall banner"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </Link>
+          </div>
+        </div>
+      )}
 
       <section className="px-5 pt-3 sm:px-6" aria-label="Recall Radar">
         <div className="mx-auto max-w-md">
@@ -944,34 +972,6 @@ function HomePage() {
                 </div>
               )}
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* Recall banner — shown at top if there are active recalls */}
-      {alerts.recalls > 0 && !recallBannerDismissed && (
-        <div className="px-5 pt-3 sm:px-6">
-          <div className="mx-auto max-w-md">
-            <Link
-              to="/alerts"
-              className="flex items-center justify-between rounded-2xl bg-destructive/90 px-4 py-3 text-white"
-            >
-              <span className="font-body text-sm font-semibold">
-                ⚠️ {alerts.recalls} recall{alerts.recalls > 1 ? "s" : ""} affecting your products —
-                tap to review
-              </span>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.preventDefault();
-                  dismissRecallBanner();
-                }}
-                className="ml-3 shrink-0 rounded-full p-1 hover:bg-white/20"
-                aria-label="Dismiss recall banner"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </Link>
           </div>
         </div>
       )}
