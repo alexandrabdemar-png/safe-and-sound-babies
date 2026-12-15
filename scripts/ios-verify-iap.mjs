@@ -24,6 +24,7 @@ if (swiftPackage) {
   fail('AppleIAP is missing from the installed CocoaPods dependencies.');
 }
 const swift = read('node_modules/apple-iap/ios/Sources/AppleIAPPlugin/AppleIAPPlugin.swift');
+if (!swift.includes('"presentCodeRedemption"')) fail('The installed AppleIAP plugin has no offer code sheet (presentCodeRedemption). Reinstall dependencies.');
 if (!swift.includes('"monthlyplan"') || !swift.includes('"annualplan"')) fail('The installed AppleIAP plugin does not contain both current product IDs. Reinstall dependencies.');
-console.log('Apple purchase preflight passed: plugin registration (purchases, Keychain, Preferences), native dependency, app identifier, monthlyplan and annualplan.');
+console.log('Apple purchase preflight passed: plugin registration (purchases, Keychain, Preferences), native dependency, app identifier, offer code sheet, monthlyplan and annualplan.');
 console.log('This does not verify an Xcode archive or App Store availability. Test BOTH plans in the new TestFlight build before submitting.');

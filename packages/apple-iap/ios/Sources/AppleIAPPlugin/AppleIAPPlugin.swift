@@ -50,6 +50,7 @@ public class AppleIAPPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "getProduct", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "purchase", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "restorePurchases", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "presentCodeRedemption", returnType: CAPPluginReturnPromise),
     ]
 
     private var updatesTask: Task<Void, Never>?
@@ -168,6 +169,33 @@ public class AppleIAPPlugin: CAPPlugin, CAPBridgedPlugin {
                 call.resolve(["transactions": transactions])
             } catch {
                 call.reject("Could not restore purchases: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    /// Shows Apple's own "Redeem Code" sheet so a parent can enter an
+    /// offer code made in App Store Connect. Apple runs the whole
+    /// redemption; the app never sees or checks the code itself
+    /// (Guideline 3.1.1). Resolves once the sheet closes with every
+    /// currently-entitled transaction, which JS reports to the server the
+    /// same way "Restore purchases" does, so the redeemed subscription is
+    /// attached to the signed-in account.
+    @objc func presentCodeRedemption(_ call: CAPPluginCall) {
+        Task { @MainActor in
+            guard let scene = self.bridge?.viewController?.view.window?.windowScene else {
+                call.reject("Could not open the App Store code sheet")
+                return
+            }
+            do {
+                try await AppStore.presentOfferCodeRedeemSheet(in: scene)
+                var transactions: [[String: Any]] = []
+                for await result in Transaction.currentEntitlements {
+                    guard let transaction = try? checkVerified(result) else { continue }
+                    transactions.append(resultPayload(for: transaction))
+                }
+                call.resolve(["transactions": transactions])
+            } catch {
+                call.reject("Could not open the App Store code sheet: \(error.localizedDescription)")
             }
         }
     }

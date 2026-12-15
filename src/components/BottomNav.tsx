@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation } from "@tanstack/react-router";
-import { Home, Package, Plus, BarChart2, User } from "lucide-react";
+import { Home, Package, Plus, BarChart2 } from "lucide-react";
 import { BellIcon } from "@/components/BellIcon";
 import { cn } from "@/lib/utils";
 import { useUnackedRecalls } from "@/hooks/useUnackedRecalls";
@@ -9,12 +9,12 @@ import { AddSheet } from "@/components/AddSheet";
 const tabs = [
   { to: "/home", label: "Home", icon: Home },
   { to: "/tracking", label: "Track", icon: BarChart2 },
-  { to: "/alerts", label: "Alerts", icon: BellIcon },
 ] as const;
 
+// Profile isn't a tab; it's reached from the settings button on Home.
 const rightTabs = [
+  { to: "/alerts", label: "Alerts", icon: BellIcon },
   { to: "/products", label: "Products", icon: Package },
-  { to: "/profile", label: "Profile", icon: User },
 ] as const;
 
 export function BottomNav() {
@@ -30,8 +30,7 @@ export function BottomNav() {
       style={{ boxShadow: "0 -2px 16px rgba(0,0,0,0.06)" }}
     >
       {/* Three columns — left tabs | FAB | right tabs — so the "+" sits at
-          the true center even though there are 3 tabs on the left and 2 on
-          the right (a single flex row of 6 pushed it off-center). */}
+          the true center: Home, Track | Add | Alerts, Products. */}
       <div className="mx-auto grid max-w-md grid-cols-[1fr_auto_1fr] items-end px-2 pb-[max(env(safe-area-inset-bottom),0.75rem)] pt-2 sm:px-4">
         <div className="flex items-end">
         {tabs.map((t) => (
@@ -43,7 +42,6 @@ export function BottomNav() {
                 ? pathname === "/tracking" || pathname === "/first-foods"
                 : pathname === t.to
             }
-            badge={t.to === "/alerts" ? unackedRecalls : 0}
           />
         ))}
         </div>
@@ -73,7 +71,8 @@ export function BottomNav() {
           <TabItem
             key={t.to}
             {...t}
-            active={t.to === "/profile" ? pathname.startsWith("/profile") : pathname === t.to}
+            active={pathname === t.to}
+            badge={t.to === "/alerts" ? unackedRecalls : 0}
           />
         ))}
         </div>

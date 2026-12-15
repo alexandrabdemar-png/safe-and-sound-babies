@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Check, Loader2, RotateCcw, Sparkles } from 'lucide-react';
+import { ArrowLeft, Check, Loader2, RotateCcw, Sparkles, Ticket } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { PaymentTestModeBanner } from '@/components/PaymentTestModeBanner';
@@ -13,7 +13,7 @@ import { getStripeEnvironment } from '@/lib/stripe';
 import { isPreviewHost } from '@/lib/previewHost';
 import { openUrl } from '@/lib/browser';
 import { toast } from 'sonner';
-import type { AppleProduct } from 'apple-iap';
+import type { AppleProduct, AppleTransactionResult } from 'apple-iap';
 import { appleProductIdForPeriod, appleTrialLabel, loadAppleProduct } from '@/lib/appleProducts';
 
 export const Route = createFileRoute('/pricing')({
@@ -78,6 +78,7 @@ function PricingPage() {
   const [portalLoading, setPortalLoading] = useState(false);
   const [applePurchasing, setApplePurchasing] = useState(false);
   const [appleRestoring, setAppleRestoring] = useState(false);
+  const [appleRedeeming, setAppleRedeeming] = useState(false);
   const [appleProduct, setAppleProduct] = useState<AppleProduct | null>(null);
   const [appleProductError, setAppleProductError] = useState<string | null>(null);
   const [appleLoadAttempt, setAppleLoadAttempt] = useState(0);
@@ -175,6 +176,80 @@ function PricingPage() {
     }
   };
 
+  // Reports App Store transactions to the server, which attaches them to
+  // the signed-in account (an offer code redemption carries no account
+  // token, so this is how a redeemed code reaches the right account).
+  const claimAppleTransactions = async (transactions: AppleTransactionResult[]) => {
+    let restored = 0;
+    let otherAccount = false;
+    let lastError: string | null = null;
+    for (const tx of transactions) {
+      const verified = await verifyAppleTransaction({
+        data: { transactionId: tx.transactionId, environment: tx.environment },
+      });
+      if ('error' in verified) {
+        if (/does not belong/i.test(verified.error)) otherAccount = true;
+        else lastError = verified.error;
+        continue;
+      }
+      if (verified.plan === 'pro') restored += 1;
+    }
+    window.dispatchEvent(new Event('subscription-changed'));
+    return { restored, otherAccount, lastError };
+  };
+
+  // Offer codes made in App Store Connect are entered in Apple's own
+  // sheet (Guideline 3.1.1) — the app never reads or checks the code.
+  const handleAppleRedeemCode = async () => {
+    setAppleRedeeming(true);
+    let removeListener: (() => void) | null = null;
+    try {
+      const { data } = await supabase.auth.getUser();
+      if (!data.user) {
+        toast.error('Please sign in first, then redeem your code');
+        return;
+      }
+      const { AppleIAP } = await import('apple-iap');
+      // A redemption can reach StoreKit a moment after the sheet closes;
+      // catch it here so Pro still unlocks without another tap.
+      let unlockedLate = false;
+      const handle = await AppleIAP.addListener('transactionUpdate', async (tx) => {
+        if (unlockedLate) return;
+        const outcome = await claimAppleTransactions([tx]);
+        if (outcome.restored > 0) {
+          unlockedLate = true;
+          toast.success('Code redeemed — Pro is active.');
+        }
+      });
+      removeListener = () => { void handle.remove(); };
+      const { transactions } = await AppleIAP.presentCodeRedemption();
+      const outcome = await claimAppleTransactions(transactions);
+      if (outcome.restored > 0) {
+        unlockedLate = true;
+        toast.success('Code redeemed — Pro is active.');
+      } else if (outcome.otherAccount) {
+        toast.error('This Apple ID’s subscription belongs to a different Peace of Mine account. Sign in with that account to use it.');
+      } else {
+        // Keep listening briefly in case Apple finishes the redemption
+        // just after the sheet closes.
+        const late = removeListener;
+        removeListener = null;
+        setTimeout(() => late?.(), 30_000);
+      }
+    } catch (err) {
+      const code = (err as { code?: string } | null)?.code;
+      if (code === 'UNIMPLEMENTED' || /not implemented/i.test(err instanceof Error ? err.message : '')) {
+        // App builds from before this feature have no code sheet.
+        toast.info('Update Peace of Mine to redeem a code here. Or open the App Store, tap your photo, choose "Redeem Gift Card or Code", then come back and tap Restore purchases.', { duration: 10_000 });
+        return;
+      }
+      toast.error(err instanceof Error ? err.message : 'Could not open the code sheet');
+    } finally {
+      removeListener?.();
+      setAppleRedeeming(false);
+    }
+  };
+
   const handleAppleRestore = async () => {
     setAppleRestoring(true);
     try {
@@ -189,21 +264,7 @@ function PricingPage() {
         toast('No previous purchases found for this Apple ID.');
         return;
       }
-      let restored = 0;
-      let otherAccount = false;
-      let lastError: string | null = null;
-      for (const tx of transactions) {
-        const verified = await verifyAppleTransaction({
-          data: { transactionId: tx.transactionId, environment: tx.environment },
-        });
-        if ('error' in verified) {
-          if (/does not belong/i.test(verified.error)) otherAccount = true;
-          else lastError = verified.error;
-          continue;
-        }
-        if (verified.plan === 'pro') restored += 1;
-      }
-      window.dispatchEvent(new Event('subscription-changed'));
+      const { restored, otherAccount, lastError } = await claimAppleTransactions(transactions);
       if (restored > 0) toast.success('Purchases restored — Pro is active.');
       else if (otherAccount) toast.error('This Apple ID’s subscription belongs to a different Peace of Mine account. Sign in with that account to use it.');
       else if (lastError) throw new Error(lastError);
@@ -458,6 +519,24 @@ function PricingPage() {
                   ) : (
                     <>
                       <RotateCcw className="mr-1.5 h-3.5 w-3.5" /> Restore purchases
+                    </>
+                  )}
+                </Button>
+              )}
+
+              {isNativeIOS && (
+                <Button
+                  onClick={handleAppleRedeemCode}
+                  variant="ghost"
+                  size="sm"
+                  className="w-full text-xs text-muted-foreground"
+                  disabled={appleRedeeming}
+                >
+                  {appleRedeeming ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <>
+                      <Ticket className="mr-1.5 h-3.5 w-3.5" /> Redeem a code
                     </>
                   )}
                 </Button>
