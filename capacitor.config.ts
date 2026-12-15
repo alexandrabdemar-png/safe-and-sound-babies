@@ -49,6 +49,16 @@ const config: CapacitorConfig = {
     PushNotifications: {
       presentationOptions: ["badge", "sound", "alert"],
     },
+    // Keeps the hands logo up while the hosted app loads; the app dismisses
+    // it as soon as its own identical logo screen is drawn (LaunchSplash.tsx).
+    // Auto-hide stays on so a failed load can never leave the logo stuck.
+    SplashScreen: {
+      launchAutoHide: true,
+      launchShowDuration: 4000,
+      launchFadeOutDuration: 200,
+      backgroundColor: "#F7F4EF",
+      showSpinner: false,
+    },
     Browser: {
       presentationStyle: "popover",
     },

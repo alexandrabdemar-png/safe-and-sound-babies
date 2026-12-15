@@ -211,3 +211,20 @@ Remaining manual steps in Xcode (one time):
      manifest is bundled — Apple requires it. Only needed once.
   5. Product → Archive → Distribute App → TestFlight
 `);
+
+// ---------------------------------------------------------------------------
+// Launch screen: replace Capacitor's placeholder with the hands logo and app
+// name. The same layout is drawn by the app itself once it loads
+// (src/components/LaunchSplash.tsx), so opening the app shows one steady logo.
+{
+  const { readdirSync, copyFileSync } = await import("node:fs");
+  const SPLASH_SRC = "resources/ios-splash.png";
+  const SPLASH_DIR = "ios/App/App/Assets.xcassets/Splash.imageset";
+  if (existsSync(SPLASH_SRC) && existsSync(SPLASH_DIR)) {
+    const targets = readdirSync(SPLASH_DIR).filter((f) => f.endsWith(".png"));
+    for (const f of targets) copyFileSync(SPLASH_SRC, `${SPLASH_DIR}/${f}`);
+    console.log(`✓ Launch screen artwork applied (${targets.length} image${targets.length === 1 ? "" : "s"})`);
+  } else {
+    console.warn(`! Launch screen artwork not applied: ${existsSync(SPLASH_SRC) ? SPLASH_DIR : SPLASH_SRC} is missing.`);
+  }
+}

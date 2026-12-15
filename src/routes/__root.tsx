@@ -18,6 +18,7 @@ import { useAuthAutoRefresh } from "@/hooks/useAuthAutoRefresh";
 import { startAuthEventDiagnostics } from "@/lib/authDiagnostics";
 import { supabase } from "@/integrations/supabase/client";
 import { PageReliability } from '@/components/PageReliability';
+import { LaunchSplash, NATIVE_APP_DETECT_SCRIPT } from '@/components/LaunchSplash';
 
 function NotFoundComponent() {
   return (
@@ -126,9 +127,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
+        <script dangerouslySetInnerHTML={{ __html: NATIVE_APP_DETECT_SCRIPT }} />
       </head>
       <body>
         {children}
@@ -150,6 +152,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <PageReliability><Outlet /></PageReliability>
+      <LaunchSplash />
       <Toaster />
     </QueryClientProvider>
   );

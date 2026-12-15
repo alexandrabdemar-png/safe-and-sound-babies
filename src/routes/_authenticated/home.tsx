@@ -2,6 +2,7 @@ import { logError } from "@/lib/sanitize-error";
 import { WeeklyTopRecalls } from "@/components/WeeklyTopRecalls";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
+import { markLaunchReady } from "@/lib/launchReady";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import {
@@ -121,6 +122,8 @@ function todayKey() {
 function HomePage() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
+  // Lets the opening logo screen lift once Home has something to show.
+  useEffect(() => { if (!loading) markLaunchReady(); }, [loading]);
   const [child, setChild] = useState<Child | null>(null);
   const [moments, setMoments] = useState<Moment[]>([]);
   const [alerts, setAlerts] = useState<AlertSummary>({ recalls: 0, replace: 0 });
