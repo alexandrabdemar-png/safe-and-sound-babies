@@ -13,6 +13,7 @@ import {
   type MlKitLike,
 } from "@/lib/nativeBarcodeSession";
 import { validateBarcode } from "@/lib/barcodeValidation";
+import { ScannerAlternatives } from "@/components/ScannerAlternatives";
 
 // Platform dispatcher: uses the native ML Kit barcode scanner
 // (@capacitor-mlkit/barcode-scanning — Google's ML Kit on-device detector)
@@ -84,6 +85,8 @@ function NativeMlKitBarcodeScannerView({
   onError,
   onCancel,
   onManualEntry,
+  onSearchProduct,
+  onTakePhoto,
   active = true,
   className,
 }: BarcodeScannerViewProps) {
@@ -101,10 +104,14 @@ function NativeMlKitBarcodeScannerView({
   const onErrorRef = useRef(onError);
   const onCancelRef = useRef(onCancel);
   const onManualEntryRef = useRef(onManualEntry);
+  const onSearchProductRef = useRef(onSearchProduct);
+  const onTakePhotoRef = useRef(onTakePhoto);
   onDetectedRef.current = onDetected;
   onErrorRef.current = onError;
   onCancelRef.current = onCancel;
   onManualEntryRef.current = onManualEntry;
+  onSearchProductRef.current = onSearchProduct;
+  onTakePhotoRef.current = onTakePhoto;
 
   const cancel = useCallback(() => {
     if (detectedRef.current) return;
@@ -123,6 +130,13 @@ function NativeMlKitBarcodeScannerView({
       onManualEntryRef.current?.();
     });
   }, []);
+
+  const chooseAlternative = (callback: (() => void) | undefined) => {
+    if (detectedRef.current) return;
+    detectedRef.current = true;
+    setSessionRunning(false);
+    void (stopRef.current?.() ?? Promise.resolve()).finally(() => callback?.());
+  };
 
   useEffect(() => {
     if (!active) return;
@@ -238,16 +252,20 @@ function NativeMlKitBarcodeScannerView({
           </button>
         </div>
         <div className="h-40 w-64 rounded-2xl border-2 border-white/70" />
-        {showManualPrompt && onManualEntry ? (
+        {(showManualPrompt || onSearchProduct) && onManualEntry ? (
           <div className="flex flex-col items-center gap-2 rounded-2xl bg-black/70 px-4 py-3 text-center text-white">
             <p className="text-sm">Having trouble scanning?</p>
-            <button
+            {onSearchProduct ? <ScannerAlternatives
+              onManualEntry={manualEntry}
+              onSearchProduct={() => chooseAlternative(onSearchProductRef.current)}
+              onTakePhoto={onTakePhoto ? () => chooseAlternative(onTakePhotoRef.current) : undefined}
+            /> : <button
               type="button"
               onClick={manualEntry}
               className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-semibold text-black"
             >
               <Keyboard className="h-4 w-4" /> Type the name instead
-            </button>
+            </button>}
           </div>
         ) : (
           <p className="rounded-full bg-black/60 px-4 py-2 text-center text-sm text-white">

@@ -3,6 +3,7 @@ import { localDateToTimestamp, localISODate } from "@/lib/localDate";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BarcodeScannerView } from "@/components/BarcodeScannerView";
+import { ScannerAlternatives } from "@/components/ScannerAlternatives";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import {
@@ -106,7 +107,7 @@ function guessCategory(p: LookupProduct): CategoryKey {
   return (guessCategoryFromText(hay) || "other") as CategoryKey;
 }
 
-type Step = "scanning" | "looking-up" | "confirm" | "form" | "success";
+type Step = "scanning" | "typing-barcode" | "looking-up" | "confirm" | "form" | "success";
 
 function ScanPage() {
   const navigate = useNavigate();
@@ -449,8 +450,23 @@ function ScanPage() {
           {step === "scanning" && (
             <ScanView
               onDetected={handleDetected}
-              onManualEntry={() => void navigate({ to: "/products/new" })}
+              onManualEntry={() => setStep("typing-barcode")}
+              onSearchProduct={() => void navigate({ to: "/products/new" })}
+              onTakePhoto={() => void navigate({ to: "/products/identify" })}
             />
+          )}
+          {step === "typing-barcode" && (
+            <form className="space-y-4 rounded-3xl border border-border bg-card p-5" onSubmit={(event) => {
+              event.preventDefault();
+              void handleDetected(barcode);
+            }}>
+              <Label htmlFor="typed-barcode">Barcode number</Label>
+              <Input id="typed-barcode" inputMode="numeric" autoComplete="off" autoFocus value={barcode}
+                onChange={(event) => setBarcode(event.target.value.replace(/\D/g, ""))}
+                placeholder="Enter the number under the barcode" className="min-h-11" />
+              <Button type="submit" disabled={!barcode} className="min-h-11 w-full">Look up barcode</Button>
+              <Button type="button" variant="outline" className="min-h-11 w-full" onClick={() => setStep("scanning")}>Back to scanner</Button>
+            </form>
           )}
           {step === "looking-up" && (
             <div className="rounded-3xl bg-card border border-border px-6 py-12 text-center">
@@ -573,21 +589,13 @@ function ScanPage() {
                 </div>
                 {!foundProduct && (
                   <div className="mt-3 space-y-2">
-                    <Link
-                      to="/products/identify"
-                      className="flex items-center justify-center gap-2 rounded-2xl border border-primary/30 bg-primary/5 px-4 py-3 font-body text-sm font-semibold text-primary"
-                    >
-                      Identify it from a photo instead
-                    </Link>
+                    <ScannerAlternatives
+                      onManualEntry={() => setStep("typing-barcode")}
+                      onSearchProduct={() => void navigate({ to: "/products/new" })}
+                      onTakePhoto={() => void navigate({ to: "/products/identify" })}
+                    />
                     <p className="font-body text-xs text-muted-foreground">
-                      Not every product is in the barcode database yet.{" "}
-                      <Link
-                        to="/products/new"
-                        className="font-semibold text-primary underline underline-offset-2"
-                      >
-                        Try searching by name instead
-                      </Link>
-                      , or fill in the details below.
+                      Not every product is in the barcode database yet. Try another option, or fill in the details below.
                     </p>
                     {upgradeAvailable && (
                       <Link
@@ -894,9 +902,13 @@ function ScanPage() {
 function ScanView({
   onDetected,
   onManualEntry,
+  onSearchProduct,
+  onTakePhoto,
 }: {
   onDetected: (code: string) => void;
   onManualEntry: () => void;
+  onSearchProduct: () => void;
+  onTakePhoto: () => void;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [detected, setDetected] = useState(false);
@@ -918,6 +930,8 @@ function ScanView({
             setDetected(true);
             onManualEntry();
           }}
+          onSearchProduct={onSearchProduct}
+          onTakePhoto={onTakePhoto}
           className="relative h-full w-full"
         />
         <div className="pointer-events-none absolute inset-x-10 top-1/2 h-px -translate-y-1/2 bg-primary/80" />
@@ -935,6 +949,7 @@ function ScanView({
           Hold steady — we'll capture it automatically.
         </p>
       )}
+      <ScannerAlternatives onManualEntry={onManualEntry} onSearchProduct={onSearchProduct} onTakePhoto={onTakePhoto} />
     </div>
   );
 }

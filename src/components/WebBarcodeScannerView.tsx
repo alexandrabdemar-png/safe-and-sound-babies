@@ -52,6 +52,8 @@ export type BarcodeScannerViewProps = {
    * itself before calling this.
    */
   onManualEntry?: () => void;
+  onSearchProduct?: () => void;
+  onTakePhoto?: () => void;
   /** Set false to stop the camera without unmounting the component. */
   active?: boolean;
   className?: string;
@@ -61,6 +63,7 @@ export function WebBarcodeScannerView({
   onDetected,
   onError,
   onManualEntry,
+  onSearchProduct,
   active = true,
   className,
 }: BarcodeScannerViewProps) {
@@ -159,7 +162,7 @@ export function WebBarcodeScannerView({
           <Loader2 className="h-6 w-6 animate-spin" />
         </div>
       )}
-      {showManualPrompt && onManualEntry && (
+      {showManualPrompt && onManualEntry && !onSearchProduct && (
         <div className="absolute inset-x-3 bottom-3 flex flex-col items-center gap-2 rounded-2xl bg-black/70 px-4 py-3 text-center text-white">
           <p className="font-body text-xs">Having trouble scanning?</p>
           <button

@@ -16,3 +16,4 @@
 - [x] Import the approved baby-product UPC spreadsheet into the shared catalog, retaining leading zeros, provenance, and duplicate protection
 - [x] Verify spreadsheet recall annotations against official notices and store confirmed notices with model/lot restrictions, separate from general safety advice
 - [x] Check signed-in search autofill and deployed barcode lookups for imported gear, food, and a flagged product
+- [x] Offer typed barcode lookup, product search, and photo identification from the product scanner; verify all three in the signed-in preview
