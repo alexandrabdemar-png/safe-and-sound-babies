@@ -387,6 +387,49 @@ export type Database = {
           },
         ]
       }
+      feedback: {
+        Row: {
+          app_version: string | null
+          category: string | null
+          context: NonNullable<Json>
+          created_at: string
+          emailed: boolean | null
+          id: string
+          message: string
+          ok_to_contact: boolean
+          screenshot_count: number
+          type: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          app_version?: string | null
+          category?: string | null
+          context?: NonNullable<Json>
+          created_at?: string
+          emailed?: boolean | null
+          id?: string
+          message: string
+          ok_to_contact?: boolean
+          screenshot_count?: number
+          type: string
+          user_id?: string | null
+        }
+        Update: {
+          app_version?: string | null
+          category?: string | null
+          context?: NonNullable<Json>
+          created_at?: string
+          emailed?: boolean | null
+          id?: string
+          message?: string
+          ok_to_contact?: boolean
+          screenshot_count?: number
+          type?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       first_foods: {
         Row: {
           barcode: string | null

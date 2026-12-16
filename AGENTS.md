@@ -1,5 +1,7 @@
 # Project rules
 
+- Feedback storage must include every field written by submit-feedback, preserve the legacy type field for installed apps, and remain a private insert-only mailbox for signed-in users; successful saving must not depend on email delivery.
+
 - Product scanner alternatives share ScannerAlternatives; typed barcodes use the existing scan lookup so catalog and recall handling stay consistent.
 
 - Apple subscription discovery uses the local apple-iap package constants and requires a matching StoreKit product before enabling purchase; unavailable native products must never fall back to web checkout or fabricated prices.

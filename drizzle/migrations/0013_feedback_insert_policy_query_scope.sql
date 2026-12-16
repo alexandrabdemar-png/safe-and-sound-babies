@@ -1,0 +1,1 @@
+ALTER POLICY "Users can submit feedback" ON public.feedback WITH CHECK ((select auth.uid()) = user_id);

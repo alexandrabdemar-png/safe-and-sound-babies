@@ -19,3 +19,5 @@
 - [x] Offer typed barcode lookup, product search, and photo identification from the product scanner; verify all three in the signed-in preview
 - [x] Scanner checklist: flashlight, consistent leading-zero/UPC-E matching, 3 s/8 s lookup messages, not-found and connection screens, barcode recall banner (verified notices only), saved last-50 scans, screen-reader status and 44 px buttons; verified in the signed-in preview
 - [ ] Check the flashlight button and camera on a physical iPhone (needs a new App Store build)
+- [x] Restore missing feedback storage; verify a real Help & Support idea submission, private access policy, and 21 feedback tests; remove the test message
+- [ ] Enable feedback email delivery to the support inbox (blocked: the existing sender has no RESEND_API_KEY; messages now save in feedback)
