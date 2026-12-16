@@ -3,6 +3,7 @@ import { WeeklyTopRecalls } from "@/components/WeeklyTopRecalls";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { markLaunchReady } from "@/lib/launchReady";
+import { HomeFeatureOverview } from "@/components/HomeFeatureOverview";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import {
@@ -874,6 +875,7 @@ function HomePage() {
           >
             Recommendations informed by AAP, CPSC, and other trusted safety guidance
           </p>
+          <HomeFeatureOverview userId={user.id} ready={!!child} />
         </div>
       </header>
 

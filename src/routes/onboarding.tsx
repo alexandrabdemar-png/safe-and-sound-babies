@@ -9,7 +9,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { WelcomeIntroModal } from "@/components/WelcomeIntroModal";
 import { cn } from "@/lib/utils";
 import { friendlyError } from "@/lib/errors";
 import { checkNeedsLegalConsentWithin } from "@/lib/legalConsent";
@@ -122,7 +121,6 @@ function OnboardingPage() {
     () => new Set(saved.selected ?? ["car_seat", "crib", "stroller"]),
   );
   const [saving, setSaving] = useState(false);
-  const [showIntro, setShowIntro] = useState(false);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -133,32 +131,9 @@ function OnboardingPage() {
       setUserId(data.session.user.id);
       setChecking(false);
 
-      supabase
-        .from("profiles")
-        .select("intro_seen_at")
-        .eq("user_id", data.session.user.id)
-        .maybeSingle()
-        .then(({ data: profile, error }) => {
-          // Missing column (migration not live yet) or missing row: don't
-          // block the welcome modal on either — just don't show it, rather
-          // than surfacing an error for something purely informational.
-          if (error) return;
-          if (!(profile as { intro_seen_at?: string | null } | null)?.intro_seen_at) setShowIntro(true);
-        });
     });
   }, [navigate]);
 
-  function dismissIntro() {
-    setShowIntro(false);
-    if (!userId) return;
-    supabase
-      .from("profiles")
-      .update({ intro_seen_at: new Date().toISOString() } as never)
-      .eq("user_id", userId)
-      .then(({ error }) => {
-        if (error) logError("[onboarding] couldn't record intro_seen_at:", error.message);
-      });
-  }
 
   // Persist progress whenever state changes
   useEffect(() => {
@@ -333,7 +308,6 @@ function OnboardingPage() {
 
   return (
     <div className="flex min-h-screen w-full max-w-full flex-col overflow-x-hidden bg-background">
-      <WelcomeIntroModal open={showIntro} onDismiss={dismissIntro} />
       <header className="w-full px-4 py-6 sm:px-6 lg:px-8">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
           <Link to="/" className="flex min-w-0 items-center">

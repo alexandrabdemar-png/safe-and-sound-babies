@@ -21,3 +21,4 @@
 - [ ] Check the flashlight button and camera on a physical iPhone (needs a new App Store build)
 - [x] Restore missing feedback storage; verify a real Help & Support idea submission, private access policy, and 21 feedback tests; remove the test message
 - [ ] Enable feedback email delivery to the support inbox (blocked: the existing sender has no RESEND_API_KEY; messages now save in feedback)
+- [x] Expand the feature overview to three short pages on the first Home visit, with account-scoped dismissal and manual replay; test new/seen/error states, navigation, and phone layout (account flags simulated in browser checks)
