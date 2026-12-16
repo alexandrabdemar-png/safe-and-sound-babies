@@ -113,6 +113,36 @@ export function recallTextHasBarcode(barcode: string | null | undefined, text: s
   });
 }
 
+// ── Food recall age limit ──────────────────────────────────────────────────
+// A food recall is tied to specific lots with a best-by date. Pouches, snacks,
+// frozen foods and formula are used up or expire well within a year or so,
+// so an old food recall can't apply to food a family has now — reported bug:
+// a "Waffles" entry in the Food Log was flagged with a Nature's Path recall
+// whose lots expired in October 2023. Gear is different (cribs, car seats
+// and hand-me-downs stay in use for years), so this limit is food-only.
+// Keep in sync with src/lib/recallCheck.ts.
+export const FOOD_RECALL_MAX_AGE_DAYS = 365;
+
+/** Parses "YYYY-MM-DD", "YYYYMMDD" (openFDA) or a full ISO time; null if unknown. */
+export function parseRecallDate(value: string | null | undefined): Date | null {
+  const v = (value ?? "").trim();
+  if (!v) return null;
+  const compact = /^(\d{4})(\d{2})(\d{2})$/.exec(v);
+  const iso = compact ? `${compact[1]}-${compact[2]}-${compact[3]}` : v;
+  const d = new Date(iso.length === 10 ? `${iso}T00:00:00Z` : iso);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+/**
+ * True when a recall is too old to apply to food. An unknown date never
+ * counts as too old — missing a real recall is worse than a stale alert.
+ */
+export function isFoodRecallTooOld(recallDate: string | null | undefined, now: Date = new Date()): boolean {
+  const d = parseRecallDate(recallDate);
+  if (!d) return false;
+  return now.getTime() - d.getTime() > FOOD_RECALL_MAX_AGE_DAYS * 86_400_000;
+}
+
 /**
  * The text the FDA search and match use for a product. Foods use brand +
  * name so a recall has to name the same brand; everything else keeps the
@@ -317,7 +347,7 @@ export async function fetchFdaRecallsForName(
   try {
     const enc = encodeURIComponent(productName);
     const res = await fetchImpl(
-      `https://api.fda.gov/food/enforcement.json?search=product_description:${enc}&limit=5`,
+      `https://api.fda.gov/food/enforcement.json?search=product_description:${enc}&sort=recall_initiation_date:desc&limit=5`,
     );
     // openFDA answers 404 when a search simply has no hits — that's a healthy
     // "nothing recalled with this name", not a source failure.
@@ -578,6 +608,7 @@ export async function runRecallBatch(
 
     // 2. CPSC
     for (const recall of cpscRecalls) {
+      if (isFood(product) && isFoodRecallTooOld(recall.RecallDate, now)) continue;
       if (!matchProductAgainstCpsc(product, recall)) continue;
       addCatalogRow(cpscRecallToCatalogRow(recall));
       matches.push({
@@ -590,6 +621,7 @@ export async function runRecallBatch(
 
     // 3. Extra sources (USDA/NHTSA/Health Canada/EU Safety Gate)
     for (const recall of extraRecalls) {
+      if (isFood(product) && isFoodRecallTooOld(recall.recall_date, now)) continue;
       if (!matchProductAgainstExtra(product, recall)) continue;
       addCatalogRow(extraRecallToCatalogRow(recall));
       matches.push({
@@ -616,10 +648,15 @@ export async function runRecallBatch(
     const fdaHits = await fetchFdaRecallsForName(fetchImpl, query);
     for (const hit of fdaHits) {
       const nameMatch = matchProductAgainstFda(query, hit);
+      // openFDA's enforcement data is all food, and its search returns
+      // recalls going back to 2012 — only the age limit keeps a long-expired
+      // lot from being flagged on food a family logged this week.
+      const tooOldForFood = isFoodRecallTooOld(hit.recall_initiation_date, now);
       const group = (productsByQuery.get(query) ?? []).filter(
         (p) =>
-          nameMatch ||
-          (isFood(p) && recallTextHasBarcode(p.barcode, hit.product_description ?? "")),
+          !(isFood(p) && tooOldForFood) &&
+          (nameMatch ||
+            (isFood(p) && recallTextHasBarcode(p.barcode, hit.product_description ?? ""))),
       );
       if (!group.length) continue;
       const row = fdaRecallToCatalogRow(hit);

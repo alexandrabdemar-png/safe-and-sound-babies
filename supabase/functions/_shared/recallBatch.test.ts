@@ -4,6 +4,8 @@ import {
   matchProductAgainstCpsc,
   matchProductAgainstFda,
   pickWeeklyFeedRows,
+  isFoodRecallTooOld,
+  parseRecallDate,
   runRecallBatch,
   type BatchProduct,
 } from "./recallBatch";
@@ -333,5 +335,103 @@ describe("products saved from search are still matched by the recall job", () =>
 
   it("still does not match a different Munchkin product", () => {
     expect(matchProductAgainstCpsc(product("Munchkin LATCH Bottle, Blue"), recall)).toBe(false);
+  });
+});
+
+// ── Regression: a "Waffles" Food Log entry was flagged with a Nature's Path
+// waffle recall from October 2023 whose lots had long expired.
+describe("food recalls older than a year are not matched", () => {
+  const now = new Date("2026-12-15T12:00:00Z");
+
+  it("parses openFDA and ISO dates, and treats unknown dates as unknown", () => {
+    expect(parseRecallDate("20231019")?.toISOString().slice(0, 10)).toBe("2023-10-19");
+    expect(parseRecallDate("2026-11-30")?.toISOString().slice(0, 10)).toBe("2026-11-30");
+    expect(parseRecallDate("")).toBeNull();
+    expect(parseRecallDate("not a date")).toBeNull();
+  });
+
+  it("only recalls more than 365 days old count as too old", () => {
+    expect(isFoodRecallTooOld("20231019", now)).toBe(true);
+    expect(isFoodRecallTooOld("2025-12-01", now)).toBe(true);
+    expect(isFoodRecallTooOld("2026-01-15", now)).toBe(false);
+    expect(isFoodRecallTooOld(null, now)).toBe(false);
+  });
+
+  function fdaFetch(results: unknown[]) {
+    return vi.fn(async (url: string) => {
+      if (url.includes("api.fda.gov")) return jsonResponse({ results });
+      if (url.includes("opendatasoft.com")) return jsonResponse({ results: [] });
+      return jsonResponse([]);
+    }) as unknown as typeof fetch;
+  }
+
+  const waffles = product({
+    id: "waffles",
+    name: "Pumpkin Spice Waffles",
+    brand: "Nature's Path",
+    product_type: "food",
+    barcode: "058449590774",
+  });
+
+  it("skips a 2023 FDA food recall even when brand, name and UPC all match", async () => {
+    const result = await runRecallBatch(
+      fdaFetch([
+        {
+          recall_number: "F-0001-2024",
+          product_description:
+            "NATURE'S PATH ORGANIC PUMPKIN SPICE WAFFLES, 7 OZ., UPC 0 5844959077 4",
+          reason_for_recall: "undeclared peanut",
+          recall_initiation_date: "20231019",
+        },
+      ]),
+      [waffles],
+      now,
+    );
+    expect(result.matches.filter((m) => m.product_id === "waffles")).toEqual([]);
+  });
+
+  it("still matches the same food recall when it is recent", async () => {
+    const result = await runRecallBatch(
+      fdaFetch([
+        {
+          recall_number: "F-0002-2027",
+          product_description:
+            "NATURE'S PATH ORGANIC PUMPKIN SPICE WAFFLES, 7 OZ., UPC 0 5844959077 4",
+          reason_for_recall: "undeclared peanut",
+          recall_initiation_date: "20261201",
+        },
+      ]),
+      [waffles],
+      now,
+    );
+    expect(result.matches).toContainEqual(
+      expect.objectContaining({ product_id: "waffles", source: "fda", source_id: "F-0002-2027" }),
+    );
+  });
+
+  it("gear keeps matching old recalls — cribs and car seats stay in use for years", async () => {
+    const fetchImpl = vi.fn(async (url: string) => {
+      if (url.includes("saferproducts.gov"))
+        return jsonResponse([
+          {
+            RecallID: 7,
+            Title: "Acme Recalls Dreamer Cribs",
+            RecallDate: "2019-03-01T00:00:00",
+            Products: [{ Name: "Dreamer Crib" }],
+            Manufacturers: [{ Name: "Acme" }],
+          },
+        ]);
+      if (url.includes("opendatasoft.com")) return jsonResponse({ results: [] });
+      if (url.includes("api.fda.gov")) return jsonResponse({ results: [] });
+      return jsonResponse([]);
+    }) as unknown as typeof fetch;
+    const result = await runRecallBatch(
+      fetchImpl,
+      [product({ id: "crib", name: "Dreamer Crib", brand: "Acme" })],
+      now,
+    );
+    expect(result.matches).toContainEqual(
+      expect.objectContaining({ product_id: "crib", source: "cpsc" }),
+    );
   });
 });
