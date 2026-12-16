@@ -27,7 +27,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
-import { APP_VERSION } from "@/lib/constants";
+import { APP_VERSION, SUPPORT_EMAIL } from "@/lib/constants";
 import { extractFunctionsErrorMessage } from "@/lib/functionsError";
 import { isNativeApp } from "@/lib/isNativeApp";
 import { hapticLight, hapticSuccess } from "@/lib/haptic";
@@ -64,7 +64,6 @@ export function FeedbackSheet({ open, onOpenChange, defaultCategory, plan }: Pro
   const [includeDetails, setIncludeDetails] = useState(true);
   const [showDetails, setShowDetails] = useState(false);
   const [okToContact, setOkToContact] = useState(true);
-  const [email, setEmail] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
@@ -75,7 +74,6 @@ export function FeedbackSheet({ open, onOpenChange, defaultCategory, plan }: Pro
     if (!open) return;
     setScreen(describeScreen(window.location.pathname));
     if (defaultCategory && !message) setCategory(defaultCategory);
-    supabase.auth.getSession().then(({ data }) => setEmail(data.session?.user.email ?? null));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, defaultCategory]);
 
@@ -160,9 +158,11 @@ export function FeedbackSheet({ open, onOpenChange, defaultCategory, plan }: Pro
                 Thank you — it's on its way
               </SheetTitle>
               <SheetDescription className="mt-2 font-body text-sm text-muted-foreground">
-                {okToContact && email
-                  ? `We read every message. If we need more details, we'll email you at ${email}.`
-                  : "We read every message, and yours helps make Peace of Mine better for every family."}
+                We read every message, and yours helps make Peace of Mine better for every family.
+                {" "}Questions? Contact us at{" "}
+                <a href={`mailto:${SUPPORT_EMAIL}`} className="text-primary underline underline-offset-2">
+                  {SUPPORT_EMAIL}
+                </a>.
               </SheetDescription>
               <Button className="mt-6 w-full rounded-full" onClick={() => handleOpenChange(false)}>
                 Done
@@ -176,6 +176,10 @@ export function FeedbackSheet({ open, onOpenChange, defaultCategory, plan }: Pro
                 </SheetTitle>
                 <SheetDescription className="font-body text-sm text-muted-foreground">
                   It goes straight to our small team — we read every message.
+                  {" "}You can also email us at{" "}
+                  <a href={`mailto:${SUPPORT_EMAIL}`} className="text-primary underline underline-offset-2">
+                    {SUPPORT_EMAIL}
+                  </a>.
                 </SheetDescription>
               </SheetHeader>
 
@@ -338,9 +342,6 @@ export function FeedbackSheet({ open, onOpenChange, defaultCategory, plan }: Pro
                     <div className="flex items-start justify-between gap-3 border-t border-border/50 pt-3">
                       <div>
                         <p className="font-body text-sm font-medium">You can email me about this</p>
-                        {email && (
-                          <p className="font-body text-[11px] text-muted-foreground">{email}</p>
-                        )}
                       </div>
                       <Switch
                         checked={okToContact}
