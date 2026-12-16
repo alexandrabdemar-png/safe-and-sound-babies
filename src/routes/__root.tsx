@@ -19,6 +19,7 @@ import { startAuthEventDiagnostics } from "@/lib/authDiagnostics";
 import { supabase } from "@/integrations/supabase/client";
 import { PageReliability } from '@/components/PageReliability';
 import { LaunchSplash, NATIVE_APP_DETECT_SCRIPT } from '@/components/LaunchSplash';
+import { installNativeExternalLinks } from '@/lib/externalLinks';
 
 function NotFoundComponent() {
   return (
@@ -147,6 +148,9 @@ function RootComponent() {
   useEffect(() => {
     startAuthEventDiagnostics(supabase);
   }, []);
+  // Outside links (recall notices, agency sites) open in an in-app Safari
+  // sheet on iPhone; a bare target="_blank" does nothing there.
+  useEffect(() => installNativeExternalLinks(), []);
 
   return (
     <QueryClientProvider client={queryClient}>

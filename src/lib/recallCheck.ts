@@ -553,6 +553,28 @@ export async function fetchCpscRecallsForProduct(
   }
 }
 
+// ── Food recall age limit ────────────────────────────────────────────────────
+// Copy of the rule in supabase/functions/_shared/recallBatch.ts — keep in
+// sync. Food recalls name specific lots with a best-by date, so a recall more
+// than a year old can't apply to food a family has now. Gear has no limit.
+export const FOOD_RECALL_MAX_AGE_DAYS = 365;
+
+export function parseRecallDate(value: string | null | undefined): Date | null {
+  const v = (value ?? "").trim();
+  if (!v) return null;
+  const compact = /^(\d{4})(\d{2})(\d{2})$/.exec(v);
+  const iso = compact ? `${compact[1]}-${compact[2]}-${compact[3]}` : v;
+  const d = new Date(iso.length === 10 ? `${iso}T00:00:00Z` : iso);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+/** Unknown dates never count as too old. */
+export function isFoodRecallTooOld(recallDate: string | null | undefined, now: Date = new Date()): boolean {
+  const d = parseRecallDate(recallDate);
+  if (!d) return false;
+  return now.getTime() - d.getTime() > FOOD_RECALL_MAX_AGE_DAYS * 86_400_000;
+}
+
 // ── FDA API ──────────────────────────────────────────────────────────────────
 
 type RawFdaResult = {
@@ -574,10 +596,10 @@ export async function fetchFdaRecallsForProduct(productName: string): Promise<Re
     const enc = encodeURIComponent(productName);
     const responses = await Promise.all([
       fetchJsonWithTimeout<{ results?: RawFdaResult[] }>(
-        `https://api.fda.gov/food/enforcement.json?search=recalling_firm_name:${enc}+OR+product_description:${enc}&limit=10`,
+        `https://api.fda.gov/food/enforcement.json?search=recalling_firm_name:${enc}+OR+product_description:${enc}&sort=recall_initiation_date:desc&limit=10`,
       ),
       fetchJsonWithTimeout<{ results?: RawFdaResult[] }>(
-        `https://api.fda.gov/food/enforcement.json?search=product_description:${enc}&limit=10`,
+        `https://api.fda.gov/food/enforcement.json?search=product_description:${enc}&sort=recall_initiation_date:desc&limit=10`,
       ),
     ]);
 
@@ -601,6 +623,10 @@ export async function fetchFdaRecallsForProduct(productName: string): Promise<Re
         // deliberately excluded from matching for the same reason.
         return fuzzyMatchProduct(productName, r.product_description ?? "");
       })
+      // Every openFDA enforcement record is a food recall, so the food age
+      // limit applies to all of them; newest first.
+      .filter((r) => !isFoodRecallTooOld(r.recall_initiation_date))
+      .sort((a, b) => (b.recall_initiation_date ?? "").localeCompare(a.recall_initiation_date ?? ""))
       .slice(0, 5)
       .map((r) => ({
         source: "fda" as const,
