@@ -148,7 +148,10 @@ const SUBJECT_PREFIX: Record<FeedbackCategory, string> = {
   other: "Feedback",
 };
 
-export function buildFeedbackEmail(input: FeedbackEmailInput): { subject: string; text: string } {
+export function buildFeedbackEmail(
+  input: FeedbackEmailInput,
+  options: { screenshotsAttached?: boolean } = {},
+): { subject: string; text: string } {
   const { category, message, appVersion, userEmail, okToContact, context, screenshotCount } = input;
   const firstLine = message.split("\n")[0].trim();
   const snippet = firstLine.length > 60 ? `${firstLine.slice(0, 57)}…` : firstLine;
@@ -172,7 +175,13 @@ export function buildFeedbackEmail(input: FeedbackEmailInput): { subject: string
     lines.push("(They chose not to include device details.)");
   }
   if (screenshotCount > 0) {
-    lines.push("", `${screenshotCount} screenshot${screenshotCount === 1 ? "" : "s"} attached.`);
+    const count = `${screenshotCount} screenshot${screenshotCount === 1 ? "" : "s"}`;
+    lines.push(
+      "",
+      options.screenshotsAttached === false
+        ? `${count} submitted with the feedback; screenshots are not included in this plain-text notification.`
+        : `${count} attached.`,
+    );
   }
   return { subject, text: lines.join("\n") };
 }

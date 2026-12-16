@@ -118,6 +118,13 @@ describe("buildFeedbackEmail", () => {
     expect(text).toContain("2 screenshots attached.");
   });
 
+  it("does not claim screenshots are attached to a plain-text owner notification", () => {
+    const { text } = buildFeedbackEmail(base, { screenshotsAttached: false });
+    expect(text).toContain("2 screenshots submitted with the feedback");
+    expect(text).toContain("screenshots are not included in this plain-text notification");
+    expect(text).not.toContain("2 screenshots attached.");
+  });
+
   it("notes when the parent opted out of contact or device details", () => {
     const { text } = buildFeedbackEmail({
       ...base,

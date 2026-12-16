@@ -12,17 +12,20 @@
 // The real implementation of the in-app "Send feedback" sheet
 // (src/components/FeedbackSheet.tsx). Saves to public.feedback and emails a
 // copy to SUPPORT_EMAIL (src/lib/constants.ts) with screenshots attached and
-// Reply-To set to the parent, so answering is one tap on "Reply".
+// Reply-To set to the parent, so answering is one tap on "Reply". If that
+// send fails, a plain-text owner notification is sent instead; screenshots
+// are not included in that fallback.
 //
 // Screenshots are emailed only — never stored in the database or storage —
 // so the support inbox is the single copy (see privacy policy, Section 1).
 //
 // Runs as an edge function (rather than a TanStack server function) for the
-// same reason as send-caregiver-invite: RESEND_API_KEY / NOTIFY_FROM_EMAIL
-// are already configured here, not in the main app's hosting environment.
+// same reason as send-caregiver-invite: support-email settings and the
+// owner-notification key live here, not in the main app's hosting environment.
 //
 // verify_jwt is enabled for this function (see supabase/config.toml).
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { notifyOwner } from "npm:@lovable.dev/email-js@0.12.0";
 import {
   buildFeedbackEmail,
   parseScreenshots,
@@ -139,7 +142,40 @@ Deno.serve(async (req) => {
   if (!emailResult.ok) {
     console.warn("[submit-feedback] email delivery failed:", emailResult.reason);
   }
-  await supabase.from("feedback").update({ emailed: emailResult.ok }).eq("id", row.id);
+
+  let emailed = emailResult.ok;
+  if (!emailed) {
+    const ownerText = shots.attachments.length
+      ? buildFeedbackEmail(
+          {
+            category,
+            message,
+            appVersion,
+            userEmail,
+            okToContact,
+            context,
+            screenshotCount: shots.attachments.length,
+          },
+          { screenshotsAttached: false },
+        ).text
+      : text;
+    const ownerResult = await notifyOwner(
+      {
+        subject,
+        text: ownerText,
+        ...(okToContact && userEmail ? { replyTo: userEmail } : {}),
+      },
+      {
+        apiKey: Deno.env.get("LOVABLE_API_KEY"),
+        idempotencyKey: `feedback-${row.id}`,
+      },
+    );
+    // This project has no email-event log tool; this result is the delivery proof.
+    console.log("owner notification", JSON.stringify(ownerResult));
+    emailed = ownerResult.sent;
+  }
+
+  await supabase.from("feedback").update({ emailed }).eq("id", row.id);
 
   return json({ ok: true });
 });

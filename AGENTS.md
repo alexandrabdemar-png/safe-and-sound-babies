@@ -2,7 +2,7 @@
 
 - Show the welcome feature overview from Home, not setup; use profiles.intro_seen_at for account-scoped dismissal, keep reads non-blocking, and allow manual replay without resetting the saved flag.
 
-- Feedback storage must include every field written by submit-feedback, preserve the legacy type field for installed apps, and remain a private insert-only mailbox for signed-in users; successful saving must not depend on email delivery.
+- Feedback storage must include every field written by submit-feedback, preserve the legacy type field for installed apps, and remain a private insert-only mailbox for signed-in users; successful saving must not depend on email delivery. When support email fails, send one plain-text `notifyOwner` fallback keyed by the feedback row id; never store screenshots or call them attached to that fallback.
 
 - Product scanner alternatives share ScannerAlternatives; typed barcodes use the existing scan lookup so catalog and recall handling stay consistent.
 
