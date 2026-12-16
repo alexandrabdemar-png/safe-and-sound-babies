@@ -39,7 +39,7 @@ export const TRAVEL_SECTIONS: TravelSection[] = [
       {
         key: "travel_emergency_contacts",
         label: "Save local emergency and poison control numbers",
-        note: "US Poison Control: 1-800-222-1222. Research the nearest pediatric ER at your destination.",
+        note: "Research the nearest pediatric ER at your destination.",
       },
       {
         key: "travel_car_seat_install",
@@ -54,7 +54,7 @@ export const TRAVEL_SECTIONS: TravelSection[] = [
       {
         key: "travel_recall_check",
         label: "Check all travel gear for active recalls",
-        note: "Search your stroller, carrier, and car seat at cpsc.gov/Recalls before departing.",
+        note: "Add your stroller, carrier, and car seat to Products in this app — each one is checked against active recalls for you.",
       },
       {
         key: "travel_safe_sleep_surface",

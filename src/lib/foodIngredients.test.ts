@@ -33,6 +33,31 @@ describe("parseIngredients", () => {
   });
 });
 
+describe("package small print", () => {
+  it("stops at the maker's address instead of listing it as an ingredient", () => {
+    expect(
+      parseIngredients(
+        "organic pea, water, 7421 burnet rd #165 l austin tx 78757 512-531-0, certified organic by oregon tilth",
+      ),
+    ).toEqual(["Organic pea", "Water"]);
+  });
+
+  it("drops 'distributed by' lines but keeps the ingredient before them", () => {
+    expect(parseIngredients("Apple, pear. Distributed by Acme Foods, Austin, TX 78757")).toEqual([
+      "Apple",
+      "Pear",
+    ]);
+  });
+
+  it("keeps real ingredients that contain numbers", () => {
+    expect(parseIngredients("Vitamin B12, red 40, omega 3 oil")).toEqual([
+      "Vitamin B12",
+      "Red 40",
+      "Omega 3 oil",
+    ]);
+  });
+});
+
 describe("collectIngredients", () => {
   it("rolls up across foods, alphabetically, tracking which foods each came from", () => {
     const result = collectIngredients([

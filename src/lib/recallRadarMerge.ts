@@ -24,6 +24,8 @@ export type RadarRecall = {
    * the live feed's id. Families may have marked a recall reviewed under it.
    */
   legacyId?: string;
+  /** The issuing agency's own category label, when it gives one. */
+  category?: string | null;
 };
 
 export type ExtraRecallRow = {
@@ -37,6 +39,7 @@ export type ExtraRecallRow = {
   recall_date: string | null;
   official: boolean;
   lot_pattern: string | null;
+  category?: string | null;
 };
 
 /** Maps CPSC/FDA API results into RadarRecall. Guards against malformed
@@ -107,6 +110,7 @@ export function mapExtraResults(rows: ExtraRecallRow[]): RadarRecall[] {
       url: r.url ?? "",
       official: r.official,
       lotPattern: r.lot_pattern ?? null,
+      category: r.category ?? null,
     }));
 }
 

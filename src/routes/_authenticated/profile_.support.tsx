@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { PRO_SUMMARY } from "@/lib/proFeatures";
 import { useState } from "react";
 import { Bug, ChevronLeft, HelpCircle, Lightbulb, Mail, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -28,11 +29,11 @@ const FAQ = [
   },
   {
     q: "How do I share access with my co-parent or caregiver?",
-    a: "Go to Profile and scroll to the co-parent section. Enter their email and they'll receive a magic link. Once they sign in, contact us to link your accounts so you share the same children and products.",
+    a: "Go to Profile and find \"Share access with a co-parent or caregiver\". Enter their email and they'll get an invite link. Once they open it and sign in (or create an account) with that same email, they're connected automatically — there's no need to contact us. Sharing is part of Pro.",
   },
   {
     q: "What does Pro include?",
-    a: "Pro unlocks tracking for multiple children, full data export, and priority recall notifications. You can upgrade at any time from the Profile screen.",
+    a: `${PRO_SUMMARY} Recall alerts stay free for everyone. You can upgrade at any time from the Profile screen.`,
   },
   {
     q: "How do I delete my account?",

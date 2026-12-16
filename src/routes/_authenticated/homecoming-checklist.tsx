@@ -76,7 +76,6 @@ export const HOMECOMING_SECTIONS: HomecomingSection[] = [
       {
         key: "home_emergency_numbers_saved",
         label: "Save pediatrician, after-hours nurse line, and poison control in your phone",
-        note: "US Poison Control: 1-800-222-1222.",
       },
     ],
   },
@@ -168,10 +167,7 @@ function HomecomingChecklistPage() {
           For expecting parents: what to sort out before discharge, around the house, and in the
           first days home.
         </p>
-        <p className="mb-5 font-body text-xs leading-relaxed" style={{ color: "var(--muted-foreground)" }}>
-          A starting point, not an exhaustive list or medical advice — every hospital, family, and
-          home is different, so use your own judgment about what else applies.
-        </p>
+        <div className="mb-3" />
 
         {/* Progress */}
         <div className="mb-6">
@@ -290,6 +286,10 @@ function HomecomingChecklistPage() {
             </Button>
           </div>
         )}
+        <p className="mt-8 font-body text-xs leading-relaxed" style={{ color: "var(--muted-foreground)" }}>
+          A starting point, not an exhaustive list or medical advice — every hospital, family, and
+          home is different, so use your own judgment about what else applies.
+        </p>
       </div>
       <BottomNav />
     </div>

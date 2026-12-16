@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { PRO_SUMMARY } from "@/lib/proFeatures";
 import { Mail, LifeBuoy } from "lucide-react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
@@ -21,11 +22,11 @@ const FAQ = [
   },
   {
     q: "Is the app free to use?",
-    a: "Yes. The free plan lets you track one child with full product safety tracking, recall alerts, and safety tips. Pro is an optional subscription that unlocks the barcode scanner, multiple children, milestones and moments, custom reminders, co-parent sharing, and data export.",
+    a: "Yes. The free plan lets you track one child with full product safety tracking, recall alerts, and safety tips. " + PRO_SUMMARY,
   },
   {
     q: "How do I share access with my co-parent or caregiver?",
-    a: "Go to Profile and open the co-parent section. Enter their email and they'll receive an invite. Once they sign in, your accounts can be linked so you share the same children and products.",
+    a: "Go to Profile and find \"Share access with a co-parent or caregiver\". Enter their email and they'll get an invite link. Once they open it and sign in (or create an account) with that same email, they're connected automatically — there's no need to contact us. Sharing is part of Pro.",
   },
   {
     q: "How do I cancel my subscription?",

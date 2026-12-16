@@ -1,5 +1,6 @@
 import { logError } from "@/lib/sanitize-error";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { groupRecallsByCategory } from "@/lib/recallRadarCategory";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { recallRadarQueryOptions } from "@/lib/recallRadarQuery";
@@ -36,6 +37,10 @@ import {
 
 export const Route = createFileRoute("/_authenticated/recall-radar")({
   ssr: false,
+  validateSearch: (search: Record<string, unknown>): { category?: string } => {
+    const category = search["category"];
+    return typeof category === "string" && category ? { category } : {};
+  },
   component: RecallRadarPage,
   head: () => ({ meta: [
       { name: "description", content: "Recall Radar in Peace of Mine: baby safety, saved products, and family tracking." },
@@ -57,6 +62,8 @@ const SOURCE_LABEL: Record<string, string> = {
 
 function RecallRadarPage() {
   const { user } = Route.useRouteContext();
+  const { category: categoryParam } = Route.useSearch();
+  const navigate = Route.useNavigate();
   const queryClient = useQueryClient();
   const query = useQuery(recallRadarQueryOptions(user.id));
   const loading = query.isPending;
@@ -98,6 +105,12 @@ function RecallRadarPage() {
   // A–Z by title so a parent can find a product quickly; counts still come
   // from the shared query cache, so Home and this page always agree.
   const visibleRecalls = sortRecallsAlphabetically(query.data?.visibleRecalls ?? []);
+  // Categories A–Z ("Other" last), recalls A–Z inside each one.
+  const groups = groupRecallsByCategory(visibleRecalls);
+  const selected = groups.find((g) => g.category === categoryParam)?.category ?? null;
+  const shownGroups = selected ? groups.filter((g) => g.category === selected) : groups;
+  const chooseCategory = (category: string | null) =>
+    void navigate({ to: ".", search: category ? { category } : {}, replace: true });
   const reviewedRecalls = sortRecallsAlphabetically(
     recalls.filter((r) => isRecallDismissed(r, dismissedIds)),
   );
@@ -194,11 +207,42 @@ function RecallRadarPage() {
                   </button>
                 </div>
               )}
-              <ul className="space-y-3">
-                {visibleRecalls.map((r) => (
-                  <RecallCard key={r.id} recall={r} onDone={() => markRecallDone(r.id)} />
+              <div
+                role="group"
+                aria-label="Filter recalls by category"
+                className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 sm:mx-0 sm:flex-wrap sm:px-0"
+              >
+                <CategoryChip
+                  label="All"
+                  count={visibleRecalls.length}
+                  active={selected === null}
+                  onClick={() => chooseCategory(null)}
+                />
+                {groups.map((g) => (
+                  <CategoryChip
+                    key={g.category}
+                    label={g.category}
+                    count={g.recalls.length}
+                    active={selected === g.category}
+                    onClick={() => chooseCategory(g.category)}
+                  />
                 ))}
-              </ul>
+              </div>
+              {shownGroups.map((g) => (
+                <section key={g.category} aria-label={g.category} className="space-y-3">
+                  <h2 className="pt-2 font-display text-lg font-semibold tracking-tight">
+                    {g.category}{" "}
+                    <span className="font-body text-xs font-normal text-muted-foreground">
+                      {g.recalls.length}
+                    </span>
+                  </h2>
+                  <ul className="space-y-3">
+                    {g.recalls.map((r) => (
+                      <RecallCard key={r.id} recall={r} onDone={() => markRecallDone(r.id)} />
+                    ))}
+                  </ul>
+                </section>
+              ))}
             </>
           )}
 
@@ -238,6 +282,33 @@ function RecallRadarPage() {
 
       <BottomNav />
     </div>
+  );
+}
+
+function CategoryChip({
+  label,
+  count,
+  active,
+  onClick,
+}: {
+  label: string;
+  count: number;
+  active: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={`min-h-11 shrink-0 whitespace-nowrap rounded-full border px-4 font-body text-xs font-medium transition-colors ${
+        active
+          ? "border-primary bg-primary text-primary-foreground"
+          : "border-border/60 bg-card text-muted-foreground hover:border-primary/60"
+      }`}
+    >
+      {label} <span className="opacity-70">{count}</span>
+    </button>
   );
 }
 

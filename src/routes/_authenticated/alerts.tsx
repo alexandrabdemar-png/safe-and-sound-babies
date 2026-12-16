@@ -188,6 +188,8 @@ function AlertsPage() {
       supabase
         .from("products")
         .select("id, name, brand, size, replace_at, predicted_replacement_date")
+        // A recalled product belongs under Safety recalls, not replacements.
+        .eq("recalled", false)
         .or("replace_at.not.is.null,predicted_replacement_date.not.is.null"),
       supabase
         .from("product_recalls")
@@ -319,7 +321,7 @@ function AlertsPage() {
           </p>
           <h1 className="mt-2 font-display text-4xl font-semibold tracking-tight">Alerts</h1>
           <p className="mt-2 font-body text-sm text-muted-foreground">
-            Only the things that matter — recalls and replacements for the gear you've logged.
+            Recalls and replacements for the gear you've logged.
           </p>
         </div>
       </header>

@@ -77,15 +77,46 @@ export function parseIngredients(text: string | null | undefined): string[] {
 
   const seen = new Set<string>();
   const out: string[] = [];
-  for (const raw of parts) {
+  for (let raw of parts) {
+    // Everything after the ingredient list on a package (maker's address,
+    // phone number, certifications) is not something the child has eaten.
+    // "Pear. Distributed by Acme" still keeps the pear.
+    const credit = raw.search(MAKER_CREDIT);
+    const last = credit >= 0 || isPackageSmallPrint(raw);
+    if (last) raw = credit > 0 ? raw.slice(0, credit) : "";
     const cleaned = tidyIngredient(raw);
-    if (!cleaned) continue;
+    if (!cleaned) {
+      if (last) break;
+      continue;
+    }
     const key = cleaned.toLowerCase();
-    if (seen.has(key)) continue;
+    if (seen.has(key)) {
+      if (last) break;
+      continue;
+    }
     seen.add(key);
     out.push(cleaned);
+    if (last) break;
   }
   return out;
+}
+
+const MAKER_CREDIT =
+  /\b((distributed|manufactured|packed|produced|imported|made) (by|for|in)|certified (organic )?by)\b/i;
+
+const SMALL_PRINT = [
+  MAKER_CREDIT,
+  /\b(p\.?\s?o\.? box|www\.|https?:|\.com\b)/i,
+  // US phone number, street address, "City ST 12345"
+  /\b\d{3}[-.\s]\d{3}[-.\s]\d/,
+  /\b\d{2,6}\s+[a-z0-9 .'-]{2,30}\b(rd|road|st|street|ave|avenue|blvd|boulevard|dr|drive|ln|lane|way|hwy|highway|pkwy|parkway|suite|ste)\b/i,
+  /\b[a-z]{2}\s+\d{5}(-\d{4})?\b/i,
+];
+
+/** True for package text that follows the ingredient list, such as the
+ * maker's address — a photo scan often reads it as more ingredients. */
+export function isPackageSmallPrint(piece: string): boolean {
+  return SMALL_PRINT.some((pattern) => pattern.test(piece));
 }
 
 function tidyIngredient(raw: string): string {

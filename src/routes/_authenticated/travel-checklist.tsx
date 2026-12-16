@@ -88,10 +88,7 @@ function TravelChecklistPage() {
         <p className="mb-2 font-body text-sm" style={{ color: "var(--muted-foreground)" }}>
           Pack smart, travel safe. Check off every item before and during your trip.
         </p>
-        <p className="mb-5 font-body text-xs leading-relaxed" style={{ color: "var(--muted-foreground)" }}>
-          A starting point, not an exhaustive list — every trip and destination is different, so use
-          your own judgment about what else applies.
-        </p>
+        <div className="mb-3" />
 
         {/* Progress */}
         <div className="mb-6">
@@ -211,6 +208,10 @@ function TravelChecklistPage() {
             </Button>
           </div>
         )}
+        <p className="mt-8 font-body text-xs leading-relaxed" style={{ color: "var(--muted-foreground)" }}>
+          A starting point, not an exhaustive list — every trip and destination is different, so use
+          your own judgment about what else applies.
+        </p>
       </div>
       <BottomNav />
     </div>

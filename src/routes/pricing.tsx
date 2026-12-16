@@ -8,6 +8,9 @@ import { StripeEmbeddedCheckout } from '@/components/StripeEmbeddedCheckout';
 import { useSubscription } from '@/hooks/useSubscription';
 import { useIsNativeIOS } from '@/hooks/useIsNativeIOS';
 import { createPortalSession } from '@/utils/payments.functions';
+import { FREE_FEATURES, NEW_PRO_FEATURE, PRO_FEATURES } from '@/lib/proFeatures';
+import { openAppleSubscriptions } from '@/lib/browser';
+import { settleWithin } from '@/lib/promiseTimeout';
 import { verifyAppleTransaction } from '@/utils/appleIap.functions';
 import { getStripeEnvironment } from '@/lib/stripe';
 import { isPreviewHost } from '@/lib/previewHost';
@@ -31,28 +34,6 @@ export const Route = createFileRoute('/pricing')({
     checkout: typeof s.checkout === 'string' ? s.checkout : undefined,
   }),
 });
-
-const FREE_FEATURES = [
-  'Product recall alerts (with push notifications)',
-  'Replacement reminders',
-  'Track unlimited baby products',
-  'Manual product entry',
-  'All safety notifications',
-  'Milestone logging with the key safety step for each one',
-];
-
-const NEW_PRO_FEATURE = 'Identify gear from a photo — no barcode needed';
-
-const PRO_FEATURES = [
-  NEW_PRO_FEATURE,
-  'Full safety checklist for every milestone',
-  'Custom reminder timing',
-  'Share access with a co-parent or caregiver',
-  'Barcode scanner for instant product entry',
-  'Receipt import from a photo',
-  'Multi-child support',
-  'Export & backup your data',
-];
 
 function PricingPage() {
   const navigate = useNavigate();
@@ -309,7 +290,7 @@ function PricingPage() {
     // An Apple-originated subscription is managed through the App Store,
     // not Stripe's billing portal — Stripe has no record of it at all.
     if (subscription?.payment_provider === 'apple') {
-      await openUrl('https://apps.apple.com/account/subscriptions');
+      openAppleSubscriptions();
       return;
     }
     if (isNativeIOS !== false) {
@@ -318,12 +299,16 @@ function PricingPage() {
     }
     setPortalLoading(true);
     try {
-      const result = await createPortalSession({
-        data: {
-          returnUrl: window.location.href,
-          environment: getStripeEnvironment(),
-        },
-      });
+      const result = await settleWithin(
+        createPortalSession({
+          data: {
+            returnUrl: window.location.href,
+            environment: getStripeEnvironment(),
+          },
+        }),
+        15000,
+        'Opening your subscription',
+      );
       if ('error' in result) throw new Error(result.error);
       await openUrl(result.url);
     } catch (err) {

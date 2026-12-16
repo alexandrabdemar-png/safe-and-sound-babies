@@ -1,3 +1,5 @@
+import { isNativeApp } from "@/lib/isNativeApp";
+
 /**
  * Opens a URL in an in-app browser when running inside Capacitor (iOS/Android),
  * falling back to window.open for web browsers.
@@ -12,4 +14,17 @@ export async function openUrl(url: string): Promise<void> {
     // Web fallback
     window.open(url, "_blank", "noopener,noreferrer");
   }
+}
+
+/**
+ * Opens Apple's "Subscriptions" screen. Inside the iPhone app the App Store
+ * link goes straight to the system (an in-app browser sheet just spins on
+ * that address and never hands over to the App Store).
+ */
+export function openAppleSubscriptions(): void {
+  if (isNativeApp()) {
+    window.location.href = "itms-apps://apps.apple.com/account/subscriptions";
+    return;
+  }
+  window.open("https://apps.apple.com/account/subscriptions", "_blank", "noopener,noreferrer");
 }

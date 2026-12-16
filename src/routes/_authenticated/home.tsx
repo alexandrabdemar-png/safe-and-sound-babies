@@ -292,6 +292,8 @@ function HomePage() {
           supabase
             .from("products")
             .select("id", { count: "exact", head: true })
+            // A recalled product is counted under recalls, never replacements.
+            .eq("recalled", false)
             .or(`replace_at.lte.${horizon30Str},predicted_replacement_date.lte.${horizon30Str}`),
           supabase
             .from("products")
@@ -301,6 +303,7 @@ function HomePage() {
           supabase
             .from("products")
             .select("id, name, brand, replace_at, predicted_replacement_date, expiration_date")
+            .eq("recalled", false)
             // No lower bound here either, for the same reason as the count
             // queries above — an already-overdue item belongs in "coming
             // up" too, not just ones still ahead of today.

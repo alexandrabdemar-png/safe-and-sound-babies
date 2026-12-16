@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ChevronLeft, Clock, Package, PauseCircle, Globe, Smartphone } from "lucide-react";
+import { ChevronLeft, Package, PauseCircle, Globe, Smartphone } from "lucide-react";
 import { BellIcon } from "@/components/BellIcon";
 import { supabase } from "@/integrations/supabase/client";
 import { Switch } from "@/components/ui/switch";
@@ -12,6 +12,7 @@ import {
   unsubscribeFromWebPush,
 } from "@/lib/webPush";
 import { sendTestPushNotification } from "@/lib/pushTest.functions";
+import { settleWithin } from "@/lib/promiseTimeout";
 
 export const Route = createFileRoute(
   "/_authenticated/profile_/notification-settings",
@@ -32,7 +33,6 @@ type AlertSettings = {
 };
 
 type NotifPrefs = {
-  reminder_time: string;
   expiry_advance_days: number;
   paused_until: string | null;
 };
@@ -50,7 +50,6 @@ function NotificationSettingsPage() {
     replacement_enabled: true,
   });
   const [prefs, setPrefs] = useState<NotifPrefs>({
-    reminder_time: "09:00",
     expiry_advance_days: 30,
     paused_until: null,
   });
@@ -64,47 +63,72 @@ function NotificationSettingsPage() {
   const [sendingTestPush, setSendingTestPush] = useState(false);
 
   useEffect(() => {
+    let cancelled = false;
     (async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      const user = session?.user;
-      if (!user) return;
-      setUserId(user.id);
+      let uid: string | null = null;
+      // The saved choices come first and always end the loading state: a
+      // slow or failing device check below must never leave the buttons
+      // greyed out (it did on iPhone, where the browser-push check throws).
+      try {
+        const { data: { session } } = await settleWithin(supabase.auth.getSession(), 10000, "Sign-in check");
+        uid = session?.user?.id ?? null;
+        if (!uid || cancelled) return;
+        setUserId(uid);
 
-      const { data: alertData } = await (supabase as any)
-        .from("user_notification_settings")
-        .select("recalls_enabled, replacement_enabled")
-        .eq("user_id", user.id)
-        .maybeSingle();
-      if (alertData) setAlertSettings(alertData as AlertSettings);
+        const [alertRes, prefRes] = await settleWithin(
+          Promise.all([
+            (supabase as any)
+              .from("user_notification_settings")
+              .select("recalls_enabled, replacement_enabled")
+              .eq("user_id", uid)
+              .maybeSingle(),
+            (supabase as any)
+              .from("notification_preferences")
+              .select("expiry_advance_days, paused_until")
+              .eq("user_id", uid)
+              .maybeSingle(),
+          ]),
+          10000,
+          "Notification settings",
+        );
+        if (cancelled) return;
+        if (alertRes.data) setAlertSettings(alertRes.data as AlertSettings);
+        if (prefRes.data) setPrefs(prefRes.data as NotifPrefs);
+        if (alertRes.error || prefRes.error) toast.error("Couldn't load your saved settings. Showing the defaults.");
+      } catch {
+        if (!cancelled) toast.error("Couldn't load your saved settings. Showing the defaults.");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+      if (!uid || cancelled) return;
 
-      const { data: prefData } = await (supabase as any)
-        .from("notification_preferences")
-        .select("reminder_time, expiry_advance_days, paused_until")
-        .eq("user_id", user.id)
-        .maybeSingle();
-      if (prefData) setPrefs(prefData as NotifPrefs);
-
-      if (isWebPushSupported()) {
-        setWebPushSubscribed(await getWebPushSubscriptionStatus());
+      try {
+        if (isWebPushSupported()) {
+          const subscribed = await settleWithin(getWebPushSubscriptionStatus(), 5000, "Browser notification check");
+          if (!cancelled) setWebPushSubscribed(subscribed);
+        }
+      } catch {
+        // Unknown — leave the "Enable" button showing.
       }
 
       try {
         const { Capacitor } = await import("@capacitor/core");
         if (Capacitor.isNativePlatform()) {
-          setIsNative(true);
+          if (!cancelled) setIsNative(true);
           const { data: profileData } = await (supabase as any)
             .from("profiles")
             .select("apns_device_token")
-            .eq("user_id", user.id)
+            .eq("user_id", uid)
             .maybeSingle();
-          setNativeTokenRegistered(Boolean(profileData?.apns_device_token));
+          if (!cancelled) setNativeTokenRegistered(Boolean(profileData?.apns_device_token));
         }
       } catch {
         // Capacitor not available — web build, nothing to check
       }
-
-      setLoading(false);
     })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   async function sendTestPush() {
@@ -166,6 +190,7 @@ function NotificationSettingsPage() {
 
   async function savePrefs(next: NotifPrefs) {
     if (!userId) return;
+    const previous = prefs;
     setSavingPrefs(true);
     setPrefs(next);
     const { error } = await (supabase as any)
@@ -173,6 +198,7 @@ function NotificationSettingsPage() {
       .upsert({ user_id: userId, ...next, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
     setSavingPrefs(false);
     if (error) {
+      setPrefs(previous);
       toast.error("Could not save preferences");
     } else {
       toast.success("Preferences saved");
@@ -303,24 +329,6 @@ function NotificationSettingsPage() {
 
             <div className="px-5 py-4">
               <div className="flex items-center gap-2 mb-1">
-                <Clock className="h-3.5 w-3.5 text-muted-foreground" />
-                <p className="font-body text-sm font-medium">Reminder time</p>
-              </div>
-              <p className="font-body text-xs text-muted-foreground mb-3">
-                Preferred time of day for in-app safety reminders.
-              </p>
-              <input
-                type="time"
-                value={prefs.reminder_time}
-                onChange={(e) => setPrefs((p) => ({ ...p, reminder_time: e.target.value }))}
-                onBlur={() => savePrefs(prefs)}
-                disabled={loading}
-                className="rounded-xl border border-border/60 bg-background px-3 py-2 font-body text-sm outline-none focus:border-primary disabled:opacity-50"
-              />
-            </div>
-
-            <div className="px-5 py-4">
-              <div className="flex items-center gap-2 mb-1">
                 <Package className="h-3.5 w-3.5 text-muted-foreground" />
                 <p className="font-body text-sm font-medium">Product reminders — how far ahead</p>
               </div>
@@ -388,9 +396,6 @@ function NotificationSettingsPage() {
           </div>
         </div>
 
-        <p className="font-body text-xs text-muted-foreground px-1 pt-2">
-          That's it — no promotions, no marketing, no noise. Just the things that matter.
-        </p>
       </div>
     </div>
   );

@@ -45,6 +45,8 @@ export const Route = createFileRoute("/api/public/hooks/product-alerts-check")({
         const { data: products, error } = await supabaseAdmin
           .from("products")
           .select("id, user_id, name, child_id, predicted_replacement_date")
+          // A recalled product gets its recall alert, not a replacement reminder.
+          .eq("recalled", false)
           .gte("predicted_replacement_date", todayStr)
           .lte("predicted_replacement_date", horizonStr);
 

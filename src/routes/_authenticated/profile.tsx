@@ -24,7 +24,7 @@ import { exportUserData } from "@/utils/export.functions";
 import { addChild } from "@/lib/children.functions";
 import { deleteMyAccount } from "@/utils/deleteAccount.functions";
 import { getStripeEnvironment } from "@/lib/stripe";
-import { openUrl } from "@/lib/browser";
+import { openUrl, openAppleSubscriptions } from "@/lib/browser";
 import { APP_VERSION, APP_STORE_URL } from "@/lib/constants";
 import { shareLink as openShareSheet } from "@/lib/nativeFeatures";
 import { extractFunctionsErrorMessage } from "@/lib/functionsError";
@@ -88,7 +88,7 @@ function ProfilePage() {
     // App Store subscriptions are managed by Apple — open Apple's own
     // subscription management (works on iPhone, iPad and the web).
     if (subscription?.payment_provider === 'apple') {
-      await openUrl('https://apps.apple.com/account/subscriptions');
+      openAppleSubscriptions();
       return;
     }
     // A web (Stripe) plan can't be changed from inside the App Store app
@@ -99,9 +99,13 @@ function ProfilePage() {
     }
     setPortalLoading(true);
     try {
-      const result = await createPortalSession({
-        data: { returnUrl: window.location.href, environment: getStripeEnvironment() },
-      });
+      const result = await settleWithin(
+        createPortalSession({
+          data: { returnUrl: window.location.href, environment: getStripeEnvironment() },
+        }),
+        15000,
+        'Opening your subscription',
+      );
       if ('error' in result) throw new Error(result.error);
       await openUrl(result.url);
     } catch (e) {
@@ -403,7 +407,7 @@ function ProfilePage() {
                     <button
                       type="button"
                       className="underline"
-                      onClick={() => { void openUrl('https://apps.apple.com/account/subscriptions'); }}
+                      onClick={() => { openAppleSubscriptions(); }}
                     >
                       Cancel it in your App Store subscriptions
                     </button>{' '}

@@ -3,6 +3,7 @@ import { Sparkles } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { useProGateRequest } from '@/hooks/useProGate';
+import { PRO_SUMMARY } from '@/lib/proFeatures';
 
 export function UpgradePrompt() {
   const [req, dismiss] = useProGateRequest();
@@ -18,7 +19,7 @@ export function UpgradePrompt() {
           </div>
           <DialogTitle className="text-center">{req?.feature} is a Pro feature</DialogTitle>
           <DialogDescription className="text-center">
-            {req?.description ?? 'Everything in free, plus expert features, tips and tricks, safety insights, and pediatrician-reviewed guidance. Try free for 7 days.'}
+            {req?.description ?? PRO_SUMMARY}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter className="flex-col gap-2 sm:flex-col">

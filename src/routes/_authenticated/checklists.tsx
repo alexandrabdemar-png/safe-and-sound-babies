@@ -6,7 +6,6 @@ import {
   Circle,
   ClipboardList,
   ArrowLeft,
-  ShieldCheck,
   Luggage,
   HeartPulse,
   Home,
@@ -151,11 +150,7 @@ function ChecklistsPage() {
           </div>
           <ChildSwitcher />
         </div>
-        <p className="mb-6 font-body text-xs leading-relaxed" style={{ color: "var(--muted-foreground)" }}>
-          A starting point, not an exhaustive list — general reference checklists, not a certified
-          home safety inspection or medical advice. Every home is different, so use your own
-          judgment about what else applies.
-        </p>
+        <div className="mb-6" />
 
         {/* Overall progress */}
         {!loading && (
@@ -197,12 +192,7 @@ function ChecklistsPage() {
               >
                 <X className="h-3.5 w-3.5" />
               </button>
-              <span
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
-                style={{ backgroundColor: "var(--sand)" }}
-              >
-                <Home className="h-5 w-5" style={{ color: "var(--accent)" }} />
-              </span>
+              <Home className="h-6 w-6 shrink-0" style={{ color: "var(--accent)" }} />
               <div>
                 <p className="font-display text-sm font-semibold" style={{ color: "var(--foreground)" }}>
                   Bringing Baby Home
@@ -218,38 +208,13 @@ function ChecklistsPage() {
             className="flex items-center gap-3 rounded-2xl border p-4 transition-colors hover:border-[var(--accent)]/50"
             style={{ borderColor: "var(--border)", backgroundColor: "var(--card)" }}
           >
-            <span
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
-              style={{ backgroundColor: "var(--sand)" }}
-            >
-              <Luggage className="h-5 w-5" style={{ color: "var(--accent)" }} />
-            </span>
+            <Luggage className="h-6 w-6 shrink-0" style={{ color: "var(--accent)" }} />
             <div>
               <p className="font-display text-sm font-semibold" style={{ color: "var(--foreground)" }}>
                 Travel Mode
               </p>
               <p className="font-body text-xs" style={{ color: "var(--muted-foreground)" }}>
                 Packing + hotel safety
-              </p>
-            </div>
-          </Link>
-          <Link
-            to="/registry-check"
-            className="flex items-center gap-3 rounded-2xl border p-4 transition-colors hover:border-[var(--accent)]/50"
-            style={{ borderColor: "var(--border)", backgroundColor: "var(--card)" }}
-          >
-            <span
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
-              style={{ backgroundColor: "var(--sand)" }}
-            >
-              <ShieldCheck className="h-5 w-5" style={{ color: "var(--accent)" }} />
-            </span>
-            <div>
-              <p className="font-display text-sm font-semibold" style={{ color: "var(--foreground)" }}>
-                Recall Check
-              </p>
-              <p className="font-body text-xs" style={{ color: "var(--muted-foreground)" }}>
-                Check before you add to your registry or use a hand-me-down
               </p>
             </div>
           </Link>
@@ -335,6 +300,11 @@ function ChecklistsPage() {
             })}
           </div>
         )}
+        <p className="mt-8 font-body text-xs leading-relaxed" style={{ color: "var(--muted-foreground)" }}>
+          A starting point, not an exhaustive list — general reference checklists, not a certified
+          home safety inspection or medical advice. Every home is different, so use your own
+          judgment about what else applies.
+        </p>
       </div>
     </div>
   );
