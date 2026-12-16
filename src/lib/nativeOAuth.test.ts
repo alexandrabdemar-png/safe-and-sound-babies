@@ -32,7 +32,7 @@ describe("buildNativeHandoffUrl / parseNativeHandoff", () => {
   });
 
   it("ignores non-handoff deep links so password-reset links still route normally", () => {
-    expect(parseNativeHandoff("https://peace-of-mine.lovable.app/auth/callback?code=x")).toBeNull();
+    expect(parseNativeHandoff("https://peaceofminebaby.com/auth/callback?code=x")).toBeNull();
     expect(parseNativeHandoff(`${NATIVE_SCHEME}://something-else?access_token=a`)).toBeNull();
     expect(parseNativeHandoff("not a url")).toBeNull();
   });

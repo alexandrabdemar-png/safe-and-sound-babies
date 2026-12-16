@@ -7,7 +7,7 @@ Pod::Spec.new do |s|
   s.version = package['version']
   s.summary = 'Native Apple In-App Purchase (StoreKit 2) for Peace of Mine.'
   s.license = 'UNLICENSED'
-  s.homepage = 'https://peace-of-mine.lovable.app'
+  s.homepage = 'https://peaceofminebaby.com'
   s.author = 'Peace of Mine'
   s.source = { :git => '.', :tag => s.version.to_s }
   # Kept as a CocoaPods fallback for any project not using Swift Package

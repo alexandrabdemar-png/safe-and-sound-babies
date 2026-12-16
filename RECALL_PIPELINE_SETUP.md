@@ -9,7 +9,7 @@ before it.
 Done — the project's web address is:
 
 ```
-https://peace-of-mine.lovable.app
+https://peaceofminebaby.com
 ```
 
 (This is already filled into Step 2 below. If you rename the project again
@@ -34,7 +34,7 @@ Where: Supabase Dashboard → SQL Editor.
       password from Step 1 (the URL is already filled in):
 
   ```sql
-  select vault.create_secret('https://peace-of-mine.lovable.app', 'app_base_url');
+  select vault.create_secret('https://peaceofminebaby.com', 'app_base_url');
   select vault.create_secret('YOUR-REAL-HOOK-SECRET', 'hook_secret');
   ```
 

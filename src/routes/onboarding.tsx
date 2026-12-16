@@ -63,7 +63,7 @@ export const Route = createFileRoute("/onboarding")({
         content:
           "Set up your baby's Peace of Mine profile to get personalized safety reminders and recall alerts.",
       },
-      { property: "og:url", content: "https://peace-of-mine.lovable.app/onboarding" },
+      { property: "og:url", content: "https://peaceofminebaby.com/onboarding" },
     ],
   }),
 });

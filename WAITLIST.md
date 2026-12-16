@@ -1,8 +1,8 @@
 # Launch waitlist
 
-Page: **https://peace-of-mine.lovable.app/waitlist**
+Page: **https://peaceofminebaby.com/waitlist**
 
-TikTok bio link: **https://peace-of-mine.lovable.app/waitlist?ref=tiktok**
+TikTok bio link: **https://peaceofminebaby.com/waitlist?ref=tiktok**
 
 The `?ref=` tag records where each signup came from. Use a different tag per channel, for example `?ref=instagram` or `?ref=pinterest`.
 

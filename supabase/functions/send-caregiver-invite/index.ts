@@ -34,7 +34,7 @@ const CORS_HEADERS = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-const APP_URL = "https://peace-of-mine.lovable.app";
+const APP_URL = "https://peaceofminebaby.com";
 const MAX_CHILDREN_PER_INVITE = 20;
 
 function json(body: unknown, status = 200): Response {

@@ -1,7 +1,7 @@
 export const APP_VERSION = "1.0";
 export const APP_NAME = "Peace of Mine";
 export const SUPPORT_EMAIL = "peaceofminebaby@gmail.com";
-export const SHARE_URL = "https://peace-of-mine.lovable.app";
+export const SHARE_URL = "https://peaceofminebaby.com";
 
 /**
  * Live App Store listing. "Share Peace of Mine" and "Review on the App Store"

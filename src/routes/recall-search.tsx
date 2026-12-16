@@ -32,9 +32,9 @@ export const Route = createFileRoute("/recall-search")({
         property: "og:description",
         content: "Free public recall lookup for baby and kids products — no account required.",
       },
-      { property: "og:url", content: "https://peace-of-mine.lovable.app/recall-search" },
+      { property: "og:url", content: "https://peaceofminebaby.com/recall-search" },
     ],
-    links: [{ rel: "canonical", href: "https://peace-of-mine.lovable.app/recall-search" }],
+    links: [{ rel: "canonical", href: "https://peaceofminebaby.com/recall-search" }],
   }),
 });
 

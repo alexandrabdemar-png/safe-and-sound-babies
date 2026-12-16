@@ -42,9 +42,9 @@ export const Route = createFileRoute("/")({
         content:
           "Stay on top of safety milestones. Track car seats, pacifiers, cribs, and more with quiet, kind reminders.",
       },
-      { property: "og:url", content: "https://peace-of-mine.lovable.app/" },
+      { property: "og:url", content: "https://peaceofminebaby.com/" },
     ],
-    links: [{ rel: "canonical", href: "https://peace-of-mine.lovable.app/" }],
+    links: [{ rel: "canonical", href: "https://peaceofminebaby.com/" }],
     scripts: [{
       type: "application/ld+json",
       children: JSON.stringify([
@@ -52,15 +52,15 @@ export const Route = createFileRoute("/")({
           "@context": "https://schema.org",
           "@type": "WebSite",
           name: "Peace of Mine",
-          url: "https://peace-of-mine.lovable.app/",
+          url: "https://peaceofminebaby.com/",
           description: "Baby safety tracking — recalls, milestones, and product safety reminders for parents.",
         },
         {
           "@context": "https://schema.org",
           "@type": "Organization",
           name: "Peace of Mine",
-          url: "https://peace-of-mine.lovable.app/",
-          logo: "https://peace-of-mine.lovable.app/app-icon-1024.png",
+          url: "https://peaceofminebaby.com/",
+          logo: "https://peaceofminebaby.com/app-icon-1024.png",
         },
       ]),
     }],

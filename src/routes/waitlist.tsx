@@ -20,7 +20,7 @@ import catCrib from "@/assets/hd-crib.png";
 import catStroller from "@/assets/hd-stroller.png";
 import catPacifier from "@/assets/hd-pacifier.png";
 
-const PAGE_URL = "https://peace-of-mine.lovable.app/waitlist";
+const PAGE_URL = "https://peaceofminebaby.com/waitlist";
 const TITLE = "Join the waitlist — Peace of Mine";
 const DESCRIPTION =
   "Peace of Mine is coming to the App Store: baby gear and milestone tracking, expiration reminders and recall alerts. Join the waitlist to be first in line.";

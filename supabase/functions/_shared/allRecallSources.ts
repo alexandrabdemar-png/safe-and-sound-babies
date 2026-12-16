@@ -57,7 +57,7 @@ function isBabyRelevant(text: string): boolean {
 // both answered HTTP 403 in production until these headers were sent.
 const FEED_HEADERS: Record<string, string> = {
   Accept: "application/json",
-  "User-Agent": "PeaceOfMine-RecallMonitor/1.0 (+https://peace-of-mine.lovable.app)",
+  "User-Agent": "PeaceOfMine-RecallMonitor/1.0 (+https://peaceofminebaby.com)",
 };
 
 // USDA FSIS (meat/poultry recalls) sits behind Akamai, which blocks this

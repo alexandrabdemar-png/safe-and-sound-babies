@@ -9,7 +9,7 @@ function click(attrs: Record<string, string> | null, init: Partial<MouseEvent> =
 }
 
 describe("externalUrlForClick (recall 'Read details' links did nothing in the iPhone app)", () => {
-  const origin = "https://peace-of-mine.lovable.app";
+  const origin = "https://peaceofminebaby.com";
 
   it("returns the URL for a new-window link to an outside page", () => {
     const e = click({ href: "https://www.fda.gov/safety/recalls", target: "_blank" });

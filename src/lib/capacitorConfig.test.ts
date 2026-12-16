@@ -24,6 +24,13 @@ describe("capacitor.config allowNavigation", () => {
     expect(isAllowed("peace-of-mine.lovable.app")).toBe(true);
   });
 
+  // The shell loads the primary custom domain directly; a main-frame
+  // navigation to a host missing here is cancelled and handed to Safari.
+  it("allows the app's primary custom domain and its www form", () => {
+    expect(isAllowed("peaceofminebaby.com")).toBe(true);
+    expect(isAllowed("www.peaceofminebaby.com")).toBe(true);
+  });
+
   it("allows Google's OAuth consent domain, so Google Sign-In doesn't silently stall in the native app", () => {
     expect(isAllowed("accounts.google.com")).toBe(true);
   });

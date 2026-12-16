@@ -8,8 +8,8 @@ describe("oauthRedirectUri", () => {
   // nothing. Must point at /auth/callback, the route that actually
   // finishes the sign-in and navigates to /home or /onboarding.
   it("points at /auth/callback, not the bare origin", () => {
-    expect(oauthRedirectUri("https://peace-of-mine.lovable.app")).toBe(
-      "https://peace-of-mine.lovable.app/auth/callback",
+    expect(oauthRedirectUri("https://peaceofminebaby.com")).toBe(
+      "https://peaceofminebaby.com/auth/callback",
     );
   });
 

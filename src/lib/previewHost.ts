@@ -9,7 +9,7 @@
 //   • localhost / 127.0.0.1
 //
 // Does NOT match:
-//   • peace-of-mine.lovable.app  (published production)
+//   • peaceofminebaby.com  (published production)
 //   • any custom domain
 //   • project--*.lovable.app     (published deployment aliases)
 export const PREVIEW_HOST_REGEX =

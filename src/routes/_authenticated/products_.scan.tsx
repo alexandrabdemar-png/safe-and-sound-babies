@@ -517,7 +517,7 @@ function ScanPage() {
   // Preview-only paywall bypass so the scanner can be tested end-to-end
   // without a Pro subscription. Matches Lovable's preview host
   // (id-preview--*.lovable.app / *.lovable.dev / localhost) — the published
-  // production domain (peace-of-mine.lovable.app + any custom domain) still
+  // production domain (peaceofminebaby.com + any custom domain) still
   // gets the real paywall.
   const inPreview =
     typeof window !== "undefined" && isPreviewHost(window.location.hostname);

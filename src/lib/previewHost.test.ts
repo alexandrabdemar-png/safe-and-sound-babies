@@ -21,6 +21,11 @@ describe("isPreviewHost", () => {
     expect(isPreviewHost("peace-of-mine.lovable.app")).toBe(false);
   });
 
+  it("does NOT match the custom production domain", () => {
+    expect(isPreviewHost("peaceofminebaby.com")).toBe(false);
+    expect(isPreviewHost("www.peaceofminebaby.com")).toBe(false);
+  });
+
   it("does NOT match published deployment aliases (project--*.lovable.app)", () => {
     expect(isPreviewHost("project--bc8c84ba-6f03-4794-b4f7-139ad9986d7b.lovable.app")).toBe(false);
   });

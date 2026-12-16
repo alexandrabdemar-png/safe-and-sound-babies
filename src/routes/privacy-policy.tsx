@@ -27,9 +27,9 @@ export const Route = createFileRoute("/privacy-policy")({
         property: "og:description",
         content: "The privacy policy for the Peace of Mine baby safety tracking app.",
       },
-      { property: "og:url", content: "https://peace-of-mine.lovable.app/privacy-policy" },
+      { property: "og:url", content: "https://peaceofminebaby.com/privacy-policy" },
     ],
-    links: [{ rel: "canonical", href: "https://peace-of-mine.lovable.app/privacy-policy" }],
+    links: [{ rel: "canonical", href: "https://peaceofminebaby.com/privacy-policy" }],
     scripts: [
       {
         type: "application/ld+json",
@@ -37,7 +37,7 @@ export const Route = createFileRoute("/privacy-policy")({
           "@context": "https://schema.org",
           "@type": "WebPage",
           name: "Privacy Policy — Peace of Mine",
-          url: "https://peace-of-mine.lovable.app/privacy-policy",
+          url: "https://peaceofminebaby.com/privacy-policy",
           description: "Privacy policy for the Peace of Mine baby safety tracking app.",
         }),
       },
