@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
-import { ShieldAlert, Sparkles, Package, ClipboardList, ScanBarcode, Utensils, Milk, HeartPulse, Users, Gift, MessageCircle, Sun } from "lucide-react";
+import { ShieldAlert, Sparkles, Package, ClipboardList, ScanBarcode, Utensils, Milk, Users, Gift, MessageCircle, Sun } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 
 const PAGES = [
   {
     title: "A little more peace of mind",
-    subtitle: "Start with Home, Products, and Alerts for your family's safety picture.",
+    subtitle: "Start with Home, Products, and Alerts for your family.",
     features: [
       { icon: ShieldAlert, title: "Recall Radar & alerts", body: "Review recent official baby-product recalls and matches for the products you've saved." },
       { icon: Package, title: "Your products, together", body: "Keep gear, sizes, purchase details, and replacement or expiration dates in one place." },
@@ -28,7 +28,6 @@ const PAGES = [
     title: "Support for your whole family",
     subtitle: "Your profile brings family settings, notifications, and help together.",
     features: [
-      { icon: HeartPulse, title: "Emergency information", body: "Keep important allergy, medication, and emergency contact details handy." },
       { icon: Gift, title: "Before you buy or reuse", body: "Use the registry and hand-me-down checks to review gear before adding it to your family." },
       { icon: Users, title: "Care together with Pro", body: "Add multiple children, share access with caregivers, import receipts, and export your saved records." },
       { icon: MessageCircle, title: "Settings & support", body: "Manage notification preferences, find help, and send us feedback or an idea." },
