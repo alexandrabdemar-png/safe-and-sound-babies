@@ -3,6 +3,7 @@ import { Loader2, PackageSearch, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { searchProductCatalog, type CatalogSearchResult } from "@/lib/searchProductCatalog";
+import { liveProductSearch } from "@/lib/liveProductSearch";
 import { INLINE_SPINNER_ATTR } from "@/lib/backgroundRequest";
 
 const DEBOUNCE_MS = 350;
@@ -13,7 +14,7 @@ type Props = {
 
 /**
  * Search bar — separate from barcode scanning. Searches the shared
- * product_catalog cache (name/brand) plus a live UPCitemdb keyword search,
+ * product_catalog (name/brand) plus a live search of outside product databases,
  * merged into one list. Picking a result hands it to the caller, which
  * (on this app's /products/new page) prefills the manual-add form so the
  * parent still confirms/edits details before saving — this reuses the
@@ -50,7 +51,7 @@ export function ProductCatalogSearch({ onPick }: Props) {
       inFlightRef.current?.abort();
       const controller = new AbortController();
       inFlightRef.current = controller;
-      searchProductCatalog(trimmed, { supabase, fetchImpl: fetch, signal: controller.signal })
+      searchProductCatalog(trimmed, { supabase, liveSearch: liveProductSearch, signal: controller.signal })
         .then((r) => {
           if (requestId !== requestIdRef.current) return;
           setResults(r);

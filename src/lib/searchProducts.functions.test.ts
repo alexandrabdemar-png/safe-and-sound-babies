@@ -209,3 +209,20 @@ describe("listingsToSearchResults — fallback when the AI finds nothing", () =>
     expect(guessSearchCategory("Mystery item")).toBe("");
   });
 });
+
+describe("listingsPrompt — real listings handed to the AI", () => {
+  it("adds nothing when no listing was found", async () => {
+    const { listingsPrompt } = await import("./searchProducts.functions");
+    expect(listingsPrompt([])).toBe("");
+  });
+
+  it("lists brand and exact name so a newer model is named correctly", async () => {
+    const { listingsPrompt } = await import("./searchProducts.functions");
+    const text = listingsPrompt([
+      { name: "Callisto G 360 Rotating All-in-One", brand: "CYBEX" },
+      { name: "Unbranded Seat", brand: null },
+    ]);
+    expect(text).toContain("- CYBEX — Callisto G 360 Rotating All-in-One");
+    expect(text).toContain("- Unbranded Seat");
+  });
+});

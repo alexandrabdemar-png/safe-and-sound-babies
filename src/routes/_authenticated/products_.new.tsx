@@ -45,6 +45,7 @@ import { useProGate } from "@/hooks/useProGate";
 
 import { CATEGORIES, guessCategoryFromText, type CategoryKey } from "@/lib/productCategories";
 import { searchProductCatalog, type CatalogSearchResult } from "@/lib/searchProductCatalog";
+import { liveProductSearch } from "@/lib/liveProductSearch";
 import { CategoryBadge } from "@/components/CategoryBadge";
 import { ProductInfoFooter } from "@/components/ProductInfoFooter";
 import { resolveCarSeatReplaceAt } from "@/lib/carSeatExpiration";
@@ -898,7 +899,7 @@ function ProductNameInput({
     }
     setLoading(true);
     const t = setTimeout(() => {
-      searchProductCatalog(q, { supabase, fetchImpl: fetch })
+      searchProductCatalog(q, { supabase, liveSearch: liveProductSearch })
         .catch(() => [] as CatalogSearchResult[])
         .then((r) => {
           if (requestId !== requestIdRef.current) return;

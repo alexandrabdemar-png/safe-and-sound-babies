@@ -2,6 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { createLovableAiGatewayProvider } from "@/lib/ai-gateway.server";
 import { generateText } from "ai";
+import { fetchProductListings } from "@/lib/productListings.server";
+import { mergeSearchResults, searchCatalogTable, type SupabaseLike } from "@/lib/searchProductCatalog";
 
 // Caps the text we forward to the AI gateway: long inputs burn credits and are
 // never legitimate product names.
@@ -47,7 +49,20 @@ Safe use duration reference:
 - Bouncers / swings: 1825 or at weight limit
 - Baby monitors: 3650
 
+The search may come with a list of real product listings. When a listing is the product that was searched for, use its exact product name and brand (drop colour or pack-size wording only if the search did not mention it) and list those matches first. Ignore listings that are a different product. Never invent a model that is neither in the listings nor one you are sure exists.
+
 Return ONLY a valid JSON array. No markdown fences, no explanation.`;
+
+/** Real listings as extra context for the AI, so new or niche models are named correctly. */
+export function listingsPrompt(
+  listings: Array<{ name: string; brand: string | null }>,
+): string {
+  if (listings.length === 0) return "";
+  const lines = listings
+    .slice(0, 12)
+    .map((l) => `- ${l.brand ? `${l.brand.slice(0, 60)} — ` : ""}${l.name.slice(0, 160)}`);
+  return `\n\nReal product listings found for this search:\n${lines.join("\n")}`;
+}
 
 /**
  * Extracts the JSON array substring from a raw LLM response. Despite the
@@ -265,9 +280,18 @@ export const searchProducts = createServerFn({ method: "POST" })
     }
     return { query };
   })
-  .handler(async ({ data }: { data: { query: string } }): Promise<ProductSearchResult[]> => {
+  .handler(async ({ data, context }): Promise<ProductSearchResult[]> => {
     const { query } = data;
     if (query.length < 2) return [];
+
+    // Real listings first: the saved product list plus the outside product
+    // databases. The AI names products from these instead of from memory
+    // alone, which is what missed newer models.
+    const [saved, outside] = await Promise.all([
+      searchCatalogTable(context.supabase as unknown as SupabaseLike, query).catch(() => []),
+      fetchProductListings(query).catch(() => []),
+    ]);
+    const known = mergeSearchResults(saved, outside);
 
     const apiKey = process.env.LOVABLE_API_KEY;
     if (!apiKey) throw new Error("LOVABLE_API_KEY not configured");
@@ -280,7 +304,10 @@ export const searchProducts = createServerFn({ method: "POST" })
           model: gateway(model),
           messages: [
             { role: "system", content: SYSTEM_PROMPT },
-            { role: "user", content: `Baby product search: "${query.trim()}"` },
+            {
+              role: "user",
+              content: `Baby product search: "${query.trim()}"${listingsPrompt(known)}`,
+            },
           ],
         });
         const results = parseSearchResponse(text);
@@ -294,7 +321,8 @@ export const searchProducts = createServerFn({ method: "POST" })
     // AI found nothing (or every model failed): fall back to real store
     // listings so a parent never sees "No matches" for a product that is
     // plainly on shelves. Only fetched here, to spare the shared quota.
-    const listings = await searchListingsByKeyword(query).catch(() => []);
+    const listings =
+      known.length > 0 ? known : await searchListingsByKeyword(query).catch(() => []);
     if (listings.length > 0) return listingsToSearchResults(listings);
     if (lastError) throw lastError instanceof Error ? lastError : new Error("Search failed");
     return [];

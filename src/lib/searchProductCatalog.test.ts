@@ -34,8 +34,17 @@ function makeSupabaseMock(rowsByColumn: Record<string, unknown[]>) {
   return { supabase, calls, limits, signals };
 }
 
-function jsonResponse(body: unknown, ok = true): Response {
-  return { ok, json: async () => body } as Response;
+type Item = { upc: string; title: string; brand?: string; category?: string; images?: string[] };
+// Stands in for the outside-database search: the listings it would return.
+function live(body: { items: Item[] }) {
+  return body.items.map((i) => ({
+    barcode: i.upc,
+    name: i.title,
+    brand: i.brand ?? null,
+    category: i.category ?? null,
+    imageUrl: null,
+    source: "upcitemdb",
+  }));
 }
 
 describe("escapeIlikePattern", () => {
@@ -121,24 +130,24 @@ describe("mergeSearchResults", () => {
 describe("searchProductCatalog orchestration", () => {
   it("returns [] for a too-short query without hitting the network or DB", async () => {
     const { supabase, calls } = makeSupabaseMock({});
-    const fetchImpl = vi.fn();
-    const result = await searchProductCatalog("a", { supabase, fetchImpl });
+    const liveSearch = vi.fn();
+    const result = await searchProductCatalog("a", { supabase, liveSearch });
     expect(result).toEqual([]);
     expect(calls).toHaveLength(0);
-    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(liveSearch).not.toHaveBeenCalled();
   });
 
   it("queries both name and brand columns with the same escaped pattern for a one-word query", async () => {
     const { supabase, calls } = makeSupabaseMock({});
-    const fetchImpl = vi.fn().mockResolvedValue(jsonResponse({ items: [] }));
-    await searchProductCatalog("50%off", { supabase, fetchImpl });
+    const liveSearch = vi.fn().mockResolvedValue(live({ items: [] }));
+    await searchProductCatalog("50%off", { supabase, liveSearch });
     expect(calls).toEqual([
       { column: "name", pattern: "%50\\%off%" },
       { column: "brand", pattern: "%50\\%off%" },
     ]);
   });
 
-  it("merges catalog and live UPCitemdb results", async () => {
+  it("merges catalog and live results", async () => {
     const { supabase } = makeSupabaseMock({
       name: [
         {
@@ -152,8 +161,8 @@ describe("searchProductCatalog orchestration", () => {
       ],
       brand: [],
     });
-    const fetchImpl = vi.fn().mockResolvedValue(
-      jsonResponse({
+    const liveSearch = vi.fn().mockResolvedValue(
+      live({
         items: [
           {
             upc: "222",
@@ -165,7 +174,7 @@ describe("searchProductCatalog orchestration", () => {
         ],
       }),
     );
-    const result = await searchProductCatalog("nuna", { supabase, fetchImpl });
+    const result = await searchProductCatalog("nuna", { supabase, liveSearch });
     expect(result.map((r) => r.barcode).sort()).toEqual(["111", "222"]);
   });
 
@@ -179,12 +188,12 @@ describe("searchProductCatalog orchestration", () => {
         }),
       }),
     };
-    const fetchImpl = vi
+    const liveSearch = vi
       .fn()
       .mockResolvedValue(
-        jsonResponse({ items: [{ upc: "333", title: "Still Works", images: [] }] }),
+        live({ items: [{ upc: "333", title: "Still Works", images: [] }] }),
       );
-    const result = await searchProductCatalog("still works", { supabase, fetchImpl });
+    const result = await searchProductCatalog("still works", { supabase, liveSearch });
     expect(result).toHaveLength(1);
     expect(result[0].name).toBe("Still Works");
   });
@@ -203,17 +212,17 @@ describe("searchProductCatalog orchestration", () => {
       ],
       brand: [],
     });
-    const fetchImpl = vi.fn().mockRejectedValue(new Error("network down"));
-    const result = await searchProductCatalog("cached item", { supabase, fetchImpl });
+    const liveSearch = vi.fn().mockRejectedValue(new Error("network down"));
+    const result = await searchProductCatalog("cached item", { supabase, liveSearch });
     expect(result).toHaveLength(1);
     expect(result[0].name).toBe("Cached Item");
   });
 
   it("adversarial: a query designed to look like extra filter syntax is treated as a plain literal string", async () => {
     const { supabase, calls } = makeSupabaseMock({});
-    const fetchImpl = vi.fn().mockResolvedValue(jsonResponse({ items: [] }));
+    const liveSearch = vi.fn().mockResolvedValue(live({ items: [] }));
     const hostile = 'x"),category.eq.formula,or(name.ilike."%';
-    await searchProductCatalog(hostile, { supabase, fetchImpl });
+    await searchProductCatalog(hostile, { supabase, liveSearch });
     // Passed through as a single bound .ilike() value on one column at a
     // time (never concatenated into a raw filter-expression string), so
     // there's no OR-clause/column-injection surface here to exploit —
@@ -225,43 +234,44 @@ describe("searchProductCatalog orchestration", () => {
   // the page-level timeout replaced the "Add a product" screen.
   it("caps rows fetched from the catalog per column", async () => {
     const { supabase, limits } = makeSupabaseMock({});
-    const fetchImpl = vi.fn().mockResolvedValue(jsonResponse({ items: [] }));
-    await searchProductCatalog("nuna pipa", { supabase, fetchImpl });
+    const liveSearch = vi.fn().mockResolvedValue(live({ items: [] }));
+    await searchProductCatalog("nuna pipa", { supabase, liveSearch });
     expect(limits.length).toBeGreaterThan(0);
     expect(limits.every((n) => n === CATALOG_ROWS_PER_COLUMN)).toBe(true);
   });
 
   it("skips the catalog table for 2-character queries the trigram index can't serve", async () => {
     const { supabase, calls } = makeSupabaseMock({});
-    const fetchImpl = vi.fn().mockResolvedValue(jsonResponse({ items: [] }));
-    await searchProductCatalog("ab", { supabase, fetchImpl });
+    const liveSearch = vi.fn().mockResolvedValue(live({ items: [] }));
+    await searchProductCatalog("ab", { supabase, liveSearch });
     expect(calls).toHaveLength(0);
-    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    // ...and too little typed to spend the outside databases' allowance on.
+    expect(liveSearch).not.toHaveBeenCalled();
   });
 
   it("tags every request as a background request so a slow search never replaces the page", async () => {
     const { supabase, signals } = makeSupabaseMock({});
-    const fetchImpl = vi.fn().mockResolvedValue(jsonResponse({ items: [] }));
-    await searchProductCatalog("nuna", { supabase, fetchImpl });
+    const liveSearch = vi.fn().mockResolvedValue(live({ items: [] }));
+    await searchProductCatalog("nuna", { supabase, liveSearch });
     expect(signals).toHaveLength(2);
     expect(signals.every(isBackgroundRequest)).toBe(true);
-    const liveSignal = fetchImpl.mock.calls[0][1].signal as AbortSignal;
+    const liveSignal = liveSearch.mock.calls[0][1] as AbortSignal;
     expect(isBackgroundRequest(liveSignal)).toBe(true);
   });
 
   it("aborting the caller's signal cancels the in-flight search", async () => {
     const { supabase, signals } = makeSupabaseMock({});
     let liveSignal: AbortSignal | undefined;
-    const fetchImpl = vi.fn((_url: string, init?: RequestInit) => {
-      liveSignal = init?.signal ?? undefined;
-      return new Promise<Response>((_resolve, reject) =>
-        liveSignal?.addEventListener("abort", () => reject(new Error("aborted"))),
+    const liveSearch = vi.fn((_query: string, signal: AbortSignal) => {
+      liveSignal = signal;
+      return new Promise<never>((_resolve, reject) =>
+        signal.addEventListener("abort", () => reject(new Error("aborted"))),
       );
-    }) as unknown as typeof fetch;
+    });
     const controller = new AbortController();
     const pending = searchProductCatalog("nuna", {
       supabase,
-      fetchImpl,
+      liveSearch,
       signal: controller.signal,
     });
     await new Promise((r) => setTimeout(r, 0));
@@ -309,23 +319,23 @@ describe("multi-word product search (munchkin high chair)", () => {
         }),
       }),
     };
-    const fetchImpl = vi.fn().mockResolvedValue(jsonResponse({ items: [] }));
-    const result = await searchProductCatalog("munchkin high chair", { supabase, fetchImpl });
+    const liveSearch = vi.fn().mockResolvedValue(live({ items: [] }));
+    const result = await searchProductCatalog("munchkin high chair", { supabase, liveSearch });
     expect(result.map((r) => r.name)).toEqual(["360 Cloud High Chair"]);
     expect(result[0].brand).toBe("Munchkin");
   });
 
   it("puts live results that match every typed word first", async () => {
     const { supabase } = makeSupabaseMock({});
-    const fetchImpl = vi.fn().mockResolvedValue(
-      jsonResponse({
+    const liveSearch = vi.fn().mockResolvedValue(
+      live({
         items: [
           { upc: "1", title: "Munchkin Bath Toy", brand: "Munchkin", images: [] },
           { upc: "2", title: "Munchkin 360 Cloud High Chair, Grey", brand: "Munchkin", images: [] },
         ],
       }),
     );
-    const result = await searchProductCatalog("munchkin high chair", { supabase, fetchImpl });
+    const result = await searchProductCatalog("munchkin high chair", { supabase, liveSearch });
     expect(result[0].barcode).toBe("2");
   });
 });

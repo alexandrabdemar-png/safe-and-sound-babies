@@ -2,10 +2,10 @@ import { logError } from "@/lib/sanitize-error";
 import { markBackgroundRequest } from "@/lib/backgroundRequest";
 import { matchScore } from "@/lib/foodSearchMatch";
 // Product search — separate from barcode scanning. Searches the shared
-// product_catalog cache by name/brand, plus a live call to UPCitemdb's own
-// search-by-keyword endpoint (the one configured free source whose API
-// actually supports text search rather than only barcode lookup), and
-// merges the two into one result list.
+// product_catalog by name/brand, plus a live search of the outside product
+// databases (passed in as `liveSearch`; in the app that is the server
+// function behind liveProductSearch.ts, because those databases refuse
+// requests sent straight from a browser), and merges the two into one list.
 
 export type CatalogSearchResult = {
   barcode: string | null;
@@ -25,7 +25,7 @@ type QueryResult = { data: unknown[] | null; error: unknown };
 type LimitedQuery = PromiseLike<QueryResult> & {
   abortSignal?: (signal: AbortSignal) => PromiseLike<QueryResult>;
 };
-type SupabaseLike = {
+export type SupabaseLike = {
   from: (table: string) => {
     select: (columns: string) => {
       ilike: (column: string, pattern: string) => { limit: (count: number) => LimitedQuery };
@@ -83,7 +83,8 @@ export function catalogPatterns(query: string): Array<{ column: "name" | "brand"
   return out;
 }
 
-async function searchCatalogTable(
+/** The saved product list (product_catalog) by name or brand, best matches first. */
+export async function searchCatalogTable(
   supabase: SupabaseLike,
   query: string,
   signal?: AbortSignal,
@@ -144,63 +145,34 @@ export function rankByQuery(query: string, results: CatalogSearchResult[]): Cata
     .map((x) => x.r);
 }
 
-async function searchUpcItemDbLive(
+/** Outside databases are only asked once there is enough typed to be worth their shared allowance. */
+export const LIVE_MIN_QUERY_LENGTH = 3;
+const LIVE_TIMEOUT_MS = 9000;
+
+export type LiveProductSearch = (query: string, signal: AbortSignal) => Promise<CatalogSearchResult[]>;
+
+async function searchLive(
   query: string,
-  fetchImpl: typeof fetch,
+  liveSearch: LiveProductSearch,
   signal?: AbortSignal,
 ): Promise<CatalogSearchResult[]> {
-  if (signal?.aborted) return [];
+  if (signal?.aborted || query.length < LIVE_MIN_QUERY_LENGTH) return [];
+  const controller = new AbortController();
+  markBackgroundRequest(controller.signal);
+  const timeout = setTimeout(() => controller.abort(), LIVE_TIMEOUT_MS);
+  const onAbort = () => controller.abort();
+  signal?.addEventListener("abort", onAbort, { once: true });
   try {
-    const controller = new AbortController();
-    markBackgroundRequest(controller.signal);
-    const timeout = setTimeout(() => controller.abort(), 5000);
-    const onAbort = () => controller.abort();
-    signal?.addEventListener("abort", onAbort, { once: true });
-    try {
-      const res = await fetchImpl(
-        `https://api.upcitemdb.com/prod/trial/search?s=${encodeURIComponent(query)}`,
-        {
-          signal: controller.signal,
-        },
-      );
-      if (!res.ok) {
-        // The free "trial" tier is quota-limited (and CORS/network issues
-        // land here too) — surface *why* nothing came back instead of
-        // silently returning [] and looking identical to "no matches
-        // exist." A 429 here specifically means the shared trial quota is
-        // exhausted, not that the product doesn't exist.
-        logError(
-          `[searchProductCatalog] UPCitemdb live search failed: HTTP ${res.status} for query "${query}"`,
-        );
-        return [];
-      }
-      const json = (await res.json()) as { items?: Array<Record<string, unknown>> };
-      const items = Array.isArray(json.items) ? json.items : [];
-      return items
-        .filter((item) => typeof item.title === "string" && item.title)
-        .slice(0, 15)
-        .map((item) => ({
-          barcode: typeof item.upc === "string" ? item.upc : null,
-          name: item.title as string,
-          brand: typeof item.brand === "string" ? item.brand : null,
-          category: typeof item.category === "string" ? item.category : null,
-          imageUrl:
-            Array.isArray(item.images) && typeof item.images[0] === "string"
-              ? (item.images[0] as string)
-              : null,
-          source: "upcitemdb",
-        }));
-    } finally {
-      clearTimeout(timeout);
-      signal?.removeEventListener("abort", onAbort);
-    }
+    const results = await liveSearch(query, controller.signal);
+    return Array.isArray(results) ? results : [];
   } catch (err) {
     // Superseded by a newer search — not a failure worth logging.
     if (signal?.aborted) return [];
-    // Network failure, CORS rejection, or the 5s abort — same silent-[]
-    // problem as the !res.ok branch above.
-    logError(`[searchProductCatalog] UPCitemdb live search threw for query "${query}":`, err);
+    logError(`[searchProductCatalog] live product search failed for query "${query}":`, err);
     return [];
+  } finally {
+    clearTimeout(timeout);
+    signal?.removeEventListener("abort", onAbort);
   }
 }
 
@@ -237,7 +209,7 @@ export function mergeSearchResults(
 
 export async function searchProductCatalog(
   query: string,
-  deps: { supabase: SupabaseLike; fetchImpl: typeof fetch; signal?: AbortSignal },
+  deps: { supabase: SupabaseLike; liveSearch: LiveProductSearch; signal?: AbortSignal },
 ): Promise<CatalogSearchResult[]> {
   const trimmed = query.trim();
   if (trimmed.length < 2) return [];
@@ -253,7 +225,7 @@ export async function searchProductCatalog(
   try {
     const [catalogResults, liveResults] = await Promise.all([
       searchCatalogTable(deps.supabase, trimmed, controller.signal).catch(() => []),
-      searchUpcItemDbLive(trimmed, deps.fetchImpl, controller.signal),
+      searchLive(trimmed, deps.liveSearch, controller.signal),
     ]);
     return mergeSearchResults(catalogResults, rankByQuery(trimmed, liveResults));
   } finally {
