@@ -7,7 +7,7 @@ import type { CapacitorConfig } from "@capacitor/cli";
 //
 // Override the hosted URL when testing against preview:
 //   CAP_SERVER_URL=https://id-preview--<id>.lovable.app bun run ios:sync
-const HOSTED_URL = process.env.CAP_SERVER_URL || "https://peace-of-mine.lovable.app";
+const HOSTED_URL = process.env.CAP_SERVER_URL || "https://peaceofminebaby.com";
 
 const config: CapacitorConfig = {
   appId: "com.peaceofmine.baby",
@@ -19,6 +19,10 @@ const config: CapacitorConfig = {
     androidScheme: "https",
     iosScheme: "https",
     allowNavigation: [
+      // The app's own primary address. The shell loads this directly, but
+      // www redirects here, so both have to be navigable.
+      "peaceofminebaby.com",
+      "www.peaceofminebaby.com",
       "peace-of-mine.lovable.app",
       "*.lovable.app",
       "*.supabase.co",
