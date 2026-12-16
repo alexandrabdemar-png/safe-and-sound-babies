@@ -869,12 +869,6 @@ function HomePage() {
           <h1 className="mt-2 font-display text-4xl font-semibold leading-tight tracking-tight text-foreground sm:text-5xl">
             {child?.name}
           </h1>
-          <p
-            className="mt-4 text-[10px] font-medium tracking-[0.12em] text-muted-foreground/50"
-            style={{ fontFamily: '"Inter", system-ui, sans-serif', textTransform: "uppercase" }}
-          >
-            Recommendations informed by AAP, CPSC, and other trusted safety guidance
-          </p>
           <HomeFeatureOverview userId={user.id} ready={!!child} />
         </div>
       </header>
@@ -1077,6 +1071,15 @@ function HomePage() {
           </section>
         )
       )}
+
+      <footer className="px-5 pt-6 sm:px-6">
+        <p
+          className="mx-auto max-w-md text-[10px] font-medium tracking-[0.12em] text-muted-foreground/50"
+          style={{ fontFamily: '"Inter", system-ui, sans-serif', textTransform: "uppercase" }}
+        >
+          Recommendations informed by AAP, CPSC, and other trusted safety guidance
+        </p>
+      </footer>
 
       <BottomNav />
     </div>
