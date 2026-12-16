@@ -16,6 +16,7 @@
 //
 // Each run is saved to `recall_health_checks` (trigger "independent_audit")
 // so it shows on the admin Recall system check page next to the SQL check.
+import "../_shared/appEmail.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import {
   fetchCpscRecentRecalls,

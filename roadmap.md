@@ -21,5 +21,7 @@
 - [ ] Check the flashlight button and camera on a physical iPhone (needs a new App Store build)
 - [x] Restore missing feedback storage; verify a real Help & Support idea submission, private access policy, and 21 feedback tests; remove the test message
 - [x] Add an idempotent owner-email fallback for feedback when support-inbox delivery fails; verify the saved row and owner send result
-- [ ] Enable feedback email delivery directly to peaceofminebaby@gmail.com (blocked: needs a verified sender domain and email configuration; messages save in feedback)
+- [x] Connect recall alerts, replacement reminders, caregiver invites, system-check alerts and feedback copies to the peaceofminebaby.com email sender
+- [ ] Confirm a real email arrives once peaceofminebaby.com finishes verifying (waiting on domain verification; until then feedback falls back to the owner notification)
+- [ ] Ship a new App Store build so iPhones register for push notifications (owner: Mac build and App Store submission)
 - [x] Expand the feature overview to three short pages on the first Home visit, with account-scoped dismissal and manual replay; test new/seen/error states, navigation, and phone layout (account flags simulated in browser checks)

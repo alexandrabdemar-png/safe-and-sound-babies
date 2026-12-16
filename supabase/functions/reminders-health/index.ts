@@ -6,6 +6,7 @@
 // and that push notifications are configured and reaching iPhones. Logic:
 // _shared/remindersHealth.ts. Saved to recall_health_checks (trigger
 // "reminders_check") and emailed to the team when anything needs a look.
+import "../_shared/appEmail.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { evaluateRemindersHealth, type HealthProduct } from "../_shared/remindersHealth.ts";
 import { hasAnyProSubscription, type SubscriptionRow } from "../_shared/subscription.ts";

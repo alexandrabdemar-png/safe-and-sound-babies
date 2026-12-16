@@ -10,12 +10,13 @@
 // writes the actual public.caregiver_access grant (Feature 4).
 //
 // Runs as an edge function (rather than a TanStack server function) so it
-// can use the RESEND_API_KEY / NOTIFY_FROM_EMAIL secrets already configured
+// can use the the app email service (_shared/appEmail.ts) secrets already configured
 // for this project's other notification code (supabase/functions/_shared/notify.ts)
 // without needing a second, separate env var setup in the main app's own
 // hosting environment.
 //
 // verify_jwt is enabled for this function (see supabase/config.toml).
+import "../_shared/appEmail.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import {
   generateInviteToken,
@@ -127,7 +128,7 @@ Deno.serve(async (req) => {
 
   const emailResult = await sendInviteEmail(
     fetch,
-    Deno.env.get("RESEND_API_KEY"),
+    Deno.env.get("LOVABLE_API_KEY"),
     Deno.env.get("NOTIFY_FROM_EMAIL") ?? "noreply@peace-of-mine.app",
     email,
     APP_URL,

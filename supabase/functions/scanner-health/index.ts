@@ -5,6 +5,7 @@
 // _shared/scannerHealth.ts. Saves each run to `recall_health_checks`
 // (trigger "scanner_check") so it appears on the admin System check page,
 // and emails the team when anything fails or warns.
+import "../_shared/appEmail.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { runScannerHealth } from "../_shared/scannerHealth.ts";
 import { emailCheckAlert } from "../_shared/checkAlert.ts";

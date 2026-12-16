@@ -24,8 +24,9 @@
 // owner-notification key live here, not in the main app's hosting environment.
 //
 // verify_jwt is enabled for this function (see supabase/config.toml).
+import "../_shared/appEmail.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { notifyOwner } from "npm:@lovable.dev/email-js@0.12.0";
+import { notifyOwner } from "npm:@lovable.dev/email-js@0.17.0";
 import {
   buildFeedbackEmail,
   parseScreenshots,
@@ -131,13 +132,14 @@ Deno.serve(async (req) => {
     context,
     screenshotCount: shots.attachments.length,
   });
-  const emailResult = await sendFeedbackEmail(fetch, Deno.env.get("RESEND_API_KEY"), {
+  const emailResult = await sendFeedbackEmail(fetch, Deno.env.get("LOVABLE_API_KEY"), {
     from: Deno.env.get("NOTIFY_FROM_EMAIL") ?? "noreply@peace-of-mine.app",
     to: FEEDBACK_RECIPIENT,
     replyTo: okToContact ? userEmail : null,
     subject,
     text,
     attachments: shots.attachments,
+    idempotencyKey: `feedback-support-${row.id}`,
   });
   if (!emailResult.ok) {
     console.warn("[submit-feedback] email delivery failed:", emailResult.reason);

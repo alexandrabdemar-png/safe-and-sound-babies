@@ -165,6 +165,8 @@ export async function sendApnsPush(
 // (logs a warning, returns ok:false) rather than throwing, consistent with
 // every other external-API call in this codebase, since a parent not
 // getting a recall email must never block or crash the rest of the batch.
+import { getAppEmailSender } from "./emailTransport.ts";
+
 export type EmailResult = { ok: boolean; reason?: string };
 
 export async function sendFallbackEmail(
@@ -174,7 +176,21 @@ export async function sendFallbackEmail(
   to: string,
   subject: string,
   bodyText: string,
+  extra: { label?: string; essential?: boolean; idempotencyKey?: string } = {},
 ): Promise<EmailResult> {
+  // The app's own email service (appEmail.ts) when the entrypoint loaded it;
+  // the direct Resend call below is the older path, kept for its tests.
+  const send = getAppEmailSender();
+  if (send) {
+    return send({
+      to,
+      subject,
+      text: bodyText,
+      label: extra.label ?? "safety-alert",
+      ...(extra.essential ? { essential: true } : {}),
+      ...(extra.idempotencyKey ? { idempotencyKey: extra.idempotencyKey } : {}),
+    });
+  }
   if (!apiKey) {
     console.warn("[notify] RESEND_API_KEY not configured — skipping email fallback for", to);
     return { ok: false, reason: "email_not_configured" };

@@ -31,10 +31,11 @@
 // (both provided automatically by the platform), plus optionally
 // APNS_KEY_ID / APNS_TEAM_ID / APNS_KEY_P8 / APNS_BUNDLE_ID /
 // APNS_ENVIRONMENT for native push, VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY /
-// VAPID_SUBJECT for browser Web Push, and RESEND_API_KEY / NOTIFY_FROM_EMAIL
+// VAPID_SUBJECT for browser Web Push, and the app email service (_shared/appEmail.ts)
 // for the email fallback. Missing config for any one channel degrades
 // gracefully — matches are still detected and recorded, just not delivered
 // on that channel until it's configured.
+import "../_shared/appEmail.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { runRecallBatch, type BatchProduct } from "../_shared/recallBatch.ts";
 import {
@@ -587,7 +588,7 @@ async function notifyAffectedUsers(
         }
       : null;
   const vapidJwtCache: VapidJwtCache = new Map();
-  const resendApiKey = Deno.env.get("RESEND_API_KEY");
+  const resendApiKey = Deno.env.get("LOVABLE_API_KEY");
   const fromAddress = Deno.env.get("NOTIFY_FROM_EMAIL") || "alerts@peaceofmine.app";
   const notifySkippedUnconfigured = !apnsConfig && !vapidConfig && !resendApiKey;
 

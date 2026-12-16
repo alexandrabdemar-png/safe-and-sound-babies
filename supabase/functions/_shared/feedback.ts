@@ -186,6 +186,8 @@ export function buildFeedbackEmail(
   return { subject, text: lines.join("\n") };
 }
 
+import { getAppEmailSender } from "./emailTransport.ts";
+
 export type EmailResult = { ok: boolean; reason?: string };
 
 /**
@@ -202,8 +204,22 @@ export async function sendFeedbackEmail(
     subject: string;
     text: string;
     attachments: FeedbackAttachment[];
+    idempotencyKey?: string;
   },
 ): Promise<EmailResult> {
+  // The app's own email service (appEmail.ts) when the entrypoint loaded it.
+  const send = getAppEmailSender();
+  if (send) {
+    return send({
+      to: opts.to,
+      subject: opts.subject,
+      text: opts.text,
+      label: "feedback",
+      replyTo: opts.replyTo,
+      attachments: opts.attachments,
+      ...(opts.idempotencyKey ? { idempotencyKey: opts.idempotencyKey } : {}),
+    });
+  }
   if (!apiKey) {
     console.warn("[feedback] RESEND_API_KEY not configured — cannot email feedback");
     return { ok: false, reason: "email_not_configured" };

@@ -82,5 +82,9 @@ export async function sendInviteEmail(
   role: "editor" | "viewer",
 ): Promise<EmailResult> {
   const { subject, text } = buildInviteEmail(appUrl, token, childNames, role);
-  return sendFallbackEmail(fetchImpl, resendApiKey, fromAddress, toEmail, subject, text);
+  return sendFallbackEmail(fetchImpl, resendApiKey, fromAddress, toEmail, subject, text, {
+    label: "caregiver-invite",
+    // The invitee needs this message to accept an invite a parent sent them.
+    essential: true,
+  });
 }

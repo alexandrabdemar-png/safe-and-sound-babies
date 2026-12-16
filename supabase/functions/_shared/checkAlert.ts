@@ -26,11 +26,12 @@ export async function emailCheckAlert(name: string, status: AuditStatus, checks:
   const { subject, text } = buildCheckAlert(name, status, checks);
   const res = await sendFallbackEmail(
     fetch,
-    Deno.env.get("RESEND_API_KEY"),
+    Deno.env.get("LOVABLE_API_KEY"),
     Deno.env.get("NOTIFY_FROM_EMAIL") ?? "noreply@peace-of-mine.app",
     CHECK_ALERT_RECIPIENT,
     subject,
     text,
+    { label: "system-check" },
   );
   if (!res.ok) console.warn(`[checkAlert] ${name} alert email failed:`, res.reason);
 }

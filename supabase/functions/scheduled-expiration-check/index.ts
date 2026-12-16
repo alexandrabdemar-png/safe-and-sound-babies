@@ -20,8 +20,9 @@
 // Requires (as Supabase secrets): SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
 // (both provided automatically by the platform), plus optionally
 // APNS_KEY_ID / APNS_TEAM_ID / APNS_KEY_P8 / APNS_BUNDLE_ID /
-// APNS_ENVIRONMENT for push, and RESEND_API_KEY / NOTIFY_FROM_EMAIL for the
+// APNS_ENVIRONMENT for push, and the app email service (_shared/appEmail.ts) for the
 // email fallback — same secrets scheduled-recall-check already needs.
+import "../_shared/appEmail.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import {
   findLifecycleMatches,
@@ -194,7 +195,7 @@ async function notifyAffectedUsers(
           environment: Deno.env.get("APNS_ENVIRONMENT") === "sandbox" ? "sandbox" : "production",
         }
       : null;
-  const resendApiKey = Deno.env.get("RESEND_API_KEY");
+  const resendApiKey = Deno.env.get("LOVABLE_API_KEY");
   const fromAddress = Deno.env.get("NOTIFY_FROM_EMAIL") || "alerts@peaceofmine.app";
   const notifySkippedUnconfigured = !apnsConfig && !resendApiKey;
 
