@@ -14,7 +14,7 @@ import jar from "@/assets/hd-babyfood.png";
 
 // Packaging wins over flavor: a banana pouch should look like a pouch.
 const FOOD_ART = [
-  { match: /\b(pouch(?:es)?|squeeze|puree|purée|applesauce)\b/i, url: pouch.url },
+  { match: /\b(pouch(?:es)?|squeeze|smart ?blends?|puree|purée|applesauce)\b/i, url: pouch.url },
   { match: /\b(puffs?|melts?|yogis|snacks?|bites?)\b/i, url: puffs.url },
   { match: /\b(crackers?|biscuits?|rusks?|wafers?|waffles?|wheels?|cookies?|teething biscuits?)\b/i, url: crackers.url },
   { match: /\b(cereal|oatmeal|oats?|oaty|porridge)\b/i, url: cereal.url },

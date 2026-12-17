@@ -26,7 +26,7 @@ import { Label } from "@/components/ui/label";
 import { ReportIssueButton } from "@/components/ReportIssueSheet";
 import { localDateToTimestamp, localISODate } from "@/lib/localDate";
 
-import { CATEGORIES, CATEGORY_BY_KEY, categoryFromLabel } from "@/lib/productCategories";
+import { CATEGORIES, CATEGORY_BY_KEY, categoryFromLabel, displayCategory } from "@/lib/productCategories";
 import { formatMonthYear, daysBetween } from "@/lib/predictions";
 import { requestGuidelines, useGuidelinesInFlight } from "@/lib/guidelinesInFlight";
 import { GUIDELINES_PRO_DESCRIPTION, GUIDELINES_PRO_FEATURE } from "@/lib/guidelineStatus";
@@ -229,7 +229,7 @@ function ProductDetailPage() {
   }
   if (!product) return null;
 
-  const cat = categoryFromLabel(product.category);
+  const cat = displayCategory(product.category, product.name);
   const Icon = cat?.icon ?? CATEGORY_BY_KEY.other.icon;
   const added = product.added_at
     ? new Date(product.added_at).toLocaleDateString(undefined, {
