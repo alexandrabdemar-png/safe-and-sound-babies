@@ -14,7 +14,7 @@ import { CategoryBadge } from "@/components/CategoryBadge";
 import { productIllustration } from "@/lib/foodIllustrations";
 
 import { formatMonthYear, isOverdue } from "@/lib/predictions";
-import { CATEGORY_BY_KEY, categoryFromLabel, type CategoryKey } from "@/lib/productCategories";
+import { CATEGORY_BY_KEY, categoryFromLabel, displayCategory, type CategoryKey } from "@/lib/productCategories";
 import { isOnboardingPlaceholderProduct } from "@/lib/onboardingPlaceholderProduct";
 import { guidelineCaption } from "@/lib/guidelineStatus";
 import { requestGuidelines, useGuidelinesInFlight } from "@/lib/guidelinesInFlight";
@@ -210,8 +210,8 @@ function ProductCard({
   subscriptionLoading: boolean;
   inFlight: boolean;
 }) {
-  const cat = categoryFromLabel(product.category) ?? CATEGORY_BY_KEY.other;
-  const meta = [product.brand, product.size, cat?.label ?? product.category].filter(Boolean).join(" · ");
+  const cat = displayCategory(product.category, product.name);
+  const meta = [product.brand, product.size, cat.label].filter(Boolean).join(" · ");
 
   const replaceDate = product.predicted_replacement_date ?? product.replace_at;
   const caption = guidelineCaption({

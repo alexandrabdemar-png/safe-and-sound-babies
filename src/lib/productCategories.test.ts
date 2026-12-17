@@ -137,3 +137,18 @@ describe("guessCategoryFromText — walkers", () => {
     expect(guessCategoryFromText("UPPAbaby Vista stroller")).toBe("stroller");
   });
 });
+
+import { displayCategory as _displayCategory, guessCategoryFromText as _guess } from "./productCategories";
+describe("pouches", () => {
+  it("guesses pouches and Smart Blends as baby food", () => {
+    expect(_guess("Once Upon a Farm Smart Blends Banana Mango")).toBe("baby_food");
+    expect(_guess("Organic Apple Pouch")).toBe("baby_food");
+    expect(_guess("Diaper wet bag pouch")).toBe("diaper");
+    expect(_guess("ergoPouch sleep sack")).toBe("sleep_sack");
+  });
+  it("shows a pouch saved as Other under Baby Food, but keeps real categories", () => {
+    expect(_displayCategory("Other", "Once Upon a Farm Smart Blends Pouch").key).toBe("baby_food");
+    expect(_displayCategory("Crib", "Apple pouch crib mobile").key).toBe("crib");
+    expect(_displayCategory("Other", "Mystery thing").key).toBe("other");
+  });
+});

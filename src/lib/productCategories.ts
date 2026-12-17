@@ -123,6 +123,19 @@ export function categoryFromLabel(label: string | null | undefined): (typeof CAT
   return CATEGORIES.find((c) => c.label.toLowerCase() === lc || c.key === lc);
 }
 
+/**
+ * Category to show for a saved product. Products saved as "Other" (or with an
+ * unknown label) before the guesser knew a word — e.g. a food pouch — are shown
+ * under the category their name points to. Presentation only: the stored
+ * category is untouched.
+ */
+export function displayCategory(label: string | null | undefined, name: string): (typeof CATEGORIES)[number] {
+  const saved = categoryFromLabel(label);
+  if (saved && saved.key !== "other") return saved;
+  const guessed = guessCategoryFromText(name);
+  return guessed ? CATEGORY_BY_KEY[guessed] : saved ?? CATEGORY_BY_KEY.other;
+}
+
 export function guessCategoryFromText(text: string): CategoryKey | "" {
   const hay = text.toLowerCase();
   if (/car ?seat/.test(hay)) return "car_seat";
@@ -142,13 +155,15 @@ export function guessCategoryFromText(text: string): CategoryKey | "" {
   if (/pacifier|soother|binky|dummy/.test(hay)) return "pacifier";
   if (/formula/.test(hay)) return "formula";
   if (/breast ?milk/.test(hay)) return "breast_milk";
-  if (/baby food|puree|stage [1-4]/.test(hay)) return "baby_food";
+  if (/baby food|puree|stage [1-4]|smart ?blends?/.test(hay)) return "baby_food";
   if (/toothbrush|tooth ?brush/.test(hay)) return "toothbrush";
   if (/\bvitamins?\b|\bprenatals?\b|pre-?natal|\bsupplements?\b|\bprobiotics?\b|\bmultivitamins?\b|vitamin ?d ?drops?|\bdha\b|\bgripe water\b|\bfolic acid\b|\biron drops?\b/.test(hay)) return "vitamins";
   if (/baby ?bottle|bottle ?(warmer|brush)|\bbottles?\b|sippy ?cup/.test(hay)) return "bottle";
   if (/\bbath\b|bathtub|bath ?(tub|seat|toy)|baby ?(soap|shampoo|wash|lotion)|shampoo/.test(hay)) return "bath";
   if (/\bdiapers?\b|\bwipes?\b|diaper ?(bag|pail|cream|rash)/.test(hay)) return "diaper";
   if (/teether|teething/.test(hay)) return "teether";
+  // After diapers/sleep sacks so a "wet bag pouch" or ergoPouch stays put.
+  if (/\b(food |squeeze |snack )?pouch(es)?\b|\bsqueeze\b/.test(hay)) return "baby_food";
   if (/\btoys?\b|\bblocks?\b|\brattle\b|\bmarkers?\b|\bcrayons?\b|\bplay-?doh\b|finger ?paints?/.test(hay)) return "toys";
   return "";
 }
