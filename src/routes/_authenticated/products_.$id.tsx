@@ -32,6 +32,8 @@ import { requestGuidelines, useGuidelinesInFlight } from "@/lib/guidelinesInFlig
 import { GUIDELINES_PRO_DESCRIPTION, GUIDELINES_PRO_FEATURE } from "@/lib/guidelineStatus";
 import { openProGate, useProGate } from "@/hooks/useProGate";
 import { ProductInfoFooter } from "@/components/ProductInfoFooter";
+import { CategoryBadge } from "@/components/CategoryBadge";
+import { productIllustration } from "@/lib/foodIllustrations";
 import {
   recallFallbackUrl,
   recallSourceLabel,
@@ -339,9 +341,17 @@ function ProductDetailPage() {
 
           {/* Header */}
           <div className="flex items-start gap-3">
-            <div className="h-20 w-20 rounded-2xl bg-sand/50 flex items-center justify-center">
-              <Icon className="h-7 w-7 text-accent" />
-            </div>
+            {cat?.key === "baby_food" ? (
+              <CategoryBadge
+                icon={Icon}
+                illustration={productIllustration(product.name, cat.key, cat.illustration)}
+                className="h-20 w-20"
+              />
+            ) : (
+              <div className="h-20 w-20 rounded-2xl bg-sand/50 flex items-center justify-center">
+                <Icon className="h-7 w-7 text-accent" />
+              </div>
+            )}
             <div className="min-w-0 flex-1">
               <h1 className="font-display text-2xl font-semibold tracking-tight">{product.name}</h1>
               <p className="font-body text-sm text-muted-foreground">

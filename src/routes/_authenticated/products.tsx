@@ -11,6 +11,7 @@ import { useActiveChild } from "@/hooks/useActiveChild";
 import { useProGate } from "@/hooks/useProGate";
 import { ProductInfoFooter } from "@/components/ProductInfoFooter";
 import { CategoryBadge } from "@/components/CategoryBadge";
+import { productIllustration } from "@/lib/foodIllustrations";
 
 import { formatMonthYear, isOverdue } from "@/lib/predictions";
 import { CATEGORY_BY_KEY, categoryFromLabel, type CategoryKey } from "@/lib/productCategories";
@@ -235,7 +236,7 @@ function ProductCard({
         <div className="flex items-start gap-3">
           <CategoryBadge
             icon={cat.icon}
-            illustration={cat.illustration}
+            illustration={productIllustration(product.name, cat.key, cat.illustration)}
             className="h-14 w-14"
           />
           <div className="min-w-0 flex-1">

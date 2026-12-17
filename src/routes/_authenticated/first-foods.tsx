@@ -20,6 +20,8 @@ import {
   X,
 } from "lucide-react";
 import { BottomNav } from "@/components/BottomNav";
+import { CategoryBadge } from "@/components/CategoryBadge";
+import { foodIllustration } from "@/lib/foodIllustrations";
 import { friendlyError } from "@/lib/errors";
 import { BarcodeScanner } from "@/components/BarcodeScanner";
 import { lookupFoodBarcode, type SavedBarcode } from "@/lib/barcodeLookup";
@@ -1086,6 +1088,11 @@ function FirstFoodsPage() {
                 <div className="rounded-3xl border border-border/60 bg-card divide-y divide-border/40">
                   {g.items.map((f) => (
                     <div key={f.id} className="flex items-start gap-3 px-4 py-3">
+                      <CategoryBadge
+                        icon={Utensils}
+                        illustration={foodIllustration(parseFoodName(f.food_name).base)}
+                        className="h-11 w-11"
+                      />
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <p className="font-body text-sm font-medium text-foreground">

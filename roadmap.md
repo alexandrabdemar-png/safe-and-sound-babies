@@ -4,6 +4,7 @@
 - [x] Investigate Apple subscription discovery; repair hidden lookup failures and add native build preflight (rejected archive unavailable)
 - [x] Verify purchase fixes with automated tests and signed-in web pricing checks (physical StoreKit purchase remains below)
 - [ ] Complete physical-iPhone sandbox recording and App Store resubmission (requires owner’s device and Apple account)
+- [x] Add and verify twelve matching food illustrations in Products and Food Log without changing safety rules.
 
 - [x] Receipt import for products/foods (Pro, with recall-accuracy warning)
 - [x] Bound email authentication to 10 seconds and preserve webview sessions
