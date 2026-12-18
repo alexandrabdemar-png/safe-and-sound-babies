@@ -36,6 +36,10 @@ describe("CATEGORIES / CATEGORY_BY_KEY integrity", () => {
     expect(CATEGORY_BY_KEY.toys.illustration).toBeTruthy();
   });
 
+  it("shows the basket illustration for Other instead of the old cardboard box", () => {
+    expect(CATEGORY_BY_KEY.other.illustration).toContain("other-basket.png");
+  });
+
   it("activity_center and toys use distinct illustrations — they must not share the blocks image", () => {
     // Regression: an earlier version of this file reused the "Toys" blocks
     // illustration for the *Activity center* category, so two different
