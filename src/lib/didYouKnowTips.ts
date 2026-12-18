@@ -126,7 +126,7 @@ const RAW: Raw[] = [
   ["Did you know? It's okay to ask other parents whether there are firearms in the home before a playdate — many families appreciate it.", 24, 999, S.aap],
 
   // ── Gear & products ──
-  ["Did you know? Secondhand baby gear can be a great value — searching its model on cpsc.gov for recalls first only takes a minute.", 0, 999, S.cpsc],
+  ["Did you know? Secondhand baby gear can be a great value — adding it to Products here with its brand and model lets the app watch recall notices for it.", 0, 999, S.cpsc],
   ["Did you know? High chair straps work best with both the waist and crotch strap buckled, even when there's a tray.", 4, 36, S.cpsc],
   ["Did you know? Strollers are safest with the brake on whenever you stop, and bags hung on handles can tip lightweight models.", 0, 48, S.cpsc],
   ["Did you know? For baby carriers, the \"TICKS\" guide helps: Tight, In view, Close enough to kiss, Keep chin off chest, Supported back.", 0, 24, S.cpsc],

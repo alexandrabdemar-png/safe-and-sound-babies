@@ -465,14 +465,19 @@ function excluding(pool: SafetyTip[], matches: (t: SafetyTip) => boolean): Safet
 // noticeably faster than the old weekly cadence's ~11-week lap. Acceptable
 // here since every tip is evergreen advisory content, not something that
 // goes stale, but worth knowing if the pool ever needs to grow.
-export function selectDailyTip(
+/**
+ * Every tip that fits this household today: age-appropriate when the age
+ * is known, in season, and not about a home feature the family said they
+ * don't have. Shared by selectDailyTip and the product/milestone
+ * personalization in personalizedTip.ts so both honor the same exclusions.
+ */
+export function dailyTipPool(
   ageMonths: number | null,
-  dayIndex: number,
   hasStairs?: boolean | null,
   homeType?: string | null,
   hasPool?: boolean | null,
   month: number = new Date().getMonth() + 1,
-): SafetyTip {
+): SafetyTip[] {
   // ageMonths is null when the child's age isn't known (the app no longer
   // collects date of birth) — skip age filtering entirely rather than
   // guessing, same graceful-degradation path already used when age
@@ -482,15 +487,30 @@ export function selectDailyTip(
       ? []
       : SAFETY_TIPS.filter((t) => ageMonths >= t.minMonths && ageMonths <= t.maxMonths);
   let pool = ageTips.length > 0 ? ageTips : SAFETY_TIPS;
-  // Seasonal tips only appear in their months; every third day features
-  // an in-season tip when one exists so the card feels timely.
   pool = excluding(pool, (t) => !!t.months && !t.months.includes(month));
-  const seasonal = pool.filter((t) => t.months?.includes(month));
-  if (seasonal.length > 0 && dayIndex % 3 === 0) pool = seasonal;
   if (hasStairs === false) pool = excluding(pool, (t) => /stair/i.test(t.text));
   if (homeType === "apartment") pool = excluding(pool, (t) => HOUSE_ONLY_PATTERN.test(t.text));
   if (hasPool === false) pool = excluding(pool, (t) => HOME_POOL_ONLY_PATTERN.test(t.text));
-  return pool[dayIndex % pool.length];
+  return pool;
+}
+
+export function selectDailyTip(
+  ageMonths: number | null,
+  dayIndex: number,
+  hasStairs?: boolean | null,
+  homeType?: string | null,
+  hasPool?: boolean | null,
+  month: number = new Date().getMonth() + 1,
+  /** Tip ids to leave out (already rotating elsewhere); never empties the pool. */
+  exclude?: ReadonlySet<string>,
+): SafetyTip {
+  let pool = dailyTipPool(ageMonths, hasStairs, homeType, hasPool, month);
+  if (exclude && exclude.size > 0) pool = excluding(pool, (t) => exclude.has(t.id));
+  // Seasonal tips only appear in their months; every third day features
+  // an in-season tip when one exists so the card feels timely.
+  const seasonal = pool.filter((t) => t.months?.includes(month));
+  if (seasonal.length > 0 && dayIndex % 3 === 0) pool = seasonal;
+  return pool[dayIndex % pool.length] as SafetyTip;
 }
 
 // A day index that increments by exactly 1 every calendar day, forever —

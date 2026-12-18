@@ -33,7 +33,8 @@ import { recallRadarQueryOptions } from "@/lib/recallRadarQuery";
 import { buildRecallTip } from "@/lib/recallTip";
 import { checkCriticalRecalls } from "@/lib/recallCheck";
 import { recordProductRecall } from "@/lib/recallRecord.functions";
-import { selectDailyTip, dayIndexFromDate, dayKey as getTipDayKey } from "@/lib/safetyTips";
+import { dayIndexFromDate, dayKey as getTipDayKey } from "@/lib/safetyTips";
+import { selectPersonalizedTip } from "@/lib/personalizedTip";
 import { WHATS_NEW, LATEST_VERSION, whatsNewDismissalKey } from "@/lib/whatsNew";
 import { fetchMilestonesResilient } from "@/lib/momentIcons";
 import { getMilestoneKey } from "@/lib/momentSafetyTips";
@@ -297,7 +298,7 @@ function HomePage() {
             .or(`replace_at.lte.${horizon30Str},predicted_replacement_date.lte.${horizon30Str}`),
           supabase
             .from("products")
-            .select("id, category, purchased_at, size")
+            .select("id, category, purchased_at, size, created_at")
             .or(`child_id.eq.${c.id},child_id.is.null`),
           supabase.from("insight_dismissals").select("rule_id, action, until").eq("child_id", c.id),
           supabase
@@ -670,6 +671,20 @@ function HomePage() {
     setWhatsNewDismissed(true);
   }
 
+  // Today's tip, leaning on what this family has saved: their products
+  // and the milestones they've logged. Falls back to the general rotation
+  // when nothing they've added has matching guidance.
+  function pickDailyTip() {
+    return selectPersonalizedTip({
+      products,
+      milestones: loggedMilestoneKeys,
+      dayIndex: dayIndexFromDate(),
+      hasStairs: homeProfile?.has_stairs,
+      homeType: homeProfile?.home_type,
+      hasPool: homeProfile?.has_pool,
+    });
+  }
+
   async function markTipDone() {
     const dk = getTipDayKey();
     try {
@@ -683,15 +698,7 @@ function HomePage() {
         data: { session: sess },
       } = await supabase.auth.getSession();
       if (!sess?.user) return;
-      const tip = child
-        ? buildRecallTip(radar.data?.recalls) ?? selectDailyTip(
-            null,
-            dayIndexFromDate(),
-            homeProfile?.has_stairs,
-            homeProfile?.home_type,
-            homeProfile?.has_pool,
-          )
-        : null;
+      const tip = child ? buildRecallTip(radar.data?.recalls) ?? pickDailyTip().tip : null;
       // completed_tips.week_key predates the daily cadence and still has
       // that name in the database — it's just a plain text dedup key
       // column, now holding a YYYY-MM-DD day key instead of an ISO week
@@ -798,15 +805,10 @@ function HomePage() {
   // Daily safety tip
   const alertsPaused = notifPrefs.paused_until && new Date(notifPrefs.paused_until) > new Date();
   const showTipCard = !alertsPaused && !tipCompleted;
-  const dailyTip =
-    buildRecallTip(radar.data?.recalls) ??
-    selectDailyTip(
-      null,
-      dayIndexFromDate(),
-      homeProfile?.has_stairs,
-      homeProfile?.home_type,
-      homeProfile?.has_pool,
-    );
+  const recallTip = buildRecallTip(radar.data?.recalls);
+  const personalTip = recallTip ? null : pickDailyTip();
+  const dailyTip = recallTip ?? personalTip?.tip;
+  const dailyTipReason = personalTip?.reason ?? null;
 
   // Low-urgency, informational nudges — daily tip, what's-new — get
   // bundled into a single compact digest once 2+ are active at the same
@@ -823,7 +825,12 @@ function HomePage() {
       key: "tip",
       summary: "Today's safety tip",
       render: () => (
-        <DailySafetyTipCard tip={dailyTip} onDone={markTipDone} showSuccess={tipSuccess} />
+        <DailySafetyTipCard
+          tip={dailyTip}
+          reason={dailyTipReason}
+          onDone={markTipDone}
+          showSuccess={tipSuccess}
+        />
       ),
     });
   }
@@ -1414,10 +1421,12 @@ export function RecallRadarCard({
 // ── Daily Safety Tip Card ───────────────────────────────────────────────────
 function DailySafetyTipCard({
   tip,
+  reason,
   onDone,
   showSuccess,
 }: {
   tip: { id: string; text: string; source?: { label: string; url: string } };
+  reason: string | null;
   onDone: () => void;
   showSuccess: boolean;
 }) {
@@ -1441,6 +1450,9 @@ function DailySafetyTipCard({
               tip.text
             )}
           </p>
+          {reason && (
+            <p className="mt-1.5 font-body text-xs text-muted-foreground">{reason}</p>
+          )}
           <div className="mt-3 flex items-center gap-2">
             <Button
               size="sm"
