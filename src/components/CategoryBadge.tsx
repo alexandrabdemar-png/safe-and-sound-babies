@@ -24,11 +24,13 @@ export function CategoryBadge({
         <img
           src={illustration}
           alt=""
-          className="h-full w-full object-contain p-1"
+          className="product-illustration h-full w-full object-contain p-1"
+          width={256}
+          height={256}
           loading="lazy"
         />
       ) : (
-        <Icon className="h-[55%] w-[55%] text-accent" />
+        <Icon className="h-[55%] w-[55%] text-primary" />
       )}
     </span>
   );

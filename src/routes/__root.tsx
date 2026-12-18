@@ -134,6 +134,21 @@ function RootShell({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: NATIVE_APP_DETECT_SCRIPT }} />
       </head>
       <body>
+        {/* One ink treatment for all hand-drawn art; leave photos and the launch logo alone. */}
+        <svg width="0" height="0" aria-hidden="true" className="pointer-events-none absolute">
+          <defs>
+            <filter id="product-blue-ink" colorInterpolationFilters="sRGB">
+              <feColorMatrix type="saturate" values="0" />
+              <feComponentTransfer>
+                <feFuncR type="linear" slope="3" intercept="-2" />
+                <feFuncG type="linear" slope="3" intercept="-2" />
+                <feFuncB type="linear" slope="3" intercept="-2" />
+                <feFuncA type="gamma" amplitude="1" exponent="0.5" offset="0" />
+              </feComponentTransfer>
+              <feColorMatrix type="matrix" values="0.655 0 0 0 0.345  0.576 0 0 0 0.424  0.494 0 0 0 0.506  0 0 0 1 0" />
+            </filter>
+          </defs>
+        </svg>
         {children}
         <Scripts />
       </body>

@@ -11,6 +11,7 @@ import carrot from "@/assets/food-carrot.png.asset.json";
 import egg from "@/assets/food-egg.png.asset.json";
 import pasta from "@/assets/food-pasta.png.asset.json";
 import jar from "@/assets/hd-babyfood.png";
+import { toyIllustration } from "./toyIllustrations";
 
 // Packaging wins over flavor: a banana pouch should look like a pouch.
 const FOOD_ART = [
@@ -35,5 +36,7 @@ export function foodIllustration(name: string): string {
 
 /** Do not give non-food gear a food icon just because its name contains a flavor. */
 export function productIllustration(name: string, categoryKey: string, fallback?: string): string | undefined {
-  return categoryKey === "baby_food" ? foodIllustration(name) : fallback;
+  if (categoryKey === "baby_food") return foodIllustration(name);
+  if (categoryKey === "toys" || categoryKey === "bath") return toyIllustration(name, fallback);
+  return fallback;
 }

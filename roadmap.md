@@ -26,3 +26,4 @@
 - [ ] Confirm a real email arrives once peaceofminebaby.com finishes verifying (waiting on domain verification; until then feedback falls back to the owner notification)
 - [ ] Ship a new App Store build so iPhones register for push notifications (owner: Mac build and App Store submission)
 - [x] Expand the feature overview to three short pages on the first Home visit, with account-scoped dismissal and manual replay; test new/seen/error states, navigation, and phone layout (account flags simulated in browser checks)
+- [x] Unify product and interface icons in medium-weight blue; add eight name-matched toy illustrations and verify desktop/phone views.

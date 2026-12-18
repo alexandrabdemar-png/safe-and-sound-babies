@@ -271,6 +271,27 @@
   from { opacity: 0; transform: translateY(10px); }
   to   { opacity: 1; transform: translateY(0); }
 }
+
+/* Consistent medium-weight blue, with semantic warnings and reversed buttons preserved. */
+:where(svg.lucide, svg.app-icon) {
+  stroke-width: 2.25;
+  color: var(--primary);
+}
+:where([class*="text-white"], [class*="text-primary-foreground"], [class*="text-destructive"], [class*="text-success"], [class*="text-warning"], [class*="text-amber"], [class*="text-green"], [class*="text-red"])
+  :where(svg.lucide, svg.app-icon) {
+  color: inherit;
+}
+:where(svg.lucide, svg.app-icon):is([class*="text-white"], [class*="text-primary-foreground"]) { color: var(--primary-foreground); }
+:where(svg.lucide, svg.app-icon):is([class*="text-destructive"], [class*="text-red"]) { color: var(--destructive); }
+:where(svg.lucide, svg.app-icon):is([class*="text-success"], [class*="text-green"]) { color: var(--sage); }
+:where(svg.lucide, svg.app-icon):is([class*="text-warning"], [class*="text-amber"]) { color: var(--amber); }
+
+.product-illustration,
+img[src*="hd-"],
+img[src*="food-"] ,
+img[src*="toy-"] {
+  filter: url("#product-blue-ink");
+}
 @keyframes fadeIn {
   from { opacity: 0; }
   to   { opacity: 1; }

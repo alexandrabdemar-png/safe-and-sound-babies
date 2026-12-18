@@ -341,7 +341,7 @@ function ProductDetailPage() {
 
           {/* Header */}
           <div className="flex items-start gap-3">
-            {cat?.key === "baby_food" ? (
+            {cat ? (
               <CategoryBadge
                 icon={Icon}
                 illustration={productIllustration(product.name, cat.key, cat.illustration)}
