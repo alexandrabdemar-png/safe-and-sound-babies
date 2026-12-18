@@ -28,3 +28,4 @@
 - [x] Expand the feature overview to three short pages on the first Home visit, with account-scoped dismissal and manual replay; test new/seen/error states, navigation, and phone layout (account flags simulated in browser checks)
 - [x] Unify product and interface icons in medium-weight blue; add eight name-matched toy illustrations and verify desktop/phone views.
 - [x] Replace the "Other" box illustration with a hand-drawn basket and add twelve more name-matched toy illustrations (racing car, building blocks, magnetic tiles, stacking cups, xylophone, puzzle, doll, train, drum, kite, boat, rocking horse).
+- [x] Swap the "Other" illustration from the basket to a hand-drawn label tag, remove the unused basket asset, and verify the tag renders for Other products in the signed-in app.

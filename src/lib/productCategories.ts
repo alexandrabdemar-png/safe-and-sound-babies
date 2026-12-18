@@ -29,7 +29,7 @@ import illoActivityCenter from "@/assets/hd-activitycenter.png";
 import illoBabyGate from "@/assets/hd-babygate.png";
 import illoMonitor from "@/assets/hd-monitor.png";
 import illoToothbrush from "@/assets/hd-toothbrush.png";
-import illoOther from "@/assets/other-basket.png.asset.json";
+import illoOther from "@/assets/other-tag.png.asset.json";
 import illoBottle from "@/assets/hd-bottle.png";
 import illoBath from "@/assets/hd-bath.png";
 import illoDiaper from "@/assets/hd-diaper.png";
