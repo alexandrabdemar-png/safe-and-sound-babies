@@ -4,8 +4,6 @@ import { addLocalDays, localDateToTimestamp, localISODate } from "@/lib/localDat
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import {
   Component,
-  lazy,
-  Suspense,
   useEffect,
   useMemo,
   useRef,
@@ -13,7 +11,6 @@ import {
   type ReactNode,
 } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { validateBarcode } from "@/lib/barcodeValidation";
 import { toast } from "sonner";
 import {
   AlertTriangle,
@@ -41,11 +38,8 @@ import {
   SheetDescription,
 } from "@/components/ui/sheet";
 import { useActiveChild } from "@/hooks/useActiveChild";
-import { useProGate } from "@/hooks/useProGate";
 
-import { CATEGORIES, guessCategoryFromText, type CategoryKey } from "@/lib/productCategories";
-import { searchProductCatalog, type CatalogSearchResult } from "@/lib/searchProductCatalog";
-import { liveProductSearch } from "@/lib/liveProductSearch";
+import { CATEGORIES, type CategoryKey } from "@/lib/productCategories";
 import { CategoryBadge } from "@/components/CategoryBadge";
 import { ProductInfoFooter } from "@/components/ProductInfoFooter";
 import { resolveCarSeatReplaceAt } from "@/lib/carSeatExpiration";
@@ -73,10 +67,6 @@ async function runLookupGuidelines(productId: string): Promise<void> {
   // accounts get a "pro_required" outcome, which needs no handling here.
   await requestGuidelines(productId);
 }
-
-const BarcodeScanner = lazy(() =>
-  import("@/components/BarcodeScanner").then((m) => ({ default: m.BarcodeScanner })),
-);
 
 // ─── Error boundary for AI search ────────────────────────────────────────────
 
@@ -130,7 +120,6 @@ function formatDate(iso: string) {
 
 function NewProductPage() {
   const navigate = useNavigate();
-  const { requirePro } = useProGate();
 
   const { activeChildId, children: childOptions } = useActiveChild();
   const [saving, setSaving] = useState(false);
@@ -142,7 +131,6 @@ function NewProductPage() {
   const [formChildId, setFormChildId] = useState<string | null>(null);
   const [brand, setBrand] = useState(prefill.brand ?? "");
   const [barcode, setBarcode] = useState("");
-  const [scannerOpen, setScannerOpen] = useState(false);
   const [purchasedAt, setPurchasedAt] = useState(toISODate(new Date()));
   const [carSeatExpiry, setCarSeatExpiry] = useState("");
   const [carSeatManufactureDate, setCarSeatManufactureDate] = useState("");
@@ -266,44 +254,30 @@ function NewProductPage() {
 
       <main className="flex-1 px-5 sm:px-6">
         <div className="mx-auto max-w-md space-y-6">
-          {/* Scan a barcode — fastest path when the product is in hand */}
-          <Button
-            asChild
-            variant="outline"
-            className="h-12 w-full gap-2 rounded-2xl border-primary/25 bg-card font-body text-sm font-semibold text-foreground"
-          >
-            <Link to="/products/scan">
-              <ScanLine className="h-4 w-4 text-primary" /> Scan a barcode instead
-            </Link>
-          </Button>
-
-          {/* No barcode or name on it (e.g. a hand-me-down walker): identify from a photo. Pro. */}
-          <Button
-            asChild
-            variant="outline"
-            className="-mt-3 h-12 w-full gap-2 rounded-2xl border-primary/25 bg-card font-body text-sm font-semibold text-foreground"
-          >
-            <Link to="/products/identify">
-              <Camera className="h-4 w-4 text-primary" /> No barcode? Show us a photo
-            </Link>
-          </Button>
-
           {/* AI Product Search — primary flow */}
           <SearchErrorBoundary>
             <ProductSearchAI onPick={(r) => setSheetProduct(r)} />
           </SearchErrorBoundary>
 
-          <p className="-mt-2 font-body text-[11px] leading-relaxed text-muted-foreground/70">
-            Product information is matched using trusted databases when available. Please verify that the model and details match your product before relying on reminders.
-          </p>
-
-          {/* Divider */}
-          <div className="flex items-center gap-3">
-            <div className="h-px flex-1 bg-border" />
-            <span className="font-body text-xs text-muted-foreground">or continue manually</span>
-            <div className="h-px flex-1 bg-border" />
+          <div className="grid grid-cols-2 gap-3" aria-label="Other ways to add a product">
+            <Button asChild variant="outline" className="h-12 gap-2 rounded-2xl bg-card font-body text-sm">
+              <Link to="/products/scan"><ScanLine className="h-4 w-4 text-primary" /> Scan barcode</Link>
+            </Button>
+            <Button asChild variant="outline" className="h-12 gap-2 rounded-2xl bg-card font-body text-sm">
+              <Link to="/products/identify"><Camera className="h-4 w-4 text-primary" /> Take photo</Link>
+            </Button>
           </div>
 
+          <p className="font-body text-xs leading-relaxed text-muted-foreground">
+            Not every product is listed. Confirm the brand and model match yours; recall checking happens when you save.
+          </p>
+
+          <details open={prefill.from === "photo" || !!prefill.name} className="group rounded-3xl border border-border bg-card p-4">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-body text-sm font-semibold [&::-webkit-details-marker]:hidden">
+              Enter product details manually
+              <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" />
+            </summary>
+            <p className="mt-2 mb-5 font-body text-xs text-muted-foreground">Use this if you can't find a match, or to review details from a photo.</p>
           {/* Manual form — fallback */}
           <form onSubmit={handleSubmit} className="space-y-6">
             {childOptions.length > 1 && (
@@ -356,17 +330,14 @@ function NewProductPage() {
             </Field>
 
             <Field label="Product name" required>
-              <ProductNameInput
+              <Input
                 id="product-name"
+                aria-label="Product name"
                 value={name}
-                onChange={setName}
-                onPick={(r) => {
-                  setName(r.name);
-                  if (r.brand) setBrand(r.brand);
-                  if (r.barcode) setBarcode(r.barcode);
-                  const guessed = guessCategoryFromText(`${r.category ?? ""} ${r.name}`);
-                  if (guessed) setCategory(guessed);
-                }}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="e.g. Nuna Pipa Lite"
+                maxLength={120}
+                className="h-12 rounded-2xl bg-card px-4 font-body text-base"
               />
             </Field>
 
@@ -381,32 +352,12 @@ function NewProductPage() {
             </Field>
 
             <Field label="Barcode (optional)">
-              <div className="flex gap-2">
-                <Input
-                  value={barcode}
-                  onChange={(e) => setBarcode(e.target.value)}
-                  placeholder="Scan or type"
-                  className="h-12 flex-1 rounded-2xl bg-card px-4 font-body text-base"
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="h-12 rounded-2xl px-4"
-                  onClick={() => {
-                    if (
-                      !requirePro(
-                        "Barcode scanner",
-                        "Scan a product's barcode and we'll fill in the details and check it for recalls instantly.",
-                      )
-                    )
-                      return;
-                    setScannerOpen(true);
-                  }}
-                >
-                  <ScanLine className="mr-1 h-4 w-4" /> Scan
-                </Button>
-
-              </div>
+              <Input
+                value={barcode}
+                onChange={(e) => setBarcode(e.target.value)}
+                placeholder="Type barcode if known"
+                className="h-12 rounded-2xl bg-card px-4 font-body text-base"
+              />
             </Field>
 
             <Field label="Purchase date (if known)">
@@ -526,51 +477,11 @@ function NewProductPage() {
               {saving ? <Loader2 data-inline-spinner="" className="h-4 w-4 animate-spin" /> : "Add to My Products"}
             </Button>
           </form>
+          </details>
 
           <ProductInfoFooter className="pb-2 text-center" />
         </div>
       </main>
-
-      <Suspense fallback={null}>
-        <BarcodeScanner
-          open={scannerOpen}
-          onClose={() => setScannerOpen(false)}
-          manualEntryFieldId="product-name"
-          onDetected={(code) => {
-            setBarcode(code);
-            // Previously this only filled the barcode, so scanning from the
-            // form left "Product name" blank. Look the product up the same
-            // way the Scan page does and fill in whatever is still empty.
-            const validation = validateBarcode(code);
-            if (!validation.ok) {
-              toast.error(validation.reason);
-              return;
-            }
-            const toastId = toast.loading("Looking up product…");
-            supabase.functions
-              .invoke("lookup-product", { body: { barcode: validation.barcode } })
-              .then(({ data, error }) => {
-                if (error) throw error;
-                const p = data?.found ? (data.product as { name?: string | null; brand?: string | null; category?: string | null }) : null;
-                const foundName = p?.name?.trim() ?? "";
-                if (!foundName) {
-                  toast.info("Couldn't find that product — please type the name.", { id: toastId });
-                  return;
-                }
-                setName((prev) => prev.trim() || foundName);
-                const foundBrand = p?.brand?.trim();
-                if (foundBrand) setBrand((prev) => prev.trim() || foundBrand);
-                const guessed = guessCategoryFromText(`${p?.category ?? ""} ${foundName}`);
-                if (guessed) setCategory((prev) => prev || guessed);
-                toast.success(`Found ${foundName}`, { id: toastId });
-              })
-              .catch((err: unknown) => {
-                logError("[products/new] barcode lookup failed:", err);
-                toast.error("Lookup failed — please type the product name.", { id: toastId });
-              });
-          }}
-        />
-      </Suspense>
 
       {/* Save sheet — opened when user picks an AI result */}
       <SaveProductSheet
@@ -770,7 +681,7 @@ function ProductSearchAI({ onPick }: { onPick: (r: ProductSearchResult) => void 
         <div>
           <p className="font-body text-sm font-semibold text-foreground">Find your product</p>
           <p className="font-body text-xs text-muted-foreground">
-            We'll look up available product information and safety alerts when available, and fill in the details for you.
+            Search by brand and product name, then choose the matching model.
           </p>
         </div>
       </div>
@@ -789,6 +700,7 @@ function ProductSearchAI({ onPick }: { onPick: (r: ProductSearchResult) => void 
                 runSearch();
               }
             }}
+            aria-label="Search products"
             placeholder="e.g. Philips Avent Soothie, Nuna Pipa…"
             className="h-11 rounded-2xl bg-background pl-9 pr-9 font-body text-base"
             maxLength={80}
@@ -797,6 +709,7 @@ function ProductSearchAI({ onPick }: { onPick: (r: ProductSearchResult) => void 
             <button
               type="button"
               onClick={clear}
+              aria-label="Clear product search"
               className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-muted-foreground hover:bg-muted"
             >
               <X className="h-3.5 w-3.5" />
@@ -817,13 +730,13 @@ function ProductSearchAI({ onPick }: { onPick: (r: ProductSearchResult) => void 
       {loading && (
         <div className="flex items-center gap-2 py-2 font-body text-xs text-muted-foreground">
           <Loader2 data-inline-spinner="" className="h-3.5 w-3.5 animate-spin" />
-          Looking up safety data…
+          Finding matching products…
         </div>
       )}
 
       {searched && !loading && results.length === 0 && (
         <p className="font-body text-xs text-muted-foreground">
-          No matches found. Try a different name, or fill in the manual form below.
+          No matches found. Try the brand and model, scan a barcode, or enter details manually below.
         </p>
       )}
 
@@ -853,134 +766,6 @@ function ProductSearchAI({ onPick }: { onPick: (r: ProductSearchResult) => void 
                 <p className="mt-2 font-body text-xs text-muted-foreground line-clamp-2">
                   {r.safe_use_notes}
                 </p>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
-
-// ─── Product name with live suggestions ───────────────────────────────────────
-
-/**
- * The manual form's name field. As the parent types it suggests matching
- * products from the shared product catalog and UPCitemdb, so the saved name
- * is the real product name the recall check can match. Picking one fills in
- * name, brand, barcode and (when it can tell) category. Enter never saves
- * the form from here — the parent still reviews and taps Save.
- */
-function ProductNameInput({
-  id,
-  value,
-  onChange,
-  onPick,
-}: {
-  id?: string;
-  value: string;
-  onChange: (v: string) => void;
-  onPick: (r: CatalogSearchResult) => void;
-}) {
-  const [results, setResults] = useState<CatalogSearchResult[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [open, setOpen] = useState(false);
-  // Only search for what the parent typed, not after a pick fills the field.
-  const [typed, setTyped] = useState("");
-  const requestIdRef = useRef(0);
-
-  useEffect(() => {
-    const q = typed.trim();
-    const requestId = ++requestIdRef.current;
-    if (q.length < 2) {
-      setResults([]);
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    const t = setTimeout(() => {
-      searchProductCatalog(q, { supabase, liveSearch: liveProductSearch })
-        .catch(() => [] as CatalogSearchResult[])
-        .then((r) => {
-          if (requestId !== requestIdRef.current) return;
-          setResults(r.slice(0, 6));
-          setLoading(false);
-        });
-    }, 350);
-    return () => clearTimeout(t);
-  }, [typed]);
-
-  const showList = open && typed.trim().length >= 2 && (loading || results.length > 0);
-
-  return (
-    <div className="relative">
-      <Input
-        id={id}
-        value={value}
-        onChange={(e) => {
-          onChange(e.target.value);
-          setTyped(e.target.value);
-          setOpen(true);
-        }}
-        onFocus={() => setOpen(true)}
-        // Delay so a tap on a suggestion lands before the list closes.
-        onBlur={() => setTimeout(() => setOpen(false), 150)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") {
-            e.preventDefault();
-            if (results.length > 0 && showList) {
-              onPick(results[0]);
-              setOpen(false);
-              setTyped("");
-            }
-          } else if (e.key === "Escape") {
-            setOpen(false);
-          }
-        }}
-        placeholder="Start typing, e.g. Nuna Pipa Lite"
-        maxLength={120}
-        autoComplete="off"
-        className="h-12 rounded-2xl bg-card px-4 pr-10 font-body text-base"
-      />
-      {loading && (
-        <Loader2 data-inline-spinner="" className="absolute right-4 top-6 h-4 w-4 -translate-y-1/2 animate-spin text-muted-foreground" />
-      )}
-      {showList && (
-        <ul className="mt-2 max-h-80 space-y-1.5 overflow-y-auto rounded-2xl border border-border bg-card p-1.5 shadow-warm-sm">
-          {loading && results.length === 0 && (
-            <li className="px-3 py-2 font-body text-xs text-muted-foreground">Finding products…</li>
-          )}
-          {results.map((r, i) => (
-            <li key={r.barcode ?? `${r.name}-${r.brand ?? ""}-${i}`}>
-              <button
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => {
-                  onPick(r);
-                  setOpen(false);
-                  setTyped("");
-                }}
-                className="flex w-full items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-primary/5"
-              >
-                {r.imageUrl ? (
-                  <img
-                    src={r.imageUrl}
-                    alt=""
-                    className="h-10 w-10 shrink-0 rounded-lg border border-border object-cover"
-                  />
-                ) : (
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted">
-                    <Search className="h-4 w-4 text-muted-foreground" />
-                  </div>
-                )}
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-body text-sm font-semibold text-foreground">
-                    {r.name}
-                  </p>
-                  <p className="truncate font-body text-xs text-muted-foreground">
-                    {[r.brand, r.category].filter(Boolean).join(" · ") || "—"}
-                  </p>
-                </div>
               </button>
             </li>
           ))}
