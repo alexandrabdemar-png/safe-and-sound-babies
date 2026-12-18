@@ -339,3 +339,32 @@ describe("multi-word product search (munchkin high chair)", () => {
     expect(result[0].barcode).toBe("2");
   });
 });
+
+describe("name-only product directory", () => {
+  it("searches the combined search view, so directory products are found too", async () => {
+    const tables: string[] = [];
+    const { supabase: base } = makeSupabaseMock({
+      name: [
+        {
+          barcode: null,
+          name: "Jool Baby Nova Nature Baby Swing",
+          brand: "Jool Baby",
+          category: "swing",
+          image_url: null,
+          source: "directory_seed",
+        },
+      ],
+    });
+    const supabase = {
+      from: (table: string) => {
+        tables.push(table);
+        return base.from();
+      },
+    };
+    const liveSearch = vi.fn().mockResolvedValue([]);
+    const result = await searchProductCatalog("jool nova swing", { supabase, liveSearch });
+    expect(tables.length).toBeGreaterThan(0);
+    expect(tables.every((t) => t === "product_search_index")).toBe(true);
+    expect(result[0]).toMatchObject({ name: "Jool Baby Nova Nature Baby Swing", barcode: null });
+  });
+});

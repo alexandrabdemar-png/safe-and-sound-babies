@@ -83,7 +83,14 @@ export function catalogPatterns(query: string): Array<{ column: "name" | "brand"
   return out;
 }
 
-/** The saved product list (product_catalog) by name or brand, best matches first. */
+/**
+ * Saved products by name or brand, best matches first. Reads the
+ * product_search_index view: the barcode catalog (product_catalog) plus the
+ * name-only product_directory, whose rows have no barcode.
+ */
+export const CATALOG_SEARCH_SOURCE = "product_search_index";
+
+/** The saved product list by name or brand, best matches first. */
 export async function searchCatalogTable(
   supabase: SupabaseLike,
   query: string,
@@ -92,7 +99,7 @@ export async function searchCatalogTable(
   if (query.length < CATALOG_MIN_QUERY_LENGTH) return [];
   const run = ({ column, pattern }: { column: "name" | "brand"; pattern: string }) => {
     const q = supabase
-      .from("product_catalog")
+      .from(CATALOG_SEARCH_SOURCE)
       .select("barcode, name, brand, category, image_url, source")
       .ilike(column, pattern)
       .limit(CATALOG_ROWS_PER_COLUMN);
@@ -112,7 +119,7 @@ export async function searchCatalogTable(
     ),
   );
   const rows = responses.flatMap((r) => r.data ?? []) as Array<{
-    barcode: string;
+    barcode: string | null;
     name: string | null;
     brand: string | null;
     category: string | null;
