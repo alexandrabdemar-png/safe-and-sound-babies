@@ -1,4 +1,4 @@
-import type { MilestoneKey } from "@/lib/milestoneKeys";
+import { reachedMobilityStage, type MilestoneKey } from "@/lib/milestoneKeys";
 import { dailyTipPool, selectDailyTip, type SafetyTip } from "@/lib/safetyTips";
 
 // Personalizes Home's daily safety tip with what the family has saved:
@@ -107,6 +107,42 @@ export const MILESTONE_TOPICS: Record<MilestoneKey, Topic> = {
 
 const MILESTONE_ORDER = Object.keys(MILESTONE_TOPICS) as MilestoneKey[];
 
+// ── Outgrown tips ──
+// The app doesn't collect a birth date, so the daily pool isn't age-filtered.
+// A logged milestone tells us the baby is past a stage, though: once a family
+// logs first steps, "stop swaddling before baby rolls" is no longer for them.
+//
+// Each milestone implies a conservative lower bound on age (the early end of
+// the typical range, so we only drop tips that are clearly behind the baby);
+// a tip whose age range ends before that bound is outgrown. Later mobility
+// stages imply the earlier ones (a parent may log "walking" without "rolling").
+export const MILESTONE_MIN_MONTHS: Record<MilestoneKey, number> = {
+  rolling: 4,
+  sitting: 5,
+  crawling: 6,
+  pulling_to_stand: 7,
+  standing: 8,
+  first_steps: 9,
+  first_tooth: 4,
+  first_food: 4,
+};
+
+/** Tips about a stage a baby leaves once it can roll (or move further). */
+const PRE_ROLLING = /swaddl|trying to roll/i;
+
+export function milestoneAgeFloor(milestones: ReadonlySet<MilestoneKey>): number {
+  let floor = 0;
+  for (const key of milestones) floor = Math.max(floor, MILESTONE_MIN_MONTHS[key] ?? 0);
+  return floor;
+}
+
+/** True when the family's logged milestones show the baby is past this tip. */
+export function isOutgrown(tip: SafetyTip, milestones: ReadonlySet<MilestoneKey>): boolean {
+  if (milestones.size === 0) return false;
+  if (tip.maxMonths < milestoneAgeFloor(milestones)) return true;
+  return reachedMobilityStage(milestones, "rolling") && PRE_ROLLING.test(tip.text);
+}
+
 function activeTopics(products: TipProduct[], milestones: ReadonlySet<MilestoneKey>): Topic[] {
   // Most recently added products first, so a new addition shows up soon.
   const newestFirst = [...products].sort((a, b) =>
@@ -167,7 +203,9 @@ export function selectPersonalizedTip(input: {
 }): PersonalizedTip {
   const { products, milestones, dayIndex, hasStairs, homeType, hasPool } = input;
   const month = input.month ?? new Date().getMonth() + 1;
-  const pool = dailyTipPool(null, hasStairs, homeType, hasPool, month);
+  const fullPool = dailyTipPool(null, hasStairs, homeType, hasPool, month);
+  const outgrown = fullPool.filter((t) => isOutgrown(t, milestones));
+  const pool = fullPool.filter((t) => !isOutgrown(t, milestones));
   const relevant = relevantTips(pool, products, milestones);
 
   // Even days: the next tip from the family's own list.
@@ -177,7 +215,8 @@ export function selectPersonalizedTip(input: {
   }
   // Other days (and families with no matches): the general rotation,
   // skipping tips already taking turns in the family's own list.
-  const exclude = new Set(relevant.map((r) => r.tip.id));
+  // Outgrown tips are left out too (selectDailyTip never empties the pool).
+  const exclude = new Set([...relevant.map((r) => r.tip.id), ...outgrown.map((t) => t.id)]);
   return {
     tip: selectDailyTip(null, dayIndex, hasStairs, homeType, hasPool, month, exclude),
     reason: null,
