@@ -12,7 +12,8 @@
 //   APNS_TEAM_ID    — Apple Developer Team ID
 //   APNS_KEY_P8     — contents of the .p8 key file (PEM text, including
 //                     "-----BEGIN PRIVATE KEY-----" / "-----END PRIVATE KEY-----")
-//   APNS_BUNDLE_ID  — defaults to "com.peaceofmine.baby" (see capacitor.config.ts)
+//   (The push topic is always the app id from capacitor.config.ts — a mistyped
+//   APNS_BUNDLE_ID secret once made Apple reject every push with TopicDisallowed.)
 //   APNS_ENVIRONMENT — "production" (default) or "sandbox". Leave unset/
 //                     "production" for TestFlight AND the App Store — both
 //                     are signed with a distribution provisioning profile,
@@ -102,7 +103,7 @@ export async function sendApnsPush(
   deviceToken: string,
   notification: { title: string; body: string; data?: Record<string, string> },
 ): Promise<ApnsPushResult> {
-  const bundleId = process.env.APNS_BUNDLE_ID || "com.peaceofmine.baby";
+  const bundleId = "com.peaceofmine.baby";
   const environment = process.env.APNS_ENVIRONMENT === "sandbox" ? "sandbox" : "production";
   const host = environment === "sandbox" ? "api.sandbox.push.apple.com" : "api.push.apple.com";
 
