@@ -111,7 +111,7 @@ export const CATEGORIES: {
   { key: "diaper",          label: "Diapers & wipes", icon: Layers,      illustration: illoDiaper,  hint: "We'll remind you when it's time to size up", minAgeMonths: 0 },
   { key: "teether",         label: "Teether",         icon: Circle,      illustration: illoTeether, hint: "Tracked for recalls — check regularly for wear and small parts", minAgeMonths: 3 },
   { key: "vitamins",        label: "Vitamins & supplements", icon: Pill, illustration: illoVitamins, hint: "Prenatals, baby vitamin D drops, probiotics & supplements — we'll track expiration dates and recalls", minAgeMonths: 0 },
-  { key: "other",           label: "Other",           icon: Package,     illustration: illoOther.url, hint: "Anything else you want to track" },
+  { key: "other",           label: "Miscellaneous",   icon: Package,     illustration: illoOther.url, hint: "Anything else you want to track" },
 ];
 
 export const CATEGORY_BY_KEY: Record<CategoryKey, (typeof CATEGORIES)[number]> =
