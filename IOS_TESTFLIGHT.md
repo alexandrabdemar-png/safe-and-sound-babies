@@ -47,7 +47,6 @@ these backend secrets:
 | `APNS_KEY_ID`      | Key ID of the .p8                                     |
 | `APNS_TEAM_ID`     | Apple Developer Team ID                               |
 | `APNS_KEY_P8`      | full PEM contents of the .p8 file                     |
-| `APNS_BUNDLE_ID`   | `com.peaceofmine.baby` (default)                       |
 | `APNS_ENVIRONMENT` | leave unset — defaults to `production`, which is correct for both TestFlight and the App Store |
 
 TestFlight builds are archived and uploaded through App Store Connect just
