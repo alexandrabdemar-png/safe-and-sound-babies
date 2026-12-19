@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import {
+  MILESTONE_MIN_MONTHS,
   MILESTONE_TOPICS,
+  isOutgrown,
   PRODUCT_TOPICS,
   relevantTips,
   selectPersonalizedTip,
@@ -119,5 +121,38 @@ describe("topics", () => {
   );
   it.each(Object.entries(MILESTONE_TOPICS))("'%s' has sourced guidance", (_key, topic) => {
     expect(sourced.some((t) => topic.tips.test(t.text))).toBe(true);
+  });
+});
+
+describe("outgrown tips", () => {
+  const SWADDLE = /stop swaddling/i;
+  const walking = new Set<MilestoneKey>(["first_steps"]);
+
+  it("never shows the swaddling tip once first steps are logged", () => {
+    for (let day = 0; day < 400; day++) {
+      for (const month of [1, 6, 12]) {
+        const got = selectPersonalizedTip({ products: [], milestones: walking, dayIndex: day, month });
+        expect(got.tip.text).not.toMatch(SWADDLE);
+        expect(got.tip.maxMonths).toBeGreaterThanOrEqual(MILESTONE_MIN_MONTHS.first_steps);
+      }
+    }
+  });
+
+  it("drops swaddling once rolling is logged, even from the rolling list or a sleep sack", () => {
+    const rolling = new Set<MilestoneKey>(["rolling"]);
+    for (let day = 0; day < 400; day++) {
+      const got = selectPersonalizedTip({
+        products: [{ category: "sleep_sack" }],
+        milestones: rolling,
+        dayIndex: day,
+        month: JAN,
+      });
+      expect(got.tip.text).not.toMatch(SWADDLE);
+    }
+  });
+
+  it("keeps newborn tips for families who haven't logged milestones", () => {
+    const swaddle = SAFETY_TIPS.find((t) => SWADDLE.test(t.text))!;
+    expect(isOutgrown(swaddle, none)).toBe(false);
   });
 });
