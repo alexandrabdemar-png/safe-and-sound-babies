@@ -311,11 +311,11 @@ function NotificationSettingsPage() {
         )}
 
         <div>
-          <SectionLabel>In-app alerts only</SectionLabel>
+          <SectionLabel>Replacement notifications</SectionLabel>
           <div className="rounded-3xl border border-border/60 bg-card divide-y divide-border/40">
             <SettingRow
               label="Replacement reminders"
-              description="Shown in the app when something is approaching the end of its safe use window."
+              description="In-app reminders and push notifications when a saved product approaches its replacement or expiration date. Push notifications require permission on your device."
               checked={alertSettings.replacement_enabled}
               onToggle={() => toggleAlert("replacement_enabled")}
               disabled={loading}
