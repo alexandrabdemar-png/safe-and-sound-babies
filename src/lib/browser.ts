@@ -1,4 +1,14 @@
 import { isNativeApp } from "@/lib/isNativeApp";
+import { APP_STORE_REVIEW_URL } from "@/lib/constants";
+
+/** Hand review links to the App Store rather than an in-app browser sheet. */
+export function openAppStoreReview(): void {
+  if (isNativeApp()) {
+    window.location.href = APP_STORE_REVIEW_URL.replace("https://", "itms-apps://");
+    return;
+  }
+  window.open(APP_STORE_REVIEW_URL, "_blank", "noopener,noreferrer");
+}
 
 /**
  * Opens a URL in an in-app browser when running inside Capacitor (iOS/Android),

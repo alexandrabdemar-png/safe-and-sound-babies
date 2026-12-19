@@ -10,9 +10,10 @@ import { Input } from "@/components/ui/input";
 import {
   LogOut, User as UserIcon, Sparkles, Loader2, Plus, Trash2,
   Download, CreditCard, Shield, Share2, Gift, Check, HelpCircle, MessageSquare,
-  FileText, KeyRound, ChevronRight,
+  FileText, KeyRound, ChevronRight, Star,
 } from "lucide-react";
 import { FeedbackSheet } from "@/components/FeedbackSheet";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { BellIcon } from "@/components/BellIcon";
 
 import { useSubscription } from "@/hooks/useSubscription";
@@ -24,7 +25,7 @@ import { exportUserData } from "@/utils/export.functions";
 import { addChild } from "@/lib/children.functions";
 import { deleteMyAccount } from "@/utils/deleteAccount.functions";
 import { getStripeEnvironment } from "@/lib/stripe";
-import { openUrl, openAppleSubscriptions } from "@/lib/browser";
+import { openUrl, openAppleSubscriptions, openAppStoreReview } from "@/lib/browser";
 import { APP_VERSION, APP_STORE_URL } from "@/lib/constants";
 import { shareLink as openShareSheet } from "@/lib/nativeFeatures";
 import { extractFunctionsErrorMessage } from "@/lib/functionsError";
@@ -705,6 +706,7 @@ function ShareSection() {
 
 function FeedbackSection({ plan }: { plan?: string }) {
   const [open, setOpen] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
   return (
     <section className="rounded-3xl border border-border/60 bg-card p-5">
       <button type="button" onClick={() => setOpen(true)} className="flex w-full items-center justify-between gap-3">
@@ -719,7 +721,35 @@ function FeedbackSection({ plan }: { plan?: string }) {
         </div>
         <ChevronRight className="h-4 w-4 text-muted-foreground" />
       </button>
+      <button type="button" onClick={() => setReviewOpen(true)} className="mt-4 flex w-full items-center justify-between gap-3 border-t border-border/60 pt-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <Star className="h-4 w-4" />
+          </div>
+          <div className="min-w-0 text-left">
+            <p className="font-display text-base font-semibold">Rate us on the App Store</p>
+            <p className="font-body text-xs text-muted-foreground">Share your experience with other parents</p>
+          </div>
+        </div>
+        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+      </button>
       <FeedbackSheet open={open} onOpenChange={setOpen} plan={plan} />
+      <Dialog open={reviewOpen} onOpenChange={setReviewOpen}>
+        <DialogContent className="rounded-3xl">
+          <DialogHeader>
+            <DialogTitle className="font-display">Review Peace of Mine</DialogTitle>
+            <DialogDescription className="font-body">
+              Your honest review helps other parents discover Peace of Mine. We’ll open the App Store so you can leave a rating or write a review. It’s completely optional.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" className="rounded-full" onClick={() => setReviewOpen(false)}>Not now</Button>
+            <Button className="rounded-full" onClick={() => { openAppStoreReview(); setReviewOpen(false); }}>
+              <Star className="mr-2 h-4 w-4" /> Review on the App Store
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }
