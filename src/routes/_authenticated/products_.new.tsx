@@ -37,6 +37,7 @@ import {
   SheetTitle,
   SheetDescription,
 } from "@/components/ui/sheet";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useActiveChild } from "@/hooks/useActiveChild";
 
 import { CATEGORIES, type CategoryKey } from "@/lib/productCategories";
@@ -124,6 +125,7 @@ function NewProductPage() {
   const { activeChildId, children: childOptions } = useActiveChild();
   const [saving, setSaving] = useState(false);
   const prefill = Route.useSearch();
+  const [photoDetailsOpen, setPhotoDetailsOpen] = useState(prefill.from === "photo");
   const [category, setCategory] = useState<CategoryKey | "">(
     CATEGORIES.some((c) => c.key === prefill.category) ? (prefill.category as CategoryKey) : "",
   );
@@ -217,6 +219,7 @@ function NewProductPage() {
         void stampRecallCheckedAt(productId);
         if (hit) {
           await recordRecallInDb(productId, hit);
+          setPhotoDetailsOpen(false);
           setRecallModal({ hit, productName: name.trim(), productId });
           return; // wait for user to dismiss modal before navigating
         }
@@ -231,55 +234,8 @@ function NewProductPage() {
     }
   }
 
-  return (
-    <div className="flex min-h-screen flex-col bg-background pb-24">
-      <header className="px-5 pt-8 pb-4 sm:px-6">
-        <div className="mx-auto max-w-md">
-          <Button
-            asChild
-            variant="ghost"
-            size="sm"
-            className="-ml-2 rounded-full font-body text-xs"
-          >
-            <Link to="/products">
-              <ArrowLeft className="mr-1 h-3.5 w-3.5" /> Products
-            </Link>
-          </Button>
-          <h1 className="mt-3 font-display text-3xl font-semibold tracking-tight">Add a product</h1>
-          <p className="mt-1.5 font-body text-sm text-muted-foreground">
-            Search to find your product and available safety information.
-          </p>
-        </div>
-      </header>
-
-      <main className="flex-1 px-5 sm:px-6">
-        <div className="mx-auto max-w-md space-y-6">
-          {/* AI Product Search — primary flow */}
-          <SearchErrorBoundary>
-            <ProductSearchAI onPick={(r) => setSheetProduct(r)} />
-          </SearchErrorBoundary>
-
-          <div className="grid grid-cols-2 gap-3" aria-label="Other ways to add a product">
-            <Button asChild variant="outline" className="h-12 gap-2 rounded-2xl bg-card font-body text-sm">
-              <Link to="/products/scan"><ScanLine className="h-4 w-4 text-primary" /> Scan barcode</Link>
-            </Button>
-            <Button asChild variant="outline" className="h-12 gap-2 rounded-2xl bg-card font-body text-sm">
-              <Link to="/products/identify"><Camera className="h-4 w-4 text-primary" /> Take photo</Link>
-            </Button>
-          </div>
-
-          <p className="font-body text-xs leading-relaxed text-muted-foreground">
-            Not every product is listed. Confirm the brand and model match yours; recall checking happens when you save.
-          </p>
-
-          <details open={prefill.from === "photo" || !!prefill.name} className="group rounded-3xl border border-border bg-card p-4">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-body text-sm font-semibold [&::-webkit-details-marker]:hidden">
-              Enter product details manually
-              <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" />
-            </summary>
-            <p className="mt-2 mb-5 font-body text-xs text-muted-foreground">Use this if you can't find a match, or to review details from a photo.</p>
-          {/* Manual form — fallback */}
-          <form onSubmit={handleSubmit} className="space-y-6">
+  const manualForm = (
+          <form id="manual-product-details" onSubmit={handleSubmit} className="space-y-6">
             {childOptions.length > 1 && (
               <Field label="For">
                 <select
@@ -296,7 +252,26 @@ function NewProductPage() {
               </Field>
             )}
 
+            {prefill.from === "photo" && (
+            <Field label="Product name" required>
+              <Input
+                id="product-name"
+                aria-label="Product name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="e.g. Nuna Pipa Lite"
+                maxLength={120}
+                className="h-12 rounded-2xl bg-card px-4 font-body text-base"
+              />
+            </Field>
+            )}
             <Field label="Category" required>
+              {prefill.from === "photo" ? (
+                <select aria-label="Category" value={category} onChange={(e) => setCategory(e.target.value as CategoryKey | "")} className="h-12 w-full rounded-2xl border border-border bg-card px-4 font-body text-base">
+                  <option value="">Choose a category</option>
+                  {CATEGORIES.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
+                </select>
+              ) : (
               <div className="grid grid-cols-2 gap-2.5">
                 {CATEGORIES.map((c) => {
                   const active = category === c.key;
@@ -321,6 +296,7 @@ function NewProductPage() {
                   );
                 })}
               </div>
+              )}
               {activeCategory && (
                 <p className="mt-2 flex items-center gap-1.5 font-body text-xs text-muted-foreground">
                   <Sparkles className="h-3 w-3 text-accent" />
@@ -329,6 +305,7 @@ function NewProductPage() {
               )}
             </Field>
 
+            {prefill.from !== "photo" && (
             <Field label="Product name" required>
               <Input
                 id="product-name"
@@ -340,6 +317,7 @@ function NewProductPage() {
                 className="h-12 rounded-2xl bg-card px-4 font-body text-base"
               />
             </Field>
+            )}
 
             <Field label="Brand (optional)">
               <Input
@@ -469,19 +447,92 @@ function NewProductPage() {
               </div>
             )}
 
-            <Button
+            {prefill.from !== "photo" && <Button
               type="submit"
               disabled={saving}
               className="mt-2 h-12 w-full rounded-full bg-primary font-body text-sm font-semibold"
             >
               {saving ? <Loader2 data-inline-spinner="" className="h-4 w-4 animate-spin" /> : "Add to My Products"}
-            </Button>
+            </Button>}
           </form>
+  );
+
+  return (
+    <div className="flex min-h-screen flex-col bg-background pb-24">
+      <header className="px-5 pt-8 pb-4 sm:px-6">
+        <div className="mx-auto max-w-md">
+          <Button
+            asChild
+            variant="ghost"
+            size="sm"
+            className="-ml-2 rounded-full font-body text-xs"
+          >
+            <Link to="/products">
+              <ArrowLeft className="mr-1 h-3.5 w-3.5" /> Products
+            </Link>
+          </Button>
+          <h1 className="mt-3 font-display text-3xl font-semibold tracking-tight">Add a product</h1>
+          <p className="mt-1.5 font-body text-sm text-muted-foreground">
+            Search to find your product and available safety information.
+          </p>
+        </div>
+      </header>
+
+      <main className="flex-1 px-5 sm:px-6">
+        <div className="mx-auto max-w-md space-y-6">
+          {/* AI Product Search — primary flow */}
+          <SearchErrorBoundary>
+            <ProductSearchAI onPick={(r) => setSheetProduct(r)} />
+          </SearchErrorBoundary>
+
+          <div className="grid grid-cols-2 gap-3" aria-label="Other ways to add a product">
+            <Button asChild variant="outline" className="h-12 gap-2 rounded-2xl bg-card font-body text-sm">
+              <Link to="/products/scan"><ScanLine className="h-4 w-4 text-primary" /> Scan barcode</Link>
+            </Button>
+            <Button asChild variant="outline" className="h-12 gap-2 rounded-2xl bg-card font-body text-sm">
+              <Link to="/products/identify"><Camera className="h-4 w-4 text-primary" /> Take photo</Link>
+            </Button>
+          </div>
+
+          <p className="font-body text-xs leading-relaxed text-muted-foreground">
+            Not every product is listed. Confirm the brand and model match yours; recall checking happens when you save.
+          </p>
+
+          {prefill.from === "photo" ? (
+            <div className="rounded-3xl border border-border bg-card p-4">
+              <p className="mb-3 font-body text-sm text-muted-foreground">Your photo match is ready. Review and save the details to add it to your products.</p>
+              <Button type="button" onClick={() => setPhotoDetailsOpen(true)} className="w-full rounded-full">Review photo details</Button>
+            </div>
+          ) : (
+          <details open={prefill.from === "photo" || !!prefill.name} className="group rounded-3xl border border-border bg-card p-4">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-body text-sm font-semibold [&::-webkit-details-marker]:hidden">
+              Enter product details manually
+              <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" />
+            </summary>
+            <p className="mt-2 mb-5 font-body text-xs text-muted-foreground">Use this if you can't find a match, or to review details from a photo.</p>
+          {/* Manual form — fallback */}
+          {manualForm}
           </details>
+          )}
 
           <ProductInfoFooter className="pb-2 text-center" />
         </div>
       </main>
+
+      <Dialog open={photoDetailsOpen} onOpenChange={setPhotoDetailsOpen}>
+        <DialogContent className="flex max-w-lg flex-col overflow-hidden rounded-3xl">
+          <DialogHeader className="shrink-0 pr-6">
+            <DialogTitle>Finish adding your product</DialogTitle>
+            <DialogDescription>We filled in the details from your photo. Confirm the product name, brand and category, then save. Nothing has been saved yet.</DialogDescription>
+          </DialogHeader>
+          <div className="min-h-0 overflow-y-auto overscroll-contain pr-1">
+            {prefill.from === "photo" && manualForm}
+          </div>
+          <Button type="submit" form="manual-product-details" disabled={saving} className="h-12 w-full shrink-0 rounded-full font-body font-semibold">
+            {saving ? <><Loader2 data-inline-spinner="" className="mr-2 h-4 w-4 animate-spin" /> Saving…</> : "Save product"}
+          </Button>
+        </DialogContent>
+      </Dialog>
 
       {/* Save sheet — opened when user picks an AI result */}
       <SaveProductSheet
