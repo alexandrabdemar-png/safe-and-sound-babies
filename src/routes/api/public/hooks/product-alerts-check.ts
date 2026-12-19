@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { replacementReminderBlocked } from "../../../../../supabase/functions/_shared/reminderDismissals";
 import { hookUnauthorizedResponse } from "@/lib/hookAuth";
 
 
@@ -66,6 +67,16 @@ export const Route = createFileRoute("/api/public/hooks/product-alerts-check")({
           });
         }
 
+        // Honor saved Done/deferral choices here as well as on the Alerts page.
+        const nowIso = today.toISOString();
+        const { data: dismissalRows, error: dismissalError } = await supabaseAdmin
+          .from("insight_dismissals")
+          .select("user_id, child_id, rule_id, action, until")
+          .in("user_id", Array.from(allUserIds))
+          .like("rule_id", "replace:%")
+          .or(`action.in.(done,dismissed),and(action.eq.snoozed,until.gt.${nowIso})`);
+        if (dismissalError) return Response.json({ error: "Could not load reminder preferences" }, { status: 500 });
+
         // Load notification settings for all involved users
         const userIds = Array.from(allUserIds);
         const { data: settingsRows } = await (supabaseAdmin as any)
@@ -109,6 +120,7 @@ export const Route = createFileRoute("/api/public/hooks/product-alerts-check")({
         };
 
         for (const p of (products ?? []) as ProductRow[]) {
+          if (replacementReminderBlocked(p, dismissalRows ?? [], nowIso)) continue;
           const s = getSetting(p.user_id);
           const b = ensure(p.user_id);
           if (

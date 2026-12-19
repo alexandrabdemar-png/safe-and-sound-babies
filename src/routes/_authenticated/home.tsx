@@ -268,6 +268,10 @@ function HomePage() {
       const horizon90Str = horizon90.toISOString().slice(0, 10);
       const nowIso = new Date().toISOString();
 
+      const { data: reminderUser } = await supabase.auth.getUser();
+      const reminderFilter = reminderUser.user
+        ? `child_id.eq.${c.id},and(user_id.eq.${reminderUser.user.id},rule_id.like.replace:*)`
+        : `child_id.eq.${c.id}`;
       const [mRes, allTitlesRes, recallRes, replaceRes, productRes, dismRes, comingUpRes] =
         await Promise.all([
           // Only the single most recent moment is ever shown on Home now
@@ -300,7 +304,7 @@ function HomePage() {
             .from("products")
             .select("id, category, purchased_at, size, created_at")
             .or(`child_id.eq.${c.id},child_id.is.null`),
-          supabase.from("insight_dismissals").select("rule_id, action, until").eq("child_id", c.id),
+          supabase.from("insight_dismissals").select("rule_id, action, until").or(reminderFilter),
           supabase
             .from("products")
             .select("id, name, brand, replace_at, predicted_replacement_date, expiration_date")

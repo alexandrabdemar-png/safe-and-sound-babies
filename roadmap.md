@@ -29,3 +29,5 @@
 - [x] Unify product and interface icons in medium-weight blue; add eight name-matched toy illustrations and verify desktop/phone views.
 - [x] Replace the "Other" box illustration with a hand-drawn basket and add twelve more name-matched toy illustrations (racing car, building blocks, magnetic tiles, stacking cups, xylophone, puzzle, doll, train, drum, kite, boat, rocking horse).
 - [x] Swap the "Other" illustration from the basket to a hand-drawn label tag, remove the unused basket asset, and verify the tag renders for Other products in the signed-in app.
+
+- [x] Add six-month alert deferral, clear removal wording, and replacement date filtering; verify date rules, simulated saved actions on phone/desktop, and recall visibility.

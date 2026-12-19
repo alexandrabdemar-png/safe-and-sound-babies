@@ -23,6 +23,7 @@
 // APNS_ENVIRONMENT for push, and the app email service (_shared/appEmail.ts) for the
 // email fallback — same secrets scheduled-recall-check already needs.
 import "../_shared/appEmail.ts";
+import { replacementReminderBlocked } from "../_shared/reminderDismissals.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import {
   findLifecycleMatches,
@@ -63,20 +64,17 @@ Deno.serve(async (req) => {
       );
     if (pErr) throw pErr;
 
-    // "Mark as done" on Alerts writes insight_dismissals rule `replace:<id>`.
-    // A parent who already handled it shouldn't be notified about it.
-    const { data: doneRows, error: dErr } = await supabase
+    // Done and six-month deferrals also suppress replacement delivery.
+    const nowIso = new Date().toISOString();
+    const { data: dismissalRows, error: dErr } = await supabase
       .from("insight_dismissals")
-      .select("rule_id")
+      .select("user_id, child_id, rule_id, action, until")
       .like("rule_id", "replace:%")
-      .eq("action", "done");
+      .or(`action.in.(done,dismissed),and(action.eq.snoozed,until.gt.${nowIso})`);
     if (dErr) throw dErr;
-    const doneProductIds = new Set(
-      (doneRows ?? []).map((r) => String(r.rule_id).slice("replace:".length)),
-    );
 
     const lifecycleProducts: LifecycleProduct[] = (products ?? [])
-      .filter((p) => !doneProductIds.has(p.id))
+      .filter((p) => !replacementReminderBlocked(p, dismissalRows ?? [], nowIso))
       .map((p) => ({
       id: p.id,
       user_id: p.user_id,

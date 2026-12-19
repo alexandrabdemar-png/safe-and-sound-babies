@@ -11,9 +11,14 @@ import { friendlyError } from "@/lib/errors";
 import { BellIllustration } from "@/components/EmptyIllustration";
 import { recallFallbackUrl, recallVerifyLinkLabel, lotMatches } from "@/lib/recallCheck";
 import { DataAsOf } from "@/components/DataAsOf";
+import { REVIEW_WINDOWS, sixMonthReminder, withinReviewWindow } from "@/lib/alertReminders";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { computeBlockedRuleIds } from "@/lib/insightDismissals";
 
 export const Route = createFileRoute("/_authenticated/alerts")({
+  validateSearch: (search: Record<string, unknown>): { review?: string } => ({
+    ...(typeof search["review"] === "string" ? { review: search["review"] } : {}),
+  }),
   ssr: false,
   component: AlertsPage,
   head: () => ({ meta: [
@@ -126,6 +131,10 @@ type RecallHistoryItem = {
 };
 
 function AlertsPage() {
+  const { review } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const reviewWindow = REVIEW_WINDOWS.some((w) => w.value === review) ? review! : "all";
+  const [savingRuleIds, setSavingRuleIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [products, setProducts] = useState<Product[]>([]);
   const [recalls, setRecalls] = useState<RecallMatch[]>([]);
@@ -184,6 +193,8 @@ function AlertsPage() {
     }
     setActiveChildIdState(childId);
 
+    const { data: authData } = await supabase.auth.getUser();
+    const currentUserId = authData.user?.id;
     const [pRes, rRes, dismRes] = await Promise.all([
       supabase
         .from("products")
@@ -204,11 +215,12 @@ function AlertsPage() {
       // Mirrors home.tsx's dismissedIds load for the exact same table (see
       // saveInsightResponse there for the write-side twin of
       // markInsightDone below).
-      childId
+      currentUserId
         ? supabase
             .from("insight_dismissals")
             .select("rule_id, action, until")
-            .eq("child_id", childId)
+            .eq("user_id", currentUserId)
+            .like("rule_id", "replace:%")
         : Promise.resolve({
             data: [] as { rule_id: string; action: string; until: string | null }[],
             error: null,
@@ -236,41 +248,50 @@ function AlertsPage() {
   // constraint matching the ON CONFLICT specification" (swallowed here as
   // the generic "Something went wrong" toast) and no dismissal was ever
   // saved. This works regardless of which unique constraint is currently live.
-  async function markInsightDone(ruleId: string) {
-    if (!activeChildId) return;
-    setDismissedRuleIds((prev) => new Set([...prev, ruleId]));
-    hapticSuccess();
-    const { data: userData } = await supabase.auth.getUser();
-    const userId = userData.user?.id;
-    if (!userId) return;
+  async function saveReminderResponse(ruleId: string, action: "done" | "snoozed") {
+    if (!activeChildId) { toast.error("Select a child profile before saving a reminder."); return; }
+    if (savingRuleIds.has(ruleId)) return;
+    setSavingRuleIds((prev) => new Set([...prev, ruleId]));
+    const until = action === "snoozed" ? sixMonthReminder() : null;
     try {
+      const { data: userData, error: authError } = await supabase.auth.getUser();
+      if (authError) throw authError;
+      const userId = userData.user?.id;
+      if (!userId) throw new Error("Please sign in again to save your reminder.");
       const { data: existing, error: selectError } = await supabase
         .from("insight_dismissals")
         .select("id")
-        .eq("child_id", activeChildId)
+        .eq("user_id", userId)
         .eq("rule_id", ruleId)
+        .limit(1)
         .maybeSingle();
       if (selectError) throw selectError;
 
       if (existing) {
-        const { error } = await supabase
+        const { data: saved, error } = await supabase
           .from("insight_dismissals")
-          .update({ user_id: userId, action: "done", until: null })
-          .eq("id", existing.id);
+          .update({ user_id: userId, action, until })
+          .eq("user_id", userId).eq("rule_id", ruleId).select("id");
         if (error) throw error;
+        if (!saved?.length) throw new Error("Could not save this reminder. Please try again.");
       } else {
-        const { error } = await supabase.from("insight_dismissals").insert({
+        const { data: saved, error } = await supabase.from("insight_dismissals").insert({
           user_id: userId,
           child_id: activeChildId,
           rule_id: ruleId,
-          action: "done",
-          until: null,
-        });
+          action,
+          until,
+        }).select("id");
         if (error) throw error;
+        if (!saved?.length) throw new Error("Could not save this reminder. Please try again.");
       }
+      setDismissedRuleIds((prev) => new Set([...prev, ruleId]));
+      hapticSuccess();
+      toast.success(action === "done" ? "Reminder removed. Your product is still saved." : "Reminder hidden for 6 months. Your product is still saved.");
     } catch (err) {
-      setDismissedRuleIds((prev) => { const next = new Set(prev); next.delete(ruleId); return next; });
       toast.error(friendlyError((err as { message?: string })?.message ?? err));
+    } finally {
+      setSavingRuleIds((prev) => { const next = new Set(prev); next.delete(ruleId); return next; });
     }
   }
 
@@ -304,6 +325,7 @@ function AlertsPage() {
 
   const visibleReplace = useMemo(() => replaceDue.filter((p) => !dismissedRuleIds.has(`replace:${p.id}`)), [replaceDue, dismissedRuleIds]);
 
+  const filteredReplace = visibleReplace.filter((p) => withinReviewWindow(p.when, reviewWindow));
   const empty = !loading && recalls.length === 0 && visibleReplace.length === 0;
 
   // Recalls for products you own (already in `recalls` state — these are product_recalls with acknowledged=false)
@@ -445,15 +467,24 @@ function AlertsPage() {
 
               {visibleReplace.length > 0 && (
                 <Section title="Worth reviewing for replacement" icon={AlarmClock}>
+                  <label htmlFor="review-window" className="mb-2 block font-body text-xs font-semibold">Replacement timeframe</label>
+                  <Select value={reviewWindow} onValueChange={(value) => void navigate({ search: (prev) => ({ ...prev, review: value }), replace: true })}>
+                    <SelectTrigger id="review-window" className="rounded-xl bg-card font-body"><SelectValue /></SelectTrigger>
+                    <SelectContent>{REVIEW_WINDOWS.map((w) => <SelectItem key={w.value} value={w.value}>{w.label}</SelectItem>)}</SelectContent>
+                  </Select>
+                  <p className="mt-2 mb-3 font-body text-xs text-muted-foreground">This only filters replacement reminders. Safety recalls always stay visible. Choose All dates to see items due later.</p>
+                  {filteredReplace.length === 0 && <p className="rounded-2xl border border-dashed border-border p-4 font-body text-sm text-muted-foreground">No replacement reminders in this timeframe. Your later reminders are still saved.</p>}
                   <ul className="space-y-2.5">
-                    {visibleReplace.map((p) => (
+                    {filteredReplace.map((p) => (
                       <ProductRow
                         key={p.id}
                         name={p.name}
                         meta={[p.brand, p.size].filter(Boolean).join(" · ")}
                         when={relative(p.when)}
                         overdue={daysFromNow(p.when) < 0}
-                        onDone={() => markInsightDone(`replace:${p.id}`)}
+                        onDone={() => void saveReminderResponse(`replace:${p.id}`, "done")}
+                        onSnooze={() => void saveReminderResponse(`replace:${p.id}`, "snoozed")}
+                        saving={savingRuleIds.has(`replace:${p.id}`)}
                       />
                     ))}
                   </ul>
@@ -606,16 +637,20 @@ function ProductRow({
   when,
   overdue,
   onDone,
+  onSnooze,
+  saving,
 }: {
   name: string;
   meta: string;
   when: string;
   overdue: boolean;
   onDone?: () => void;
+  onSnooze?: () => void;
+  saving: boolean;
 }) {
   return (
     <li className="rounded-2xl border border-border/60 bg-card px-4 py-3">
-      <div className="flex items-center justify-between">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
         <div className="min-w-0">
           <p className="truncate font-display text-sm font-semibold tracking-tight">{name}</p>
           {meta && <p className="truncate font-body text-xs text-muted-foreground">{meta}</p>}
@@ -631,9 +666,17 @@ function ProductRow({
         </span>
       </div>
       {onDone && (
-        <Button size="sm" variant="ghost" onClick={onDone} className="mt-2 rounded-full font-body text-xs">
-          <Check className="mr-1 h-3.5 w-3.5" /> Mark as done
-        </Button>
+        <div className="mt-3">
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" disabled={saving} onClick={onSnooze} className="min-h-11 rounded-full font-body text-xs">
+              <Clock className="mr-1 h-3.5 w-3.5" /> Remind me in 6 months
+            </Button>
+            <Button size="sm" variant="ghost" disabled={saving} onClick={onDone} className="min-h-11 rounded-full font-body text-xs">
+              <Check className="mr-1 h-3.5 w-3.5" /> Done — remove reminder
+            </Button>
+          </div>
+          <p className="mt-1.5 font-body text-xs text-muted-foreground">Done removes this reminder, not your product. Remind me hides it for 6 months, then shows it again in All dates.</p>
+        </div>
       )}
     </li>
   );
