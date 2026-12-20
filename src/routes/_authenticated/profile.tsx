@@ -211,13 +211,13 @@ function ProfilePage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-background pb-28">
-      <header className="px-5 pt-10 pb-6 sm:px-6">
+    <div role="main" className="flex min-h-screen flex-col bg-background pb-28">
+      <div className="px-5 pt-10 pb-6 sm:px-6">
         <div className="mx-auto max-w-md">
           <h1 className="font-display text-3xl font-semibold tracking-tight">Profile</h1>
           <p className="mt-1 font-body text-sm text-muted-foreground">{email ?? ""}</p>
         </div>
-      </header>
+      </div>
 
       <div className="mx-auto w-full max-w-md flex-1 px-5 sm:px-6 space-y-4">
         <DevRoleSwitcher />
@@ -295,7 +295,7 @@ function ProfilePage() {
               {exporting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Download className="h-4 w-4 mr-2" />}
               Export my data
               {!isPro && (
-                <span className="ml-auto rounded-full bg-primary/15 px-2 py-0.5 font-body text-[10px] font-semibold uppercase tracking-wide text-primary">
+                <span className="ml-auto rounded-full bg-primary/15 px-2 py-0.5 font-body text-[0.625rem] font-semibold uppercase tracking-wide text-primary">
                   Pro
                 </span>
               )}
@@ -438,7 +438,7 @@ function ProfilePage() {
         </section>
       </div>
 
-      <p className="mt-2 mb-6 text-center font-body text-xs text-muted-foreground/50">
+      <p className="mt-2 mb-6 text-center font-body text-xs text-muted-foreground">
         Version {APP_VERSION}
       </p>
 
@@ -569,7 +569,7 @@ function ChildRow({
     <li className="rounded-2xl bg-muted/40 px-3 py-2.5">
       <div className="flex items-center justify-between gap-2">
         <p className="font-body text-sm font-medium">{child.name}</p>
-        <Button variant="ghost" size="icon" onClick={onRemove} disabled={disableRemove}>
+        <Button variant="ghost" size="icon" aria-label={`Remove ${child.name}`} className="min-h-11 min-w-11" onClick={onRemove} disabled={disableRemove}>
           <Trash2 className="h-4 w-4 text-muted-foreground" />
         </Button>
       </div>

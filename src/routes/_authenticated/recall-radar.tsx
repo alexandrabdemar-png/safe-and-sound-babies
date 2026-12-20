@@ -307,7 +307,7 @@ function CategoryChip({
           : "border-border/60 bg-card text-muted-foreground hover:border-primary/60"
       }`}
     >
-      {label} <span className="opacity-70">{count}</span>
+      {label} <span>({count})</span>
     </button>
   );
 }
@@ -327,11 +327,11 @@ function RecallCard({ recall, onDone }: { recall: RadarRecall; onDone?: () => vo
             {recall.dateLabel && (
               <span className="font-body text-xs text-muted-foreground">{recall.dateLabel}</span>
             )}
-            <span className="rounded-full bg-muted px-1.5 py-0.5 font-body text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+            <span className="rounded-full bg-muted px-1.5 py-0.5 font-body text-[0.625rem] font-semibold uppercase tracking-wide text-muted-foreground">
               {SOURCE_LABEL[recall.source] ?? recall.source}
             </span>
             {!recall.official && (
-              <span className="rounded-full bg-amber-500/15 px-1.5 py-0.5 font-body text-[10px] font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-400">
+              <span className="rounded-full bg-amber-500/15 px-1.5 py-0.5 font-body text-[0.625rem] font-semibold uppercase tracking-wide text-amber-800 dark:text-amber-400">
                 Unofficial source
               </span>
             )}

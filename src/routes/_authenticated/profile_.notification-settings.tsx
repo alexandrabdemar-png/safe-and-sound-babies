@@ -221,17 +221,19 @@ function NotificationSettingsPage() {
     : null;
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-border/60 bg-background/95 px-4 py-3 backdrop-blur">
+    <div role="main" className="flex min-h-screen flex-col bg-background">
+      <div className="sticky top-0 z-10 flex items-center gap-3 border-b border-border/60 bg-background/95 px-4 py-3 backdrop-blur">
         <button
+          type="button"
+          aria-label="Back to Profile"
           onClick={() => navigate({ to: "/profile" })}
-          className="flex h-8 w-8 items-center justify-center rounded-full hover:bg-muted"
+          className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-muted"
         >
           <ChevronLeft className="h-5 w-5" />
         </button>
         <BellIcon className="h-5 w-5 text-accent" />
         <h1 className="font-display text-base font-semibold">Notification Settings</h1>
-      </header>
+      </div>
 
       <div className="mx-auto w-full max-w-lg px-4 py-6 space-y-6">
         <p className="font-body text-sm text-muted-foreground px-1">
@@ -341,7 +343,8 @@ function NotificationSettingsPage() {
                     key={days}
                     type="button"
                     disabled={loading || savingPrefs}
-                    onClick={() => savePrefs({ ...prefs, expiry_advance_days: days })}
+                    aria-pressed={prefs.expiry_advance_days === days}
+                            onClick={() => savePrefs({ ...prefs, expiry_advance_days: days })}
                     className={`flex-1 rounded-full border py-2 font-body text-xs font-medium transition-colors ${
                       prefs.expiry_advance_days === days
                         ? "border-primary bg-primary text-primary-foreground"
@@ -365,7 +368,7 @@ function NotificationSettingsPage() {
               </p>
               {isPaused ? (
                 <div className="flex items-center gap-3 flex-wrap">
-                  <span className="rounded-full bg-amber-100 border border-amber-200 px-3 py-1.5 font-body text-xs font-semibold text-amber-700">
+                  <span className="rounded-full bg-amber-100 border border-amber-200 px-3 py-1.5 font-body text-xs font-semibold text-amber-800">
                     Paused until {pausedUntilLabel}
                   </span>
                   <button
@@ -428,7 +431,7 @@ function SettingRow({
         <p className="font-body text-sm font-medium text-foreground">{label}</p>
         <p className="font-body text-xs text-muted-foreground mt-0.5">{description}</p>
       </div>
-      <Switch checked={checked} onCheckedChange={onToggle} disabled={disabled} />
+      <Switch aria-label={label} checked={checked} onCheckedChange={onToggle} disabled={disabled} />
     </div>
   );
 }

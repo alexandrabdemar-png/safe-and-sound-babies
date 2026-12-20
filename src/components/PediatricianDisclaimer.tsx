@@ -17,7 +17,7 @@ export function PediatricianDisclaimer({
       : "Peace of Mine provides general safety information to help you stay organized. It is not medical advice, not a substitute for your pediatrician or other qualified professional, and not a guarantee that any product is safe or free from recalls. Always verify safety-critical decisions with your child's healthcare provider, the product manufacturer, and official recall sources.";
 
   return (
-    <p className={`font-body text-[11px] leading-relaxed text-muted-foreground/70 ${className}`}>
+    <p className={`font-body text-[0.6875rem] leading-relaxed text-muted-foreground ${className}`}>
       {copy}
     </p>
   );

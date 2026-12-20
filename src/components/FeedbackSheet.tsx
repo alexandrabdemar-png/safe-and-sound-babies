@@ -211,7 +211,7 @@ export function FeedbackSheet({ open, onOpenChange, defaultCategory, plan }: Pro
                         <Icon
                           className={`h-4 w-4 ${active ? "text-primary" : "text-muted-foreground"}`}
                         />
-                        <span className="font-body text-[13px] font-medium leading-snug text-foreground">
+                        <span className="font-body text-[0.8125rem] font-medium leading-snug text-foreground">
                           {c.label}
                         </span>
                       </button>
@@ -239,7 +239,7 @@ export function FeedbackSheet({ open, onOpenChange, defaultCategory, plan }: Pro
                       className="w-full resize-none rounded-xl border border-border bg-background px-3 py-2.5 font-body text-base text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary/40 sm:text-sm"
                     />
                     {message.length > MAX_FEEDBACK_MESSAGE * 0.8 && (
-                      <p className="mt-1 text-right font-body text-[11px] text-muted-foreground">
+                      <p className="mt-1 text-right font-body text-[0.6875rem] text-muted-foreground">
                         {message.length}/{MAX_FEEDBACK_MESSAGE}
                       </p>
                     )}
@@ -283,7 +283,7 @@ export function FeedbackSheet({ open, onOpenChange, defaultCategory, plan }: Pro
                           ) : (
                             <Camera className="h-5 w-5" />
                           )}
-                          <span className="font-body text-[11px]">Add</span>
+                          <span className="font-body text-[0.6875rem]">Add</span>
                         </button>
                       )}
                       <input
@@ -296,7 +296,7 @@ export function FeedbackSheet({ open, onOpenChange, defaultCategory, plan }: Pro
                       />
                     </div>
                     {category === "bug" && shots.length === 0 && (
-                      <p className="mt-1.5 font-body text-[11px] leading-relaxed text-muted-foreground">
+                      <p className="mt-1.5 font-body text-[0.6875rem] leading-relaxed text-muted-foreground">
                         Tip: a screenshot of the problem helps us fix it much faster.
                       </p>
                     )}
@@ -312,7 +312,7 @@ export function FeedbackSheet({ open, onOpenChange, defaultCategory, plan }: Pro
                         <button
                           type="button"
                           onClick={() => setShowDetails((s) => !s)}
-                          className="mt-0.5 inline-flex items-center gap-0.5 font-body text-[11px] text-primary"
+                          className="mt-0.5 inline-flex items-center gap-0.5 font-body text-[0.6875rem] text-primary"
                         >
                           What's included
                           <ChevronDown
@@ -327,7 +327,7 @@ export function FeedbackSheet({ open, onOpenChange, defaultCategory, plan }: Pro
                       />
                     </div>
                     {showDetails && context && (
-                      <dl className="space-y-0.5 rounded-xl bg-background/70 p-2.5 font-body text-[11px] text-muted-foreground">
+                      <dl className="space-y-0.5 rounded-xl bg-background/70 p-2.5 font-body text-[0.6875rem] text-muted-foreground">
                         <Row k="App version" v={APP_VERSION} />
                         <Row k="Device" v={context.platform} />
                         {context.screen && <Row k="Screen" v={context.screen} />}

@@ -120,12 +120,12 @@
   /* #FFFFFF */ --popover: oklch(1.000 0.000 90);
                --popover-foreground: oklch(0.273 0.010 61);
 
-  /* ── Primary: #586C81 dusty blue-gray ─────────────────────────────────
+  /* ── Primary: #4F6377 dusty blue-gray (darkened so it also clears AA on its own pale tints) ─────────────────────────────────
      Clears AA both as a white-text button fill (5.4:1) and as text-on-
      card (5.4:1) / text-on-background (4.9:1), since `text-primary` is
      used directly as a text color in outline/ghost/link button variants
      and inline links. */
-  /* #586C81 */ --primary: oklch(0.523 0.041 250);
+  /* #4F6377 */ --primary: oklch(0.490 0.041 250);
                --primary-foreground: oklch(1.000 0.000 90);
 
   /* ── Secondary: #EFE3D0 warm tan-beige ──────────────────────────────── */
@@ -142,54 +142,54 @@
      fill, AND that the accent color itself is legible used directly as
      text/icon color on the light "sand" chip backgrounds used across the
      app (5.2:1 on background, 5.7:1 on card). */
-  /* #7A6248 */ --accent: oklch(0.513 0.049 69);
+  /* #7A6248 */ --accent: oklch(0.480 0.049 69);
                --accent-foreground: oklch(1.000 0.000 90);
 
-  /* ── Destructive: #A8562E terracotta (safety alerts only) ─────────────
+  /* ── Destructive: #994920 terracotta (darkened to clear AA on its own pale tints) (safety alerts only) ─────────────
      4.7:1 on background, 5.2:1 as a white-text fill — recall/expiration
      alert text stays AA compliant. */
-  /* #A8562E */ --destructive: oklch(0.545 0.120 45);
+  /* #994920 */ --destructive: oklch(0.500 0.120 45);
                --destructive-foreground: oklch(1.000 0.000 90);
 
   /* ── Borders ─────────────────────────────────────────────────────────── */
   /* #DDD3C4 */ --border: oklch(0.871 0.023 78);
                --input: oklch(0.871 0.023 78);
-  /* #586C81 */ --ring: oklch(0.523 0.041 250);
+  /* #4F6377 */ --ring: oklch(0.490 0.041 250);
 
   /* ── Charts ─────────────────────────────────────────────────────────── */
-  /* #586C81 */ --chart-1: oklch(0.523 0.041 250);
-  /* #7A6248 */ --chart-2: oklch(0.513 0.049 69);
-  /* #A8562E */ --chart-3: oklch(0.545 0.120 45);
+  /* #4F6377 */ --chart-1: oklch(0.490 0.041 250);
+  /* #7A6248 */ --chart-2: oklch(0.480 0.049 69);
+  /* #994920 */ --chart-3: oklch(0.500 0.120 45);
   /* #AEBBC4 */ --chart-4: oklch(0.785 0.019 238);
   /* #E4D3B5 */ --chart-5: oklch(0.873 0.044 82);
 
   /* ── Sidebar ─────────────────────────────────────────────────────────── */
   --sidebar: oklch(0.968 0.007 81);
   --sidebar-foreground: oklch(0.273 0.010 61);
-  --sidebar-primary: oklch(0.523 0.041 250);
+  --sidebar-primary: oklch(0.490 0.041 250);
   --sidebar-primary-foreground: oklch(1.000 0.000 90);
-  --sidebar-accent: oklch(0.513 0.049 69);
+  --sidebar-accent: oklch(0.480 0.049 69);
   --sidebar-accent-foreground: oklch(1.000 0.000 90);
   --sidebar-border: oklch(0.871 0.023 78);
-  --sidebar-ring: oklch(0.523 0.041 250);
+  --sidebar-ring: oklch(0.490 0.041 250);
 
   /* ── Extended brand tokens ──────────────────────────────────────────── */
   /* #E4D3B5 sand        */ --sand:        oklch(0.873 0.044 82);
-  /* #A8562E terracotta  */ --terracotta:  oklch(0.545 0.120 45);
-  /* #586C81 dusty blue  */ --forest:      oklch(0.523 0.041 250);
+  /* #A8562E terracotta  */ --terracotta:  oklch(0.500 0.120 45);
+  /* #586C81 dusty blue  */ --forest:      oklch(0.490 0.041 250);
   /* #F7F4EF paper       */ --cream:       oklch(0.968 0.007 81);
                --card-surface: oklch(1.000 0.000 90);
   /* #F7F4EF             */ --butter:      oklch(0.968 0.007 81);
   /* #6F7864 muted sage  */ --sage:        oklch(0.559 0.032 127);
   /* #AEBBC4 dusty mist  */ --mist:        oklch(0.785 0.019 238);
   /* #E7D2C7 dusty blush */ --blush:       oklch(0.878 0.028 50);
-  /* #7A6248 caramel     */ --amber:       oklch(0.513 0.049 69);
-  /* #7A6248 caramel     */ --gold:        oklch(0.513 0.049 69);
+  /* #7A6248 caramel     */ --amber:       oklch(0.480 0.049 69);
+  /* #7A6248 caramel     */ --gold:        oklch(0.480 0.049 69);
 
   /* Status semantic tokens */
-  /* #586C81 */ --status-good:   oklch(0.523 0.041 250);
-  /* #7A6248 */ --status-warn:   oklch(0.513 0.049 69);
-  /* #A8562E */ --status-action: oklch(0.545 0.120 45);
+  /* #4F6377 */ --status-good:   oklch(0.490 0.041 250);
+  /* #7A6248 */ --status-warn:   oklch(0.480 0.049 69);
+  /* #994920 */ --status-action: oklch(0.500 0.120 45);
 }
 
 /* Dark mode */
@@ -241,7 +241,7 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-body);
-    font-size: 15px;
+    font-size: 0.9375rem; /* 15px at the default text size; rem so it follows the iPhone text-size setting (src/lib/dynamicType.ts) */
     line-height: 1.65;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;

@@ -2,14 +2,7 @@ import { requestGuidelines } from "@/lib/guidelinesInFlight";
 import { logError } from "@/lib/sanitize-error";
 import { addLocalDays, localDateToTimestamp, localISODate } from "@/lib/localDate";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
-import {
-  Component,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { Component, useEffect, useMemo, useRef, useState, type ReactNode, cloneElement, isValidElement } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import {
@@ -485,12 +478,12 @@ function NewProductPage() {
             <ProductSearchAI onPick={(r) => setSheetProduct(r)} />
           </SearchErrorBoundary>
 
-          <div className="grid grid-cols-2 gap-3" aria-label="Other ways to add a product">
-            <Button asChild variant="outline" className="h-12 gap-2 rounded-2xl bg-card font-body text-sm">
-              <Link to="/products/scan"><ScanLine className="h-4 w-4 text-primary" /> Scan barcode</Link>
+          <div role="group" className="grid grid-cols-2 gap-3" aria-label="Other ways to add a product">
+            <Button asChild variant="outline" className="h-auto min-h-12 gap-2 whitespace-normal rounded-2xl bg-card px-3 py-2 text-center font-body text-sm">
+              <Link to="/products/scan"><ScanLine className="h-4 w-4 shrink-0 text-primary" /> Scan barcode</Link>
             </Button>
-            <Button asChild variant="outline" className="h-12 gap-2 rounded-2xl bg-card font-body text-sm">
-              <Link to="/products/identify"><Camera className="h-4 w-4 text-primary" /> Take photo</Link>
+            <Button asChild variant="outline" className="h-auto min-h-12 gap-2 whitespace-normal rounded-2xl bg-card px-3 py-2 text-center font-body text-sm">
+              <Link to="/products/identify"><Camera className="h-4 w-4 shrink-0 text-primary" /> Take photo</Link>
             </Button>
           </div>
 
@@ -810,7 +803,7 @@ function ProductSearchAI({ onPick }: { onPick: (r: ProductSearchResult) => void 
                       {r.age_range ? ` · ${r.age_range}` : ""}
                     </p>
                   </div>
-                  <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 font-body text-[10px] font-medium text-primary">
+                  <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 font-body text-[0.625rem] font-medium text-primary">
                     {daysToLabel(r.safe_use_duration_days)}
                   </span>
                 </div>
@@ -982,7 +975,7 @@ function SaveProductSheet({
                 <p className="mt-0.5 font-body text-xs text-muted-foreground">
                   {product.safe_use_notes}
                 </p>
-                <p className="mt-1 font-body text-[11px] text-muted-foreground/70">
+                <p className="mt-1 font-body text-[0.6875rem] text-muted-foreground">
                   AI-generated estimate, not verified against the manufacturer — confirm with your
                   product's manual or packaging.
                 </p>
@@ -997,6 +990,7 @@ function SaveProductSheet({
               </Label>
               <Input
                 type="date"
+                aria-label="Purchase date"
                 value={purchasedAt}
                 onChange={(e) => setPurchasedAt(e.target.value)}
                 className="h-12 rounded-2xl bg-card px-4 font-body text-base"
@@ -1017,6 +1011,7 @@ function SaveProductSheet({
                 <Label className="font-body text-sm">Assign to</Label>
                 <div className="relative">
                   <select
+                    aria-label="Assign to"
                     value={childId}
                     onChange={(e) => setChildId(e.target.value)}
                     className="h-12 w-full appearance-none rounded-2xl border border-border bg-card px-4 pr-9 font-body text-base text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
@@ -1064,7 +1059,11 @@ function Field({
         {label}
         {required && <span className="ml-1 text-destructive">*</span>}
       </Label>
-      {children}
+      {isValidElement<{ "aria-label"?: string }>(children) &&
+      (children.type === Input || children.type === "select" || children.type === "input") &&
+      !children.props["aria-label"]
+        ? cloneElement(children, { "aria-label": label })
+        : children}
     </div>
   );
 }

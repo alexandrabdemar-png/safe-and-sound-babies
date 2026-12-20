@@ -160,13 +160,13 @@ function RecallStatusBadge({ food, onFix }: { food: FoodEntry; onFix?: () => voi
       <button
         type="button"
         onClick={onFix}
-        className={`mt-0.5 block text-left font-body text-[11px] underline ${tone}`}
+        className={`mt-0.5 block text-left font-body text-[0.6875rem] underline ${tone}`}
       >
         {label}
       </button>
     );
   }
-  return <p className={`mt-0.5 font-body text-[11px] ${tone}`}>{label}</p>;
+  return <p className={`mt-0.5 font-body text-[0.6875rem] ${tone}`}>{label}</p>;
 }
 
 // The route stays /first-foods so existing links and bookmarks keep working;
@@ -630,8 +630,9 @@ function FirstFoodsPage() {
           <div className="mb-4 flex flex-wrap items-center gap-3">
             <button
               type="button"
+              aria-label="Back to Track"
               onClick={() => navigate({ to: "/tracking" })}
-              className="rounded-full p-2 text-muted-foreground hover:bg-muted"
+              className="flex min-h-11 min-w-11 items-center justify-center rounded-full p-2 text-muted-foreground hover:bg-muted"
             >
               <ArrowLeft className="h-4 w-4" />
             </button>
@@ -699,17 +700,17 @@ function FirstFoodsPage() {
             <div className="flex gap-3">
               <div className="flex-1 rounded-2xl border border-border/60 bg-card p-3 text-center">
                 <p className="font-display text-xl font-semibold">{week.loggedThisWeek}</p>
-                <p className="font-body text-[11px] text-muted-foreground">logged this week</p>
+                <p className="font-body text-[0.6875rem] text-muted-foreground">logged this week</p>
               </div>
               <div className="flex-1 rounded-2xl border border-border/60 bg-card p-3 text-center">
                 <p className="font-display text-xl font-semibold text-primary">
                   {week.newThisWeek}
                 </p>
-                <p className="font-body text-[11px] text-muted-foreground">new this week</p>
+                <p className="font-body text-[0.6875rem] text-muted-foreground">new this week</p>
               </div>
               <div className="flex-1 rounded-2xl border border-border/60 bg-card p-3 text-center">
                 <p className="font-display text-xl font-semibold">{uniqueFoodCount(foods)}</p>
-                <p className="font-body text-[11px] text-muted-foreground">foods tried</p>
+                <p className="font-body text-[0.6875rem] text-muted-foreground">foods tried</p>
               </div>
             </div>
           )}
@@ -728,7 +729,7 @@ function FirstFoodsPage() {
                   <p className="font-body text-sm font-semibold text-amber-800">
                     4-day wait reminder
                   </p>
-                  <p className="mt-1 font-body text-sm text-amber-700 leading-relaxed">
+                  <p className="mt-1 font-body text-sm text-amber-800 leading-relaxed">
                     Many pediatricians suggest waiting around 4 days before introducing another new
                     food — confirm this approach with your own doctor.
                   </p>
@@ -741,7 +742,8 @@ function FirstFoodsPage() {
                       localStorage.setItem(DISMISSED_4DAY_KEY, "1");
                     } catch {}
                   }}
-                  className="shrink-0 rounded-full p-1 text-amber-600 hover:bg-amber-100"
+                  aria-label="Dismiss this tip"
+                  className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full p-1 text-amber-800 hover:bg-amber-100"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -842,7 +844,8 @@ function FirstFoodsPage() {
                         <button
                           key={String(v)}
                           type="button"
-                          onClick={() => setIsPackaged(v)}
+                          aria-pressed={isPackaged === v}
+                            onClick={() => setIsPackaged(v)}
                           className={`flex-1 rounded-xl border px-3 py-2 font-body text-xs transition-colors ${
                             isPackaged === v
                               ? "border-primary bg-primary text-primary-foreground"
@@ -854,7 +857,7 @@ function FirstFoodsPage() {
                       ))}
                     </div>
                     {isPackaged === true && !barcode && (
-                      <p className="mt-1.5 font-body text-[11px] text-muted-foreground">
+                      <p className="mt-1.5 font-body text-[0.6875rem] text-muted-foreground">
                         For the most accurate recall checks,{" "}
                         <button
                           type="button"
@@ -867,7 +870,7 @@ function FirstFoodsPage() {
                       </p>
                     )}
                     {isPackaged === false && (
-                      <p className="mt-1.5 font-body text-[11px] text-muted-foreground">
+                      <p className="mt-1.5 font-body text-[0.6875rem] text-muted-foreground">
                         Fresh and homemade foods aren't checked against recalls.
                       </p>
                     )}
@@ -876,7 +879,7 @@ function FirstFoodsPage() {
                   <div className="mb-3">
                     <label className="mb-1 block font-body text-xs text-muted-foreground">
                       Brand{" "}
-                      <span className="text-muted-foreground/60">
+                      <span className="text-muted-foreground">
                         {isPackaged ? "(needed for recall checks)" : "(optional)"}
                       </span>
                     </label>
@@ -894,7 +897,7 @@ function FirstFoodsPage() {
                     <label className="mb-1 block font-body text-xs text-muted-foreground">
                       {isPackaged ? "Product name" : "Food name"}{" "}
                       {isPackaged && (
-                        <span className="text-muted-foreground/60">(exactly as printed)</span>
+                        <span className="text-muted-foreground">(exactly as printed)</span>
                       )}
                     </label>
                     <input
@@ -909,7 +912,7 @@ function FirstFoodsPage() {
                   </div>
 
                   {isPackaged === true && brand.trim() && foodName.trim() && (
-                    <p className="-mt-1 mb-3 font-body text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                    <p className="-mt-1 mb-3 font-body text-[0.6875rem] font-semibold text-emerald-700 dark:text-emerald-400">
                       ✓ {brand.trim()} {foodName.trim()} will be checked for recalls
                     </p>
                   )}
@@ -949,6 +952,7 @@ function FirstFoodsPage() {
                           <button
                             key={a}
                             type="button"
+                            aria-pressed={selectedAllergen === a}
                             onClick={() => setSelectedAllergen(selectedAllergen === a ? "" : a)}
                             className={`rounded-full border px-3 py-1 font-body text-xs transition-colors ${
                               selectedAllergen === a
@@ -966,7 +970,7 @@ function FirstFoodsPage() {
                   <div className="mb-3">
                     <div className="mb-1 flex items-center justify-between gap-2">
                       <label className="block font-body text-xs text-muted-foreground">
-                        Ingredients <span className="text-muted-foreground/60">(optional)</span>
+                        Ingredients <span className="text-muted-foreground">(optional)</span>
                       </label>
                       <button
                         type="button"
@@ -989,7 +993,7 @@ function FirstFoodsPage() {
                         {parseIngredients(ingredients).map((ing) => (
                           <span
                             key={ing}
-                            className="rounded-full bg-muted px-2 py-0.5 font-body text-[11px] text-foreground/70"
+                            className="rounded-full bg-muted px-2 py-0.5 font-body text-[0.6875rem] text-foreground/70"
                           >
                             {ing}
                           </span>
@@ -1000,7 +1004,7 @@ function FirstFoodsPage() {
 
                   <div className="mb-4">
                     <label className="mb-1 block font-body text-xs text-muted-foreground">
-                      Reaction notes <span className="text-muted-foreground/60">(optional)</span>
+                      Reaction notes <span className="text-muted-foreground">(optional)</span>
                     </label>
                     <textarea
                       placeholder="Any reaction to note? e.g. mild rash, no issues, etc."
@@ -1099,17 +1103,17 @@ function FirstFoodsPage() {
                             {f.food_name}
                           </p>
                           {firsts.has(f.id) && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 font-body text-[10px] font-semibold text-primary">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 font-body text-[0.625rem] font-semibold text-primary">
                               <Sparkles className="h-2.5 w-2.5" /> New food
                             </span>
                           )}
                           {f.is_allergen && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 border border-amber-200 px-2 py-0.5 font-body text-[10px] font-semibold text-amber-700">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 border border-amber-200 px-2 py-0.5 font-body text-[0.625rem] font-semibold text-amber-800">
                               <ShieldAlert className="h-2.5 w-2.5" /> Allergen
                             </span>
                           )}
                         </div>
-                        <p className="mt-0.5 font-body text-[11px] text-muted-foreground">
+                        <p className="mt-0.5 font-body text-[0.6875rem] text-muted-foreground">
                           {firsts.has(f.id) ? "First tried" : "Eaten"}{" "}
                           {new Date(f.date_introduced + "T00:00:00").toLocaleDateString(undefined, {
                             month: "short",
@@ -1118,7 +1122,7 @@ function FirstFoodsPage() {
                           })}
                         </p>
                         {f.brand && (
-                          <p className="mt-0.5 font-body text-[11px] text-muted-foreground">
+                          <p className="mt-0.5 font-body text-[0.6875rem] text-muted-foreground">
                             {f.brand}
                           </p>
                         )}
@@ -1131,14 +1135,14 @@ function FirstFoodsPage() {
                         )}
                         {f.ingredients && (
                           <details className="mt-1.5">
-                            <summary className="cursor-pointer font-body text-[11px] font-semibold text-primary">
+                            <summary className="cursor-pointer font-body text-[0.6875rem] font-semibold text-primary">
                               {parseIngredients(f.ingredients).length} ingredients
                             </summary>
                             <div className="mt-1.5 flex flex-wrap gap-1">
                               {parseIngredients(f.ingredients).map((ing) => (
                                 <span
                                   key={ing}
-                                  className="rounded-full bg-muted px-2 py-0.5 font-body text-[10px] text-foreground/70"
+                                  className="rounded-full bg-muted px-2 py-0.5 font-body text-[0.625rem] text-foreground/70"
                                 >
                                   {ing}
                                 </span>
@@ -1170,7 +1174,7 @@ function FirstFoodsPage() {
                             onClick={() => void logAgain(f)}
                             disabled={loggingAgainId !== null}
                             aria-label={`Log ${f.food_name} again for today`}
-                            className="flex items-center gap-1 rounded-full border border-primary/40 px-2 py-1 font-body text-[11px] font-semibold text-primary disabled:opacity-60"
+                            className="flex items-center gap-1 rounded-full border border-primary/40 px-2 py-1 font-body text-[0.6875rem] font-semibold text-primary disabled:opacity-60"
                           >
                             {loggingAgainId === f.id ? (
                               <Loader2 className="h-3 w-3 animate-spin" />
@@ -1212,19 +1216,19 @@ function FirstFoodsPage() {
             <div className="flex gap-3">
               <div className="flex-1 rounded-2xl border border-border/60 bg-card p-3 text-center">
                 <p className="font-display text-xl font-semibold">{foods.length}</p>
-                <p className="font-body text-[11px] text-muted-foreground">total logs</p>
+                <p className="font-body text-[0.6875rem] text-muted-foreground">total logs</p>
               </div>
               <div className="flex-1 rounded-2xl border border-border/60 bg-card p-3 text-center">
-                <p className="font-display text-xl font-semibold text-amber-600">
+                <p className="font-display text-xl font-semibold text-amber-800">
                   {allergensTried}
                 </p>
-                <p className="font-body text-[11px] text-muted-foreground">allergens tried</p>
+                <p className="font-body text-[0.6875rem] text-muted-foreground">allergens tried</p>
               </div>
               <div className="flex-1 rounded-2xl border border-border/60 bg-card p-3 text-center">
                 <p className="font-display text-xl font-semibold text-destructive">
                   {foods.filter((f) => f.reaction_notes).length}
                 </p>
-                <p className="font-body text-[11px] text-muted-foreground">with notes</p>
+                <p className="font-body text-[0.6875rem] text-muted-foreground">with notes</p>
               </div>
             </div>
           )}
@@ -1273,7 +1277,7 @@ function IngredientsTriedCard({
   return (
     <div className="rounded-3xl border border-border/60 bg-card p-4">
       <p className="font-body text-sm font-semibold">{items.length} ingredients tried</p>
-      <p className="mt-0.5 font-body text-[11px] text-muted-foreground">
+      <p className="mt-0.5 font-body text-[0.6875rem] text-muted-foreground">
         From the packaged foods you've scanned. Always check the label itself — package data can be
         incomplete or change.
       </p>
@@ -1282,7 +1286,7 @@ function IngredientsTriedCard({
           <span
             key={i.name}
             title={i.foods.join(", ")}
-            className="rounded-full bg-muted px-2 py-0.5 font-body text-[11px] text-foreground/70"
+            className="rounded-full bg-muted px-2 py-0.5 font-body text-[0.6875rem] text-foreground/70"
           >
             {i.name}
           </span>
@@ -1330,7 +1334,7 @@ function AllergenProgressCard({ foods }: { foods: { food_name: string }[] }) {
         {introduced.map((a) => (
           <span
             key={a}
-            className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 font-body text-[11px] font-medium text-primary"
+            className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 font-body text-[0.6875rem] font-medium text-primary"
           >
             <Check className="h-2.5 w-2.5" /> {a}
           </span>
@@ -1338,7 +1342,7 @@ function AllergenProgressCard({ foods }: { foods: { food_name: string }[] }) {
         {remaining.map((a) => (
           <span
             key={a}
-            className="inline-flex items-center rounded-full border border-border/60 px-2 py-0.5 font-body text-[11px] text-muted-foreground"
+            className="inline-flex items-center rounded-full border border-border/60 px-2 py-0.5 font-body text-[0.6875rem] text-muted-foreground"
           >
             {a}
           </span>

@@ -205,7 +205,7 @@ function BottleCard({ bottle, now, onFinish, onDiscard }: {
         <Button onClick={onFinish} size="sm" variant="secondary" className="flex-1 rounded-2xl">
           <Check className="mr-1 h-3.5 w-3.5" /> Used
         </Button>
-        <Button onClick={onDiscard} size="sm" variant="ghost" className="rounded-2xl text-muted-foreground hover:text-destructive">
+        <Button onClick={onDiscard} size="sm" variant="ghost" aria-label="Discard bottle" className="rounded-2xl text-muted-foreground hover:text-destructive">
           <Trash2 className="h-3.5 w-3.5" />
         </Button>
       </div>

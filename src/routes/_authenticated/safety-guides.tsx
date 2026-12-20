@@ -385,8 +385,8 @@ function SafetyGuidesPage() {
               <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/15 text-primary">
                 <Star className="h-5 w-5" />
               </div>
-              <button type="button" onClick={() => { setShowReview(false); dismissReview(); }}
-                className="rounded-full p-1 text-muted-foreground hover:bg-muted">
+              <button type="button" aria-label="Close" onClick={() => { setShowReview(false); dismissReview(); }}
+                className="flex min-h-11 min-w-11 items-center justify-center rounded-full p-1 text-muted-foreground hover:bg-muted">
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -491,7 +491,7 @@ function MilestonesTab({
                     href={m.sourceUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="font-body text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70 underline underline-offset-2 hover:text-foreground"
+                    className="font-body text-[0.625rem] font-semibold uppercase tracking-wider text-muted-foreground underline underline-offset-2 hover:text-foreground"
                     onClick={(e) => e.stopPropagation()}
                   >
                     Source: {m.source} · Updated {m.lastUpdated} · Verify at source
@@ -499,7 +499,7 @@ function MilestonesTab({
                   <button
                     type="button"
                     onClick={(e) => { e.stopPropagation(); shareTip(m.title, m.items, m.source); }}
-                    className="inline-flex items-center gap-1 rounded-full border border-border/60 bg-background px-2.5 py-1 font-body text-[11px] font-semibold text-muted-foreground hover:text-foreground transition-colors"
+                    className="inline-flex items-center gap-1 rounded-full border border-border/60 bg-background px-2.5 py-1 font-body text-[0.6875rem] font-semibold text-muted-foreground hover:text-foreground transition-colors"
                     title="Share this safety tip"
                   >
                     <Share2 className="h-3 w-3" /> Share tip
@@ -569,7 +569,8 @@ function VisitPrepTab({
                   return (
                     <li key={q}>
                       <button
-                        onClick={() => toggleQuestion(key)}
+                        aria-pressed={done}
+                            onClick={() => toggleQuestion(key)}
                         className="flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-muted/50"
                       >
                         <span

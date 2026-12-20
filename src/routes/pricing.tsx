@@ -338,14 +338,14 @@ function PricingPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background pb-24">
+    <div role="main" className="min-h-screen bg-background pb-24">
       <PaymentTestModeBanner />
-      <header className="max-w-2xl mx-auto p-4 flex items-center gap-2">
-        <Button variant="ghost" size="icon" onClick={() => navigate({ to: signedIn ? '/home' : '/' })}>
+      <div className="max-w-2xl mx-auto p-4 flex items-center gap-2">
+        <Button variant="ghost" size="icon" aria-label="Back" className="min-h-11 min-w-11" onClick={() => navigate({ to: signedIn ? '/home' : '/' })}>
           <ArrowLeft className="h-5 w-5" />
         </Button>
         <h1 className="text-lg font-semibold">Plans</h1>
-      </header>
+      </div>
 
       <div className="max-w-2xl mx-auto px-4 space-y-6">
         <div className="text-center space-y-2 pt-4">
@@ -353,7 +353,7 @@ function PricingPage() {
           <p className="text-muted-foreground">
             Recall alerts and replacement reminders stay free of charge. Pro unlocks convenience features.
           </p>
-          <p className="font-body text-xs text-muted-foreground/70">
+          <p className="font-body text-xs text-muted-foreground">
             Safety guidelines based on AAP recommendations.
           </p>
         </div>
@@ -379,8 +379,9 @@ function PricingPage() {
                   selected ? 'border-primary shadow-sm' : 'border-border'
                 }`}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-base font-semibold text-foreground">
+                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                  <span className="inline-flex items-center gap-1.5 text-base font-semibold text-foreground">
+                    {selected && <Check aria-hidden="true" className="h-4 w-4 shrink-0 text-primary" />}
                     {period === 'monthly' ? 'Monthly' : 'Annual'}
                   </span>
                   {period === 'yearly' && isNativeIOS === false && (
@@ -446,7 +447,7 @@ function PricingPage() {
                 <span className={f === NEW_PRO_FEATURE ? 'font-semibold' : undefined}>
                   {f}
                   {f === NEW_PRO_FEATURE && (
-                    <span className="ml-1.5 rounded-full bg-primary px-1.5 py-0.5 align-middle text-[10px] font-semibold uppercase tracking-wide text-primary-foreground">
+                    <span className="ml-1.5 rounded-full bg-primary px-1.5 py-0.5 align-middle text-[0.625rem] font-semibold uppercase tracking-wide text-primary-foreground">
                       New
                     </span>
                   )}
@@ -455,7 +456,7 @@ function PricingPage() {
             ))}
           </ul>
           {loading ? (
-            <Button disabled className="w-full"><Loader2 className="h-4 w-4 animate-spin" /></Button>
+            <Button disabled aria-label="Loading plans" className="w-full"><Loader2 className="h-4 w-4 animate-spin" /></Button>
           ) : isPro ? (
             <div className="space-y-2">
               <div className="text-sm text-center text-green-700 font-medium">

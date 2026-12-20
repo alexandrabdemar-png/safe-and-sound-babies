@@ -1,7 +1,7 @@
 import { logError } from "@/lib/sanitize-error";
 import { localDateToTimestamp, localISODate } from "@/lib/localDate";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, cloneElement, isValidElement } from "react";
 import { BarcodeScannerView } from "@/components/BarcodeScannerView";
 import { ScannerAlternatives } from "@/components/ScannerAlternatives";
 import { supabase } from "@/integrations/supabase/client";
@@ -831,7 +831,7 @@ function ScanPage() {
                         Found — {SOURCE_LABEL[foundProduct.source] ?? foundProduct.source}
                       </p>
                     ) : (
-                      <p className="mt-1 font-body text-xs text-amber-700 dark:text-amber-400">
+                      <p className="mt-1 font-body text-xs text-amber-800 dark:text-amber-400">
                         {lookupError ?? "Add details manually"}
                       </p>
                     )}
@@ -1199,7 +1199,11 @@ function Field({
         {label}
         {required && <span className="ml-1 text-destructive">*</span>}
       </Label>
-      {children}
+      {isValidElement<{ "aria-label"?: string }>(children) &&
+      (children.type === Input || children.type === "select" || children.type === "input") &&
+      !children.props["aria-label"]
+        ? cloneElement(children, { "aria-label": label })
+        : children}
     </div>
   );
 }

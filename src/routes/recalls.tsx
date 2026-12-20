@@ -76,7 +76,7 @@ function PublicRecallsPage() {
           </div>
           <Link
             to="/auth"
-            className="rounded-full bg-primary px-[18px] py-2 font-body text-[13px] font-semibold text-primary-foreground no-underline transition-colors hover:bg-primary/90"
+            className="rounded-full bg-primary px-[18px] py-2 font-body text-[0.8125rem] font-semibold text-primary-foreground no-underline transition-colors hover:bg-primary/90"
           >
             Get the free app →
           </Link>
@@ -87,7 +87,7 @@ function PublicRecallsPage() {
         {/* Page intro */}
         <div className="mb-8">
           <h1 className="text-display mb-2 text-foreground">Baby &amp; Kids Product Recalls</h1>
-          <p className="max-w-[520px] text-[15px] leading-relaxed text-muted-foreground">
+          <p className="max-w-[520px] text-[0.9375rem] leading-relaxed text-muted-foreground">
             All CPSC recalls involving baby and children's products in the last 30 days. Updated daily. No account needed.
           </p>
           <p className="mt-1.5 text-xs text-muted-foreground">Last checked: {dateStr}</p>
@@ -120,7 +120,7 @@ function PublicRecallsPage() {
 
         {!loading && recalls.length > 0 && (
           <>
-            <p className="mb-4 text-[13px] font-semibold text-destructive">
+            <p className="mb-4 text-[0.8125rem] font-semibold text-destructive">
               {recalls.length} recall{recalls.length !== 1 ? "s" : ""} in the last 30 days
             </p>
             <div className="flex flex-col gap-3">
@@ -134,24 +134,24 @@ function PublicRecallsPage() {
           <p className="font-display mb-1.5 text-lg text-foreground">
             Get alerts for products <em>you own</em>
           </p>
-          <p className="mb-4 text-[13px] text-muted-foreground">
+          <p className="mb-4 text-[0.8125rem] text-muted-foreground">
             Peace of Mine tracks your specific products and checks them against official recall databases regularly, so you can hear about a recall sooner than you might otherwise — even for things you bought second-hand. Because official sources update on their own schedule, there's always some gap between a recall being issued and it reaching you here.
           </p>
           <Link
             to="/auth"
-            className="inline-block rounded-full bg-primary px-6 py-2.5 font-body text-[13px] font-semibold text-primary-foreground no-underline transition-colors hover:bg-primary/90"
+            className="inline-block rounded-full bg-primary px-6 py-2.5 font-body text-[0.8125rem] font-semibold text-primary-foreground no-underline transition-colors hover:bg-primary/90"
           >
             Try it free — no credit card needed
           </Link>
         </div>
 
-        <p className="mt-6 text-center text-[11px] text-muted-foreground/70">
+        <p className="mt-6 text-center text-[0.6875rem] text-muted-foreground">
           Data sourced from the U.S. Consumer Product Safety Commission ·{" "}
           <a href="https://cpsc.gov/Recalls" target="_blank" rel="noopener noreferrer" className="text-muted-foreground">
             cpsc.gov/Recalls
           </a>
         </p>
-        <p className="mt-2 text-center text-[11px] text-muted-foreground/70">
+        <p className="mt-2 text-center text-[0.6875rem] text-muted-foreground">
           <Link to="/terms" className="text-muted-foreground">
             Terms &amp; disclaimers
           </Link>

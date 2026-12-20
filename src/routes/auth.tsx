@@ -377,7 +377,7 @@ function AuthPage() {
           {/* Divider — hide on forgot/reset */}
           {mode !== "forgot" && mode !== "reset" && <div className="my-6 flex items-center gap-3">
             <div className="h-px flex-1 bg-border/60" />
-            <span className="font-body text-[11px] font-medium uppercase tracking-[0.2em] text-muted-foreground">or</span>
+            <span className="font-body text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-muted-foreground">or</span>
             <div className="h-px flex-1 bg-border/60" />
           </div>}
 

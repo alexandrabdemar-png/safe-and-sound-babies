@@ -139,7 +139,7 @@ export function FoodSearch({
               className="block w-full px-3 py-2 text-left font-body text-sm hover:bg-muted"
             >
               Use “<span className="font-semibold">{trimmed}</span>”
-              <span className="mt-0.5 block text-[11px] text-muted-foreground">
+              <span className="mt-0.5 block text-[0.6875rem] text-muted-foreground">
                 {typed.brand
                   ? `Brand: ${typed.brand} · Product: ${typed.name}`
                   : "Fills in the food name — add the brand below if it's packaged"}
@@ -154,7 +154,7 @@ export function FoodSearch({
               className="block w-full px-3 py-2 text-left font-body text-sm hover:bg-muted"
             >
               {name}
-              <span className="ml-2 text-[11px] text-muted-foreground">Fresh / homemade</span>
+              <span className="ml-2 text-[0.6875rem] text-muted-foreground">Fresh / homemade</span>
             </button>
           ))}
           {results.map((r, i) => (
@@ -165,7 +165,7 @@ export function FoodSearch({
               className="block w-full px-3 py-2 text-left font-body text-sm hover:bg-muted"
             >
               {r.name}
-              <span className="ml-2 text-[11px] text-muted-foreground">
+              <span className="ml-2 text-[0.6875rem] text-muted-foreground">
                 {r.brand ? `${r.brand} · ` : ""}Packaged
               </span>
             </button>
@@ -173,7 +173,7 @@ export function FoodSearch({
         </div>
       )}
       {trimmed.length >= 2 && !loading && fresh.length === 0 && results.length === 0 && (
-        <p className="mt-1.5 font-body text-[11px] text-muted-foreground">
+        <p className="mt-1.5 font-body text-[0.6875rem] text-muted-foreground">
           No database match — tap “Use” above to keep exactly what you typed, or scan the package
           for the most accurate recall checks.
         </p>

@@ -102,7 +102,8 @@ export function ReportIssueSheet({
               <button
                 key={r.label}
                 type="button"
-                onClick={() => setReason(r)}
+                aria-pressed={reason.label === r.label}
+                            onClick={() => setReason(r)}
                 className={`rounded-full border px-3 py-1.5 text-xs transition-colors ${
                   reason.label === r.label
                     ? "border-primary bg-primary text-primary-foreground"

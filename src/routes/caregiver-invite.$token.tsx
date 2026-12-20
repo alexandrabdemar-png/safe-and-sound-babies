@@ -137,7 +137,7 @@ function CaregiverInvitePage() {
           <Button onClick={sendSignInLink} className="w-full rounded-full">
             <Mail className="mr-2 h-4 w-4" /> Sign in as {preview.inviteeEmail}
           </Button>
-          <p className="font-body text-xs text-muted-foreground/70">
+          <p className="font-body text-xs text-muted-foreground">
             We'll email a sign-in link to {preview.inviteeEmail} — this invite only works for that address.
           </p>
         </div>

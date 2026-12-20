@@ -80,7 +80,7 @@ export function DataAsOf({
 
   if (stale) {
     return (
-      <p className={`inline-flex items-center gap-1.5 font-body text-[11px] text-amber-700 dark:text-amber-400 ${className}`}>
+      <p className={`inline-flex items-center gap-1.5 font-body text-[0.6875rem] text-amber-800 dark:text-amber-400 ${className}`}>
         <AlertTriangle className="h-3 w-3" />
         Recall data may be stale — background checks haven't completed in the last 3 hours.
       </p>
@@ -93,7 +93,7 @@ export function DataAsOf({
 
 
   return (
-    <p className={`inline-flex flex-wrap items-center gap-1.5 font-body text-[11px] text-muted-foreground ${className}`}>
+    <p className={`inline-flex flex-wrap items-center gap-1.5 font-body text-[0.6875rem] text-muted-foreground ${className}`}>
       <Clock className="h-3 w-3" aria-hidden />
       <span>{formatDataAsOf(mostRecent)}</span>
       {showSources && sourceNames.length > 0 && (

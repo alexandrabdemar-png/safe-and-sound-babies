@@ -133,7 +133,7 @@ export function DevRoleSwitcher() {
           aria-label="Care age maximum in months"
         />
       </div>
-      <p className="mt-2 font-body text-[11px] text-muted-foreground">
+      <p className="mt-2 font-body text-[0.6875rem] text-muted-foreground">
         Age range applies to pediatrician / daycare / babysitter / caregiver roles.
       </p>
     </section>

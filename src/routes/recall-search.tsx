@@ -136,8 +136,9 @@ function PublicRecallSearchPage() {
               {query && (
                 <button
                   type="button"
+                  aria-label="Clear search"
                   onClick={clear}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-muted-foreground hover:bg-muted"
+                  className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:bg-muted"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -206,9 +207,9 @@ function PublicRecallSearchPage() {
                 <AlertTriangle className="h-4 w-4" /> Potential Recall Match
               </div>
               <p className="mt-2 font-body text-sm font-semibold text-foreground">{hit.title}</p>
-              <p className="mt-1 font-body text-xs leading-relaxed text-destructive/90">{hit.reason}</p>
+              <p className="mt-1 font-body text-xs leading-relaxed text-destructive">{hit.reason}</p>
               {hit.recallDate && (
-                <p className="mt-2 font-body text-[11px] text-muted-foreground">Recall date: {hit.recallDate}</p>
+                <p className="mt-2 font-body text-[0.6875rem] text-muted-foreground">Recall date: {hit.recallDate}</p>
               )}
               <a
                 href={hit.url || recallFallbackUrl(hit.title)}
@@ -218,11 +219,11 @@ function PublicRecallSearchPage() {
               >
                 View official recall notice <ExternalLink className="h-3 w-3" />
               </a>
-              <p className="mt-2 font-body text-[11px] text-muted-foreground">Source: {recallSourceLabel(hit)}</p>
+              <p className="mt-2 font-body text-[0.6875rem] text-muted-foreground">Source: {recallSourceLabel(hit)}</p>
             </div>
           )}
 
-          <p className="mt-6 font-body text-[11px] leading-relaxed text-muted-foreground">
+          <p className="mt-6 font-body text-[0.6875rem] leading-relaxed text-muted-foreground">
             This tool checks product names against official CPSC and FDA recall data plus a small
             manually-curated list — it's a starting point, not a certified affected-unit lookup.
             Results are only as current as the last sync and can miss recalls issued very recently

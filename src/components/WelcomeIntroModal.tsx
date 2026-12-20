@@ -45,7 +45,7 @@ export function WelcomeIntroModal({ open, onDismiss }: { open: boolean; onDismis
     <Dialog open={open} onOpenChange={(nextOpen) => { if (!nextOpen) onDismiss(); }}>
       <DialogContent className="max-w-md rounded-3xl p-5 sm:p-6">
         <DialogHeader>
-          <p className="text-xs font-medium uppercase tracking-widest text-primary">Welcome to Peace of Mine</p>
+          <p className="px-8 text-xs font-medium uppercase tracking-widest text-primary">Welcome to Peace of Mine</p>
           <DialogTitle className="pr-6 font-display text-2xl leading-tight">{page.title}</DialogTitle>
           <DialogDescription className="font-body text-sm">{page.subtitle}</DialogDescription>
         </DialogHeader>

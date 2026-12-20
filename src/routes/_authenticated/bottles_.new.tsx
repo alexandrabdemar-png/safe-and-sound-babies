@@ -117,10 +117,11 @@ function NewBottlePage() {
                 <button
                   key={opt.value}
                   type="button"
-                  onClick={() => setType(opt.value)}
+                  aria-pressed={type === opt.value}
+                            onClick={() => setType(opt.value)}
                   className={cn(
                     "rounded-2xl border p-3 text-left transition-all",
-                    type === opt.value ? "border-primary bg-primary/5" : "border-border/60 hover:border-primary/40",
+                    type === opt.value ? "border-primary bg-primary/10 ring-2 ring-primary" : "border-border/60 hover:border-primary/40",
                   )}
                 >
                   <p className="font-display text-sm font-semibold">{opt.label}</p>
@@ -142,17 +143,18 @@ function NewBottlePage() {
                     key={opt.value}
                     type="button"
                     disabled={disabled}
-                    onClick={() => setStorage(opt.value)}
+                    aria-pressed={storage === opt.value && !disabled}
+                            onClick={() => setStorage(opt.value)}
                     className={cn(
                       "rounded-2xl border p-3 text-center transition-all",
                       storage === opt.value && !disabled
-                        ? "border-primary bg-primary/5"
+                        ? "border-primary bg-primary/10 ring-2 ring-primary"
                         : "border-border/60 hover:border-primary/40",
                       disabled && "opacity-40 cursor-not-allowed",
                     )}
                   >
                     <p className="font-display text-xs font-semibold">{opt.label}</p>
-                    <p className="mt-1 font-body text-[10px] text-muted-foreground">
+                    <p className="mt-1 font-body text-[0.625rem] text-muted-foreground">
                       {disabled ? "Not recommended" : formatCountdown(mins! * 60_000)}
                     </p>
                   </button>
@@ -167,20 +169,22 @@ function NewBottlePage() {
             <div className="flex gap-2">
               <button
                 type="button"
-                onClick={() => setStartedNow(true)}
+                aria-pressed={startedNow}
+                            onClick={() => setStartedNow(true)}
                 className={cn(
                   "flex-1 rounded-2xl border p-2.5 font-body text-sm transition-all",
-                  startedNow ? "border-primary bg-primary/5" : "border-border/60",
+                  startedNow ? "border-primary bg-primary/10 ring-2 ring-primary" : "border-border/60",
                 )}
               >
                 Just now
               </button>
               <button
                 type="button"
-                onClick={() => setStartedNow(false)}
+                aria-pressed={!startedNow}
+                            onClick={() => setStartedNow(false)}
                 className={cn(
                   "flex-1 rounded-2xl border p-2.5 font-body text-sm transition-all",
-                  !startedNow ? "border-primary bg-primary/5" : "border-border/60",
+                  !startedNow ? "border-primary bg-primary/10 ring-2 ring-primary" : "border-border/60",
                 )}
               >
                 Pick time
@@ -189,6 +193,7 @@ function NewBottlePage() {
             {!startedNow && (
               <Input
                 type="datetime-local"
+                aria-label="When was it made?"
                 value={startedAtLocal}
                 onChange={(e) => setStartedAtLocal(e.target.value)}
                 className="rounded-2xl"
@@ -217,7 +222,7 @@ function NewBottlePage() {
             <div className="flex items-center justify-between">
               <Label className="font-display text-sm">Remind me before it expires</Label>
               {!isPro && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 font-body text-[10px] font-semibold uppercase tracking-wider text-accent">
+                <span className="inline-flex items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 font-body text-[0.625rem] font-semibold uppercase tracking-wider text-accent">
                   <Sparkles className="h-3 w-3" /> Pro
                 </span>
               )}
@@ -227,13 +232,14 @@ function NewBottlePage() {
                 <button
                   key={m}
                   type="button"
+                  aria-pressed={alertMinutes === m}
                   onClick={() => {
                     if (m !== 60 && !requirePro("Custom bottle alerts", "Pick exactly when you want to be reminded.")) return;
                     setAlertMinutes(m);
                   }}
                   className={cn(
                     "rounded-2xl border p-2.5 font-body text-xs transition-all",
-                    alertMinutes === m ? "border-primary bg-primary/5 font-semibold" : "border-border/60",
+                    alertMinutes === m ? "border-primary bg-primary/10 font-semibold ring-2 ring-primary" : "border-border/60",
                     m !== 60 && !isPro && "relative",
                   )}
                 >

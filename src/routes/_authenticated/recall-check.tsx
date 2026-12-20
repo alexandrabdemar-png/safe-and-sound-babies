@@ -131,8 +131,9 @@ function RecallCheckPage() {
               {query && (
                 <button
                   type="button"
+                  aria-label="Clear search"
                   onClick={clear}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-muted-foreground hover:bg-muted"
+                  className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:bg-muted"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>

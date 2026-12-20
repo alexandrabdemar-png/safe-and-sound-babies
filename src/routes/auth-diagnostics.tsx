@@ -208,7 +208,7 @@ function AuthDiagnosticsPage() {
             Nothing logged yet. Try signing in, then come back.
           </p>
         ) : (
-          <ol className="space-y-2 font-mono text-[11px] leading-relaxed">
+          <ol className="space-y-2 font-mono text-[0.6875rem] leading-relaxed">
             {[...entries].reverse().map((e, i) => (
               <li key={`${e.t}-${i}`} className="break-words">
                 <span className="text-muted-foreground">{e.t.replace("T", " ").slice(0, 19)}</span>{" "}

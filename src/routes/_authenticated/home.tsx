@@ -859,7 +859,7 @@ function HomePage() {
               <ChildSwitcher />
               <Link
                 to="/alerts"
-                className="inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1.5 font-body text-[11px] font-medium text-muted-foreground shadow-sm transition-colors hover:text-foreground"
+                className="inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1.5 font-body text-[0.6875rem] font-medium text-muted-foreground shadow-sm transition-colors hover:text-foreground"
               >
                 <HeaderAlertIcon
                   className="h-3 w-3"
@@ -894,7 +894,7 @@ function HomePage() {
           <div className="mx-auto max-w-md">
             <Link
               to="/alerts"
-              className="flex items-center justify-between rounded-2xl bg-destructive/90 px-4 py-3 text-white"
+              className="flex items-center justify-between rounded-2xl bg-destructive px-4 py-3 text-white"
             >
               <span className="font-body text-sm font-semibold">
                 ⚠️ {alerts.recalls} recall{alerts.recalls > 1 ? "s" : ""} affecting your products —
@@ -1017,7 +1017,7 @@ function HomePage() {
             >
               <div className="min-w-0">
                 <p className="font-body text-sm font-semibold">You're all caught up</p>
-                <p className="font-body text-[11px] text-muted-foreground">
+                <p className="font-body text-[0.6875rem] text-muted-foreground">
                   No recalls, replacements, or size changes found right now — we'll flag it here if
                   that changes based on what we're able to check.
                 </p>
@@ -1076,7 +1076,7 @@ function HomePage() {
                     />
                   ))}
                 </ul>
-                <p className="mt-3 font-body text-[10px] leading-relaxed text-muted-foreground/60">
+                <p className="mt-3 font-body text-[0.625rem] leading-relaxed text-muted-foreground">
                   Recommendations are informational and may not apply to every child or home. Always
                   use your judgment and review manufacturer instructions.
                 </p>
@@ -1088,7 +1088,7 @@ function HomePage() {
 
       <footer className="px-5 pt-6 sm:px-6">
         <p
-          className="mx-auto max-w-md text-[10px] font-medium tracking-[0.12em] text-muted-foreground/50"
+          className="mx-auto max-w-md text-[0.625rem] font-medium tracking-[0.12em] text-muted-foreground"
           style={{ fontFamily: '"Inter", system-ui, sans-serif', textTransform: "uppercase" }}
         >
           Recommendations informed by AAP, CPSC, and other trusted safety guidance
@@ -1118,10 +1118,10 @@ function InsightCard({
         <span
           className={
             insight.urgency === "now"
-              ? "shrink-0 rounded-full bg-primary/15 px-2 py-0.5 font-body text-[10px] font-semibold uppercase text-primary"
+              ? "shrink-0 rounded-full bg-primary/15 px-2 py-0.5 font-body text-[0.625rem] font-semibold uppercase text-primary"
               : insight.urgency === "soon"
-                ? "shrink-0 rounded-full bg-amber-500/15 px-2 py-0.5 font-body text-[10px] font-semibold uppercase text-amber-700 dark:text-amber-400"
-                : "shrink-0 rounded-full bg-sand/60 px-2 py-0.5 font-body text-[10px] font-semibold uppercase text-accent"
+                ? "shrink-0 rounded-full bg-amber-500/15 px-2 py-0.5 font-body text-[0.625rem] font-semibold uppercase text-amber-800 dark:text-amber-400"
+                : "shrink-0 rounded-full bg-sand/60 px-2 py-0.5 font-body text-[0.625rem] font-semibold uppercase text-accent"
           }
         >
           {URGENCY_LABEL[insight.urgency]}
@@ -1137,7 +1137,7 @@ function InsightCard({
           <button
             type="button"
             onClick={() => setExpanded((e) => !e)}
-            className="inline-flex items-center gap-0.5 font-body text-[11px] font-semibold text-accent/80 hover:underline"
+            className="inline-flex items-center gap-0.5 font-body text-[0.6875rem] font-semibold text-accent hover:underline"
           >
             {expanded ? (
               <>
@@ -1154,20 +1154,20 @@ function InsightCard({
           <button
             type="button"
             onClick={onSnooze}
-            className="rounded-full border border-border/60 bg-card px-2.5 py-0.5 font-body text-[11px] text-muted-foreground hover:bg-muted"
+            className="rounded-full border border-border/60 bg-card px-2.5 py-0.5 font-body text-[0.6875rem] text-muted-foreground hover:bg-muted"
           >
             Snooze 1 week
           </button>
           <button
             type="button"
             onClick={onDismiss}
-            className="rounded-full border border-border/60 bg-card px-2.5 py-0.5 font-body text-[11px] text-muted-foreground hover:bg-muted"
+            className="rounded-full border border-border/60 bg-card px-2.5 py-0.5 font-body text-[0.6875rem] text-muted-foreground hover:bg-muted"
           >
             Done
           </button>
         </div>
       </div>
-      <p className="mt-2 font-body text-[10px] text-muted-foreground/60">
+      <p className="mt-2 font-body text-[0.625rem] text-muted-foreground">
         Based on AAP guidance and developmental milestones.
       </p>
     </li>
@@ -1200,7 +1200,7 @@ function SummaryTile({
         <Icon className="h-3.5 w-3.5" />
       </span>
       <p className="font-display text-2xl font-semibold tracking-tight">{count}</p>
-      <p className="font-body text-[11px] uppercase tracking-[0.1em] text-muted-foreground">
+      <p className="font-body text-[0.6875rem] uppercase tracking-[0.1em] text-muted-foreground">
         {label}
       </p>
     </Link>
@@ -1231,7 +1231,7 @@ function WeeklyDigestCard({
             <p className="font-display text-sm font-semibold tracking-tight">
               This week for {childName}
             </p>
-            <p className="font-body text-[10px] text-muted-foreground uppercase tracking-wider">
+            <p className="font-body text-[0.625rem] text-muted-foreground uppercase tracking-wider">
               Weekly digest
             </p>
           </div>
@@ -1309,7 +1309,7 @@ function WhatsNewCard({
           </span>
           <div>
             <p className="font-display text-sm font-semibold tracking-tight">What's new</p>
-            <p className="font-body text-[10px] text-muted-foreground uppercase tracking-wider">
+            <p className="font-body text-[0.625rem] text-muted-foreground uppercase tracking-wider">
               {latest.version} · {latest.date}
             </p>
           </div>
@@ -1336,7 +1336,7 @@ function WhatsNewCard({
           <button
             type="button"
             onClick={() => setExpanded((e) => !e)}
-            className="mt-2 inline-flex items-center gap-1 font-body text-xs font-semibold text-primary/70 hover:underline"
+            className="mt-2 inline-flex items-center gap-1 font-body text-xs font-semibold text-primary hover:underline"
           >
             {expanded ? (
               <>
@@ -1351,7 +1351,7 @@ function WhatsNewCard({
           {expanded &&
             updates.slice(1).map((rel) => (
               <div key={rel.version} className="mt-3 border-t border-border/30 pt-3">
-                <p className="mb-1.5 font-body text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <p className="mb-1.5 font-body text-[0.625rem] font-semibold uppercase tracking-wider text-muted-foreground">
                   {rel.version} · {rel.date}
                 </p>
                 <ul className="space-y-1.5">
@@ -1409,7 +1409,7 @@ export function RecallRadarCard({
           </span>
           <div>
             <p className="font-body text-sm font-semibold">Alerts for {childName}</p>
-            <p className="font-body text-[11px] text-muted-foreground">
+            <p className="font-body text-[0.6875rem] text-muted-foreground">
               {matchedCount > 0
                 ? `${matchedCount} may match ${childName}'s saved products — tap to review.`
                 : `None currently match ${childName}'s saved products.`}
@@ -1441,7 +1441,7 @@ function DailySafetyTipCard({
           <ShieldCheck className="h-4 w-4 text-primary" />
         </div>
         <div className="flex-1 min-w-0">
-          <p className="font-body text-[11px] font-semibold uppercase tracking-widest text-primary mb-1">
+          <p className="font-body text-[0.6875rem] font-semibold uppercase tracking-widest text-primary mb-1">
             Today's safety tip
           </p>
           <p className="font-body text-sm text-foreground leading-relaxed">
@@ -1474,7 +1474,7 @@ function DailySafetyTipCard({
               )}
             </Button>
           </div>
-          <p className="mt-3 font-body text-[9px] italic leading-relaxed text-muted-foreground">
+          <p className="mt-3 font-body text-[0.5625rem] italic leading-relaxed text-muted-foreground">
             General guidance for families, not medical advice — check with your pediatrician or the
             product manufacturer for your situation.
             {tip.source && (
@@ -1629,7 +1629,7 @@ function HomePersonalizationCard({
   return (
     <div className="rounded-3xl border border-primary/30 bg-card p-5 animate-scale-in">
       <div className="flex items-center justify-between gap-2 mb-1">
-        <p className="font-body text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+        <p className="font-body text-[0.625rem] font-semibold uppercase tracking-wider text-muted-foreground">
           Question {step} of {questions.length}
         </p>
         <button

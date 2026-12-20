@@ -35,3 +35,4 @@
 - What Pro includes lives only in `src/lib/proFeatures.ts`, mirroring the real gates.
 - Apple subscription management goes through `openAppleSubscriptions` (src/lib/browser.ts); the https link spins in the in-app browser.
 - APNs topic is the hardcoded app id, never an `APNS_BUNDLE_ID` secret (a typo caused `TopicDisallowed`).
+- Text follows the iPhone text-size setting through `installDynamicType` (src/lib/dynamicType.ts, mounted in __root), capped at 1.35×; size text in rem (`text-[0.6875rem]`, never `text-[11px]`) so it scales, and keep text colours at full-strength tokens (no `text-muted-foreground/60`) because faded text fails contrast.

@@ -61,7 +61,7 @@ export function BottomNav() {
           >
             <Plus className="h-6 w-6" strokeWidth={2.5} />
           </div>
-          <span className="font-body text-[10px] font-medium tracking-[0.04em] text-muted-foreground">
+          <span className="font-body text-[0.625rem] font-medium tracking-[0.04em] text-muted-foreground">
             Add
           </span>
         </button>
@@ -108,7 +108,7 @@ function TabItem({
         {badge > 0 && (
           <span
             aria-label={`${badge} unread recall${badge === 1 ? "" : "s"}`}
-            className="absolute -right-2 -top-1.5 inline-flex min-h-[16px] min-w-[16px] items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold leading-none text-destructive-foreground"
+            className="absolute -right-2 -top-1.5 inline-flex min-h-[16px] min-w-[16px] items-center justify-center rounded-full bg-destructive px-1 text-[0.625rem] font-bold leading-none text-destructive-foreground"
           >
             {badge > 9 ? "9+" : badge}
           </span>
@@ -116,7 +116,7 @@ function TabItem({
       </div>
       <span
         className={cn(
-          "font-body text-[10px] font-medium tracking-[0.04em]",
+          "font-body text-[0.625rem] font-medium tracking-[0.04em]",
           active ? "text-primary" : "text-muted-foreground",
         )}
       >

@@ -274,17 +274,17 @@ function ProductDetailPage() {
                           {rc.title}
                         </p>
                         {rc.description && (
-                          <p className="font-body text-xs leading-relaxed text-destructive/90">
+                          <p className="font-body text-xs leading-relaxed text-destructive">
                             {rc.description}
                           </p>
                         )}
                         {rc.recallDate && (
-                          <p className="font-body text-[11px] text-destructive/70">
+                          <p className="font-body text-[0.6875rem] text-destructive">
                             Recall date: {rc.recallDate}
                           </p>
                         )}
                         {rc.lotPattern && (
-                          <p className="font-body text-[11px] text-destructive/70">
+                          <p className="font-body text-[0.6875rem] text-destructive">
                             Affected batch/lot:{" "}
                             <span className="font-semibold">{rc.lotPattern}</span> — check your
                             product's sticker or packaging to compare.
@@ -292,7 +292,7 @@ function ProductDetailPage() {
                         )}
                         {product.lot_number && rc.lotPattern && canCompareRecallLot(rc.lotPattern) && (
                           <p
-                            className={`font-body text-[11px] font-semibold ${hasLotMatch ? "text-destructive" : "text-emerald-700"}`}
+                            className={`font-body text-[0.6875rem] font-semibold ${hasLotMatch ? "text-destructive" : "text-emerald-700"}`}
                           >
                             {hasLotMatch
                               ? "Your recorded batch/lot matches this recall."
@@ -307,7 +307,7 @@ function ProductDetailPage() {
                         >
                           View official recall notice <ExternalLink className="h-3 w-3" />
                         </a>
-                        <p className="font-body text-[11px] text-destructive/60">
+                        <p className="font-body text-[0.6875rem] text-destructive">
                           Source: {recallSourceLabel(rc)}
                         </p>
                       </li>
@@ -315,11 +315,11 @@ function ProductDetailPage() {
                   })}
                 </ul>
               ) : (
-                <p className="mt-1 font-body text-xs text-destructive/80">
+                <p className="mt-1 font-body text-xs text-destructive">
                   This product was flagged for a recall, but details aren't available yet.
                 </p>
               )}
-              <p className="mt-3 pt-3 border-t border-destructive/20 font-body text-[11px] leading-relaxed text-destructive/70">
+              <p className="mt-3 pt-3 border-t border-destructive/20 font-body text-[0.6875rem] leading-relaxed text-destructive">
                 {formatRecallSyncNote(product.recall_checked_at)}
               </p>
             </div>
@@ -328,13 +328,13 @@ function ProductDetailPage() {
               <div className="flex items-center gap-2 font-body text-sm font-semibold text-emerald-800">
                 <ShieldCheck className="h-4 w-4" /> No known recalls
               </div>
-              <p className="mt-3 pt-3 border-t border-emerald-200 font-body text-[11px] leading-relaxed text-emerald-800/70">
+              <p className="mt-3 pt-3 border-t border-emerald-200 font-body text-[0.6875rem] leading-relaxed text-emerald-800/70">
                 {formatRecallSyncNote(product.recall_checked_at)}
               </p>
             </div>
           )}
 
-          <p className="font-body text-[11px] leading-relaxed text-muted-foreground/80 px-1">
+          <p className="font-body text-[0.6875rem] leading-relaxed text-muted-foreground px-1">
             Registration cards and mail-in forms that came with this product still matter — filling
             one out and sending it to the manufacturer is the fastest way to be notified directly if
             it's ever recalled.

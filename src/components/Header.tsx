@@ -36,7 +36,7 @@ export function Header() {
           making every unrelated section below appear cut off at the
           screen edge too.
         */}
-        <Link to="/" className="flex min-w-0 shrink items-center">
+        <Link to="/" aria-label="Peace of Mine home" className="flex min-w-0 shrink items-center">
           <Logo />
         </Link>
 

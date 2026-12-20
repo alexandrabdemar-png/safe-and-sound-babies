@@ -430,7 +430,7 @@ function AlertsPage() {
                   <h2 className="font-display text-base font-semibold text-destructive">
                     Possible Recall Matches on Your Products
                   </h2>
-                  <p className="font-body text-xs text-destructive/80">
+                  <p className="font-body text-xs text-destructive">
                     {ownedRecalls.length} product{ownedRecalls.length !== 1 ? "s" : ""} matched by name to an active
                     recall — verify against the official notice below before assuming it applies.
                   </p>
@@ -514,15 +514,15 @@ function RecallHistoryCard({ item }: { item: RecallHistoryItem }) {
     <li className="rounded-2xl border border-border/60 bg-card px-4 py-3">
       <div className="flex items-start justify-between gap-2">
         <p className="font-display text-sm font-semibold tracking-tight text-foreground">{item.title}</p>
-        {date && <span className="shrink-0 font-body text-[10px] text-muted-foreground">{date}</span>}
+        {date && <span className="shrink-0 font-body text-[0.625rem] text-muted-foreground">{date}</span>}
       </div>
       {item.category && (
-        <span className="mt-1 inline-block rounded-full bg-muted px-2 py-0.5 font-body text-[10px] text-muted-foreground capitalize">{item.category.replace(/_/g, " ")}</span>
+        <span className="mt-1 inline-block rounded-full bg-muted px-2 py-0.5 font-body text-[0.625rem] text-muted-foreground capitalize">{item.category.replace(/_/g, " ")}</span>
       )}
       <p className={`mt-1.5 font-body text-xs text-foreground/70 ${!expanded && isLong ? "line-clamp-2" : ""}`}>{snippet}</p>
       {isLong && (
         <button type="button" onClick={() => setExpanded((e) => !e)}
-          className="mt-1 inline-flex items-center gap-0.5 font-body text-xs font-semibold text-primary/80 hover:underline">
+          className="mt-1 inline-flex items-center gap-0.5 font-body text-xs font-semibold text-primary hover:underline">
           {expanded ? <><ChevronUp className="h-3 w-3" /> Less</> : <><ChevronDown className="h-3 w-3" /> More</>}
         </button>
       )}
@@ -657,8 +657,8 @@ function ProductRow({
         <span
           className={
             overdue
-              ? "shrink-0 rounded-full bg-destructive/15 px-2.5 py-1 font-body text-[11px] font-semibold text-destructive"
-              : "shrink-0 rounded-full bg-sand/60 px-2.5 py-1 font-body text-[11px] font-semibold text-foreground/70"
+              ? "shrink-0 rounded-full bg-destructive/15 px-2.5 py-1 font-body text-[0.6875rem] font-semibold text-destructive"
+              : "shrink-0 rounded-full bg-sand/60 px-2.5 py-1 font-body text-[0.6875rem] font-semibold text-foreground/70"
           }
         >
           {when}
@@ -698,7 +698,7 @@ function BannerRecallItem({ item }: { item: RecallMatch }) {
         <button
           type="button"
           onClick={() => setExpanded((e) => !e)}
-          className="mt-1 inline-flex items-center gap-0.5 font-body text-xs font-semibold text-destructive/80 hover:underline"
+          className="mt-1 inline-flex items-center gap-0.5 font-body text-xs font-semibold text-destructive hover:underline"
         >
           {expanded ? <><ChevronUp className="h-3 w-3" /> Show less</> : <><ChevronDown className="h-3 w-3" /> Show more</>}
         </button>
@@ -708,7 +708,7 @@ function BannerRecallItem({ item }: { item: RecallMatch }) {
       </p>
       {recall.source === "fda" && recall.source_id && <p className="mt-1 font-body text-xs text-muted-foreground">FDA recall number: {recall.source_id}</p>}
       {product?.lot_number && recall.lot_pattern && canCompareRecallLot(recall.lot_pattern) && (
-        <p className={`mt-0.5 font-body text-[11px] font-semibold ${lotMatches(product.lot_number, recall.lot_pattern) ? "text-destructive" : "text-emerald-700"}`}>
+        <p className={`mt-0.5 font-body text-[0.6875rem] font-semibold ${lotMatches(product.lot_number, recall.lot_pattern) ? "text-destructive" : "text-emerald-700"}`}>
           {lotMatches(product.lot_number, recall.lot_pattern) ? "Matches your recorded batch/lot" : "Doesn't match your recorded batch/lot"}
         </p>
       )}

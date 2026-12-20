@@ -27,15 +27,15 @@ export function DailyDiscoveryCard({ dob }: { dob: string | null }) {
         </span>
         <div className="min-w-0">
           <p
-            className="font-body text-[10px] font-semibold uppercase tracking-[0.12em]"
+            className="font-body text-[0.625rem] font-semibold uppercase tracking-[0.12em]"
             style={{ color: "var(--muted-foreground)" }}
           >
             {card.category}
           </p>
-          <p className="mt-0.5 font-display text-[15px] font-semibold leading-snug text-foreground">
+          <p className="mt-0.5 font-display text-[0.9375rem] font-semibold leading-snug text-foreground">
             {card.title}
           </p>
-          <p className="mt-1 font-body text-[13px] leading-relaxed text-muted-foreground">
+          <p className="mt-1 font-body text-[0.8125rem] leading-relaxed text-muted-foreground">
             {card.body}
           </p>
         </div>

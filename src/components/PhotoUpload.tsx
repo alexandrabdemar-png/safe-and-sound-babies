@@ -67,6 +67,7 @@ export function PhotoUpload({ value, onChange, prefix = 'photo' }: Props) {
           <img src={previewUrl} alt="" className="h-full w-full object-cover" />
           <button
             type="button"
+            aria-label="Remove photo"
             onClick={clear}
             className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-destructive-foreground"
           >

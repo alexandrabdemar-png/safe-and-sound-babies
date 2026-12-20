@@ -63,7 +63,7 @@ function TravelChecklistPage() {
   const pct = totalItems > 0 ? Math.round((totalCompleted / totalItems) * 100) : 0;
 
   return (
-    <div className="min-h-screen pb-28" style={{ backgroundColor: "var(--background)" }}>
+    <div role="main" className="min-h-screen pb-28" style={{ backgroundColor: "var(--background)" }}>
       <div className="mx-auto max-w-md px-4 pt-8">
         <Button
           asChild

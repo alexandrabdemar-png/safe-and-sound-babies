@@ -236,21 +236,21 @@ function MomentsPage() {
                         }}
                       >
                         <span
-                          className="mb-0.5 block font-body text-[10px] font-semibold uppercase tracking-wider"
-                          style={{ color: "#96A5BE" }}
+                          className="mb-0.5 block font-body text-[0.625rem] font-semibold uppercase tracking-wider"
+                          style={{ color: "#5A677A" }}
                         >
                           {formatDateLarge(m.logged_at)}
                         </span>
-                        <h3
+                        <h2
                           className="mb-0.5 font-display text-sm font-medium leading-tight"
                           style={{ color: "#5A677A" }}
                         >
                           {m.title}
-                        </h3>
+                        </h2>
                         {m.displayNotes && (
                           <p
-                            className="font-body text-[11px] italic leading-relaxed line-clamp-3"
-                            style={{ color: "#96A5BE" }}
+                            className="font-body text-[0.6875rem] italic leading-relaxed line-clamp-3"
+                            style={{ color: "#5A677A" }}
                           >
                             {m.displayNotes}
                           </p>
@@ -263,6 +263,7 @@ function MomentsPage() {
                           backgroundColor: "#FFFDF9",
                           border: "2px solid #A9B7C9",
                         }}
+                        role="img"
                         aria-label={MOMENT_ICON_LABELS[m.resolvedIcon]}
                       >
                         <Icon px={22} />

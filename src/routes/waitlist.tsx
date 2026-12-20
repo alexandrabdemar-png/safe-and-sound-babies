@@ -143,7 +143,7 @@ function WaitlistPage() {
         <Logo size="sm" />
 
         <p
-          className="mt-10 font-body text-[11px] font-semibold tracking-[0.2em] text-primary"
+          className="mt-10 font-body text-[0.6875rem] font-semibold tracking-[0.2em] text-primary"
           style={{ textTransform: "uppercase" }}
         >
           Coming soon to the App Store
@@ -242,7 +242,7 @@ function WaitlistPage() {
                 id="wl-stage"
                 value={stage}
                 onChange={(e) => setStage(e.target.value as WaitlistStage | "")}
-                className={`${input} ${stage ? "" : "text-muted-foreground/70"}`}
+                className={`${input} ${stage ? "" : "text-muted-foreground"}`}
               >
                 <option value="">Baby's stage (optional)</option>
                 {WAITLIST_STAGES.map((s) => (
@@ -312,7 +312,7 @@ function WaitlistPage() {
           ))}
         </ul>
 
-        <p className="mt-12 max-w-md font-body text-[11px] leading-relaxed text-muted-foreground/70">
+        <p className="mt-12 max-w-md font-body text-[0.6875rem] leading-relaxed text-muted-foreground">
           Peace of Mine is an informational organization tool, not a medical device. Recall
           monitoring is best-effort and doesn't guarantee a product is safe.
         </p>

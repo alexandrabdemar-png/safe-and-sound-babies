@@ -166,7 +166,7 @@ function NewMomentPage() {
             <h1 className="mt-3 font-display text-2xl font-semibold tracking-tight">
               {safetyTip.title}
             </h1>
-            <p className="mt-1.5 font-body text-[11px] leading-relaxed text-muted-foreground">
+            <p className="mt-1.5 font-body text-[0.6875rem] leading-relaxed text-muted-foreground">
               General reference guidance for this milestone, not personalized medical advice —
               talk to your pediatrician about anything specific to your child.
             </p>
@@ -269,8 +269,9 @@ function NewMomentPage() {
       <main className="flex-1 px-5 sm:px-6">
         <form onSubmit={handleSubmit} className="mx-auto max-w-md space-y-5">
           <div className="space-y-2">
-            <Label className="font-body text-sm">Moment</Label>
+            <Label htmlFor="moment-title" className="font-body text-sm">Moment</Label>
             <Input
+              id="moment-title"
               autoFocus
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -284,7 +285,7 @@ function NewMomentPage() {
                   type="button"
                   key={p}
                   onClick={() => setTitle(p)}
-                  className="rounded-full border border-border bg-card px-2.5 py-1 font-body text-[11px] text-foreground/70 hover:border-primary/40"
+                  className="rounded-full border border-border bg-card px-2.5 py-1 font-body text-[0.6875rem] text-foreground/70 hover:border-primary/40"
                 >
                   {p}
                 </button>
@@ -296,8 +297,9 @@ function NewMomentPage() {
 
 
           <div className="space-y-2">
-            <Label className="font-body text-sm">When</Label>
+            <Label htmlFor="moment-date" className="font-body text-sm">When</Label>
             <Input
+              id="moment-date"
               type="date"
               value={loggedAt}
               max={localISODate()}
@@ -307,8 +309,9 @@ function NewMomentPage() {
           </div>
 
           <div className="space-y-2">
-            <Label className="font-body text-sm">Notes (optional)</Label>
+            <Label htmlFor="moment-notes" className="font-body text-sm">Notes (optional)</Label>
             <Textarea
+              id="moment-notes"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="A little detail you'll want to remember…"

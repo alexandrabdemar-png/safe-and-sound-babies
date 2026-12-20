@@ -28,7 +28,7 @@ export function SeverityBadge({ fields, className = "" }: { fields: Fields; clas
   if (tier === "life_threatening") {
     return (
       <span
-        className={`inline-flex items-center gap-1 rounded-full bg-destructive px-2 py-0.5 font-body text-[11px] font-bold uppercase tracking-wide text-destructive-foreground ${className}`}
+        className={`inline-flex items-center gap-1 rounded-full bg-destructive px-2 py-0.5 font-body text-[0.6875rem] font-bold uppercase tracking-wide text-destructive-foreground ${className}`}
         aria-label={label}
       >
         <AlertOctagon className="h-3 w-3" /> {label}
@@ -38,7 +38,7 @@ export function SeverityBadge({ fields, className = "" }: { fields: Fields; clas
   if (tier === "injury") {
     return (
       <span
-        className={`inline-flex items-center gap-1 rounded-full border border-amber-500/60 bg-amber-500/15 px-2 py-0.5 font-body text-[11px] font-semibold uppercase tracking-wide text-amber-800 dark:text-amber-300 ${className}`}
+        className={`inline-flex items-center gap-1 rounded-full border border-amber-500/60 bg-amber-500/15 px-2 py-0.5 font-body text-[0.6875rem] font-semibold uppercase tracking-wide text-amber-800 dark:text-amber-300 ${className}`}
         aria-label={label}
       >
         <AlertTriangle className="h-3 w-3" /> {label}
@@ -47,7 +47,7 @@ export function SeverityBadge({ fields, className = "" }: { fields: Fields; clas
   }
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-0.5 font-body text-[11px] font-medium uppercase tracking-wide text-muted-foreground ${className}`}
+      className={`inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-0.5 font-body text-[0.6875rem] font-medium uppercase tracking-wide text-muted-foreground ${className}`}
       aria-label={label}
     >
       <Info className="h-3 w-3" /> {label}

@@ -111,19 +111,19 @@ export function WeeklyTopRecalls({ reviewCount = null }: { reviewCount?: number 
   return (
     <div className="rounded-2xl border border-border/60 bg-card/60 px-4 py-3">
       <div className="flex items-baseline justify-between gap-2">
-        <p className="font-body text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+        <p className="font-body text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
           This week's top recalls
         </p>
         <Link
           to="/recall-radar"
-          className="font-body text-[11px] font-semibold text-primary hover:underline"
+          className="font-body text-[0.6875rem] font-semibold text-primary hover:underline"
         >
           {reviewCount && reviewCount > 0 ? `See all ${reviewCount}` : "See all"}
         </Link>
       </div>
 
       {loading && (
-        <p className="mt-2 inline-flex items-center gap-2 font-body text-[11px] text-muted-foreground">
+        <p className="mt-2 inline-flex items-center gap-2 font-body text-[0.6875rem] text-muted-foreground">
           <Loader2 className="h-3 w-3 animate-spin" /> Checking this week's recalls…
         </p>
       )}
@@ -143,7 +143,7 @@ export function WeeklyTopRecalls({ reviewCount = null }: { reviewCount?: number 
                 <p className="font-body text-xs font-semibold leading-snug line-clamp-2">
                   {r.title}
                 </p>
-                <p className="mt-0.5 font-body text-[11px] text-muted-foreground">
+                <p className="mt-0.5 font-body text-[0.6875rem] text-muted-foreground">
                   {label}
                   {r.dateLabel ? ` · ${r.dateLabel}` : ""}
                 </p>
@@ -173,7 +173,7 @@ export function WeeklyTopRecalls({ reviewCount = null }: { reviewCount?: number 
       )}
 
       {!loading && (
-        <p className="mt-2 inline-flex items-center gap-1.5 font-body text-[10px] text-muted-foreground">
+        <p className="mt-2 inline-flex items-center gap-1.5 font-body text-[0.625rem] text-muted-foreground">
           <Clock className="h-2.5 w-2.5" aria-hidden />
           {formatLastUpdated(fetchedAt)} · Official government recall feeds
         </p>

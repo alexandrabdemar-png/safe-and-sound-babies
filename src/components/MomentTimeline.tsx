@@ -65,17 +65,18 @@ export function MomentTimeline({
               <span
                 className="flex items-center justify-center rounded-full p-1.5"
                 style={{ backgroundColor: MOMENT_ICON_ACCENT + "22" }}
+                role="img"
                 aria-label={MOMENT_ICON_LABELS[resolvedIcon]}
               >
                 <Icon px={14} />
               </span>
               <div className="flex items-center gap-1.5">
                 {age && childName && (
-                  <span className="font-body text-[10px] italic text-muted-foreground">
+                  <span className="font-body text-[0.625rem] italic text-muted-foreground">
                     {childName} at {age}
                   </span>
                 )}
-                <span className="font-body text-[10px] text-muted-foreground">
+                <span className="font-body text-[0.625rem] text-muted-foreground">
                   {formatDate(m.logged_at)}
                 </span>
               </div>

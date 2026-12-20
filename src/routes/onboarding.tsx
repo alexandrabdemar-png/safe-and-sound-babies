@@ -310,7 +310,7 @@ function OnboardingPage() {
     <div className="flex min-h-screen w-full max-w-full flex-col overflow-x-hidden bg-background">
       <header className="w-full px-4 py-6 sm:px-6 lg:px-8">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
-          <Link to="/" className="flex min-w-0 items-center">
+          <Link to="/" aria-label="Peace of Mine home" className="flex min-w-0 items-center">
             <Logo />
           </Link>
           <span className="shrink-0 whitespace-nowrap font-body text-xs uppercase tracking-[0.15em] text-muted-foreground">
@@ -434,7 +434,8 @@ function OnboardingPage() {
                     <button
                       key={cat.key}
                       type="button"
-                      onClick={() => toggle(cat.key)}
+                      aria-pressed={active}
+                            onClick={() => toggle(cat.key)}
                       className={cn(
                         "group relative flex flex-col items-center gap-2 rounded-2xl border bg-card p-4 text-center transition-all",
                         active
@@ -462,7 +463,7 @@ function OnboardingPage() {
             </StepShell>
           )}
 
-          <p className="mt-8 text-center font-body text-[11px] text-muted-foreground">
+          <p className="mt-8 text-center font-body text-[0.6875rem] text-muted-foreground">
             Safety guidelines based on AAP recommendations.
           </p>
 

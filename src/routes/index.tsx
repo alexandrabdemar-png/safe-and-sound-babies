@@ -169,7 +169,7 @@ function Index() {
                 Get started free
               </Link>
               <p
-                className="mt-5 font-body text-[11px] font-medium tracking-[0.1em] text-muted-foreground/60"
+                className="mt-5 font-body text-[0.6875rem] font-medium tracking-[0.1em] text-muted-foreground"
                 style={{ textTransform: "uppercase" }}
               >
                 Recommendations informed by AAP, CPSC, and other trusted safety guidance

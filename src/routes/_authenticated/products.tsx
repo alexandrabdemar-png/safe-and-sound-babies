@@ -242,7 +242,7 @@ function ProductCard({
           <div className="min-w-0 flex-1">
             <p className="truncate font-display text-base font-semibold tracking-tight">{product.name}</p>
             {meta && <p className="mt-0.5 truncate font-body text-xs text-muted-foreground">{meta}</p>}
-            <div className="mt-2 flex flex-wrap gap-2 font-body text-[11px]">
+            <div className="mt-2 flex flex-wrap gap-2 font-body text-[0.6875rem]">
               {replaceDate && (
                 <span
                   className={
@@ -256,7 +256,7 @@ function ProductCard({
                 </span>
               )}
               {!replaceDate && (
-                <span className="font-body text-[11px] text-muted-foreground/70">{caption.text}</span>
+                <span className="font-body text-[0.6875rem] text-muted-foreground">{caption.text}</span>
               )}
             </div>
           </div>

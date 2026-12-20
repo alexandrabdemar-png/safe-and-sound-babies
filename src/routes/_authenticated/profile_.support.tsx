@@ -77,7 +77,7 @@ function SupportPage() {
         </Button>
         <div className="flex items-center gap-2">
           <HelpCircle className="h-4 w-4 text-primary" />
-          <span className="font-display text-base font-semibold">Help & Support</span>
+          <h1 className="font-display text-base font-semibold">Help &amp; Support</h1>
         </div>
       </header>
 
@@ -98,10 +98,10 @@ function SupportPage() {
               <Button
                 key={id}
                 variant="outline"
-                className="w-full justify-start rounded-full"
+                className="h-auto min-h-11 w-full justify-start whitespace-normal rounded-full py-2 text-left"
                 onClick={() => openFeedback(id)}
               >
-                <Icon className="mr-2 h-4 w-4 text-primary" /> {label}
+                <Icon className="mr-2 h-4 w-4 shrink-0 text-primary" /> {label}
               </Button>
             ))}
           </div>
@@ -120,9 +120,9 @@ function SupportPage() {
           </div>
           <a
             href={`mailto:${SUPPORT_EMAIL}`}
-            className="inline-flex items-center gap-1.5 rounded-full bg-primary px-5 py-2.5 font-body text-sm font-medium text-white transition-colors hover:bg-[#485240]"
+            className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-primary px-5 py-2.5 font-body text-sm font-medium text-white transition-colors [overflow-wrap:anywhere] hover:bg-primary/90"
           >
-            <Mail className="h-3.5 w-3.5" />
+            <Mail className="h-3.5 w-3.5 shrink-0" />
             {SUPPORT_EMAIL}
           </a>
         </div>

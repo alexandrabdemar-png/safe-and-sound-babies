@@ -108,11 +108,11 @@ function IdentifyProductPage() {
             Take a photo of the logo or the whole item. We'll identify it, then check it for recalls
             and set its size-up and replacement reminders.
           </p>
-          <p className="mt-2 flex items-start gap-1.5 font-body text-[11px] leading-relaxed text-muted-foreground">
+          <p className="mt-2 flex items-start gap-1.5 font-body text-[0.6875rem] leading-relaxed text-muted-foreground">
             <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
             Your photo is only used to identify the product. It isn't saved anywhere.
           </p>
-          <p className="mt-1 font-body text-[11px] leading-relaxed text-muted-foreground">
+          <p className="mt-1 font-body text-[0.6875rem] leading-relaxed text-muted-foreground">
             Please make sure no children or faces are in the photo — just the product.
           </p>
         </div>
@@ -169,7 +169,7 @@ function IdentifyProductPage() {
                   </span>
                 </button>
               ))}
-              <p className="font-body text-[11px] text-muted-foreground">
+              <p className="font-body text-[0.6875rem] text-muted-foreground">
                 You can fix anything on the next screen before saving.
               </p>
             </div>
@@ -198,7 +198,7 @@ function IdentifyProductPage() {
               </>
             )}
             {!isPro && !planLoading && (
-              <span className="ml-2 inline-flex items-center gap-0.5 rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-semibold uppercase">
+              <span className="ml-2 inline-flex items-center gap-0.5 rounded-full bg-white/20 px-2 py-0.5 text-[0.625rem] font-semibold uppercase">
                 <Sparkles className="h-2.5 w-2.5" /> Pro
               </span>
             )}
