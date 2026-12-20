@@ -124,7 +124,7 @@ const WEEKEND_BRACKETS: AgeBracket[] = [
     variants: [
       "Planning an outing? Babies over 6 months need SPF 30+ sunscreen on exposed skin — and it's usually worth packing more wipes than you think you'll need.",
       "Weekend errands with a baby who's started solids? Bringing a few safe snacks and avoiding choking hazards on the go is worth planning for.",
-      "If the weekend involves new faces, a gentle reminder to family and friends about handwashing before holding baby can go a long way.",
+      "If the weekend involves new faces, reminding family and friends about handwashing before holding baby can go a long way.",
     ],
   },
   {

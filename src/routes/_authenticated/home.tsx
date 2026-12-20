@@ -884,7 +884,7 @@ function HomePage() {
                   className="h-3 w-3"
                   style={{ color: alerts.recalls > 0 ? "var(--destructive)" : "var(--accent)" }}
                 />
-                {totalAlerts === 0 ? "All quiet" : `${totalAlerts} to look at`}
+                {totalAlerts === 0 ? "All clear" : `${totalAlerts} to look at`}
               </Link>
               <Link
                 to="/profile"

@@ -34,13 +34,13 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Stay on top of safety milestones. Track car seats, pacifiers, cribs, and more with quiet, kind reminders.",
+          "Stay on top of safety milestones. Track car seats, pacifiers, cribs, and more with timely reminders.",
       },
       { property: "og:title", content: "Peace of Mine — Baby Safety Tracking" },
       {
         property: "og:description",
         content:
-          "Stay on top of safety milestones. Track car seats, pacifiers, cribs, and more with quiet, kind reminders.",
+          "Stay on top of safety milestones. Track car seats, pacifiers, cribs, and more with timely reminders.",
       },
       { property: "og:url", content: "https://peaceofminebaby.com/" },
     ],

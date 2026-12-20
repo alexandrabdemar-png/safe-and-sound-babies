@@ -2,7 +2,7 @@
 
 > Peace of Mine helps parents stay on top of baby safety — tracking product recalls, expiration dates, milestones, and safety reminders for car seats, cribs, pacifiers, formula, and more.
 
-Peace of Mine is a baby-safety tracking app. Parents log the products their child uses and the app watches for CPSC and FDA recalls, expiration dates (car seats, formula, breast milk), and age-based safety milestones, sending quiet reminders when action is needed.
+Peace of Mine is a baby-safety tracking app. Parents log the products their child uses and the app watches for CPSC and FDA recalls, expiration dates (car seats, formula, breast milk), and age-based safety milestones, sending reminders when action is needed.
 
 ## Pages
 

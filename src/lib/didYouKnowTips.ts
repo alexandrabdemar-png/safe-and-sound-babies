@@ -58,7 +58,7 @@ const RAW: Raw[] = [
   ["Did you know? Children are safest in the back seat until age 13.", 0, 999, S.nhtsa],
   ["Did you know? Registering your car seat with the manufacturer means you'll be notified directly about any recall.", 0, 999, S.nhtsa],
   ["Did you know? Add-on car seat products (like strap covers or inserts that didn't come with the seat) usually haven't been crash-tested with it.", 0, 72, S.nhtsa],
-  ["Did you know? A simple habit — putting your phone or bag in the back seat — is a gentle reminder to always check the back before you lock up.", 0, 999, S.heat],
+  ["Did you know? A simple habit — putting your phone or bag in the back seat — reminds you to always check the back before you lock up.", 0, 999, S.heat],
   ["Did you know? A car's inside temperature can climb about 20°F in just 10 minutes on a warm day, even with windows cracked.", 0, 999, S.heat, [5, 6, 7, 8, 9]],
   ["Did you know? Keeping your car locked when parked at home stops curious kids from climbing in to play.", 18, 999, S.heat, [5, 6, 7, 8, 9]],
 
