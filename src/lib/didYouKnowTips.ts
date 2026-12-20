@@ -83,7 +83,7 @@ const RAW: Raw[] = [
   ["Did you know? Poison Control is free, confidential, and open 24/7. Saving the number in your phone now takes 10 seconds.", 0, 999, S.poison],
   ["Did you know? Poison Control also has a free online tool (webPOISONCONTROL) for quick guidance if you can't call.", 0, 999, S.poison],
   ["Did you know? Coin-sized button batteries are found in remotes, key fobs, and greeting cards. Keeping spares up high and battery doors taped is a smart habit.", 0, 999, S.poison],
-  ["Did you know? Laundry and dishwasher pods are best stored closed, up high, and out of sight — their bright colors look like candy to little ones.", 0, 72, S.poison],
+  ["Did you know? Laundry and dishwasher pods are best stored closed, up high, and out of sight.", 0, 72, S.poison],
   ["Did you know? Liquid nicotine refills and nicotine pouches are surprisingly potent for small children. Keep them locked away like medicine.", 0, 999, S.poison],
   ["Did you know? Using the dosing cup or syringe that comes with a medicine (not a kitchen spoon) gives a much more accurate dose.", 0, 999, S.poison],
   ["Did you know? Visitors' bags and coats are a common way kids find medicine. Offering guests a high shelf for their things is an easy fix.", 0, 999, S.poison],
