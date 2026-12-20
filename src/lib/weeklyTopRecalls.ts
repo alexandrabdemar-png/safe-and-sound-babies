@@ -1,4 +1,4 @@
-// weeklyTopRecalls.ts — pure helpers for the "This week's top recalls"
+// weeklyTopRecalls.ts — pure helpers for the "This month's top recalls"
 // preview shown under Recall Radar on the home screen.
 //
 // Why this exists: Recall Radar is industry-wide (every baby/kids recall,
@@ -10,13 +10,14 @@
 // The list is deliberately short (3) and always carries a fetched-at
 // timestamp so a stale cache is visible rather than silently implied to be
 // current.
-import type { RadarRecall } from "@/lib/recallRadarMerge";
+import { RECALL_RADAR_DAYS, type RadarRecall } from "@/lib/recallRadarMerge";
 
-export const WEEKLY_TOP_RECALLS_CACHE_KEY = "safesound.weeklyTopRecalls.v1";
+export const WEEKLY_TOP_RECALLS_CACHE_KEY = "safesound.weeklyTopRecalls.v2";
 /** Short TTL: the pipeline runs every 30 minutes, so match its cadence. */
 export const WEEKLY_TOP_RECALLS_TTL_MS = 30 * 60_000;
 export const WEEKLY_TOP_RECALLS_LIMIT = 3;
-export const WEEKLY_TOP_RECALLS_DAYS = 7;
+/** Same 30-day window as Recall Radar, so "See all" shows the same recalls. */
+export const WEEKLY_TOP_RECALLS_DAYS = RECALL_RADAR_DAYS;
 
 export type WeeklyTopRecallsCache = {
   fetchedAt: string;
@@ -26,7 +27,7 @@ export type WeeklyTopRecallsCache = {
 /**
  * Picks the recalls to show: the most recent official recalls (curated critical alerts are
  * excluded — they carry a synthetic sortDate and may be months old) published inside the window. Recalls with no usable date
- * are excluded — an undated row can't honestly be called "this week".
+ * are excluded — an undated row can't honestly be called "this month".
  */
 export function pickWeeklyTopRecalls(
   all: RadarRecall[],
@@ -38,7 +39,7 @@ export function pickWeeklyTopRecalls(
     .filter((r) => {
       if (!r || typeof r.id !== "string") return false;
       // Curated critical alerts are pinned in Recall Radar itself; they are not
-      // necessarily from this week, so they never appear in this list.
+      // necessarily from this month, so they never appear in this list.
       if (r.source === "critical") return false;
       return Number.isFinite(r.sortDate) && r.sortDate > 0 && r.sortDate >= cutoff;
     })

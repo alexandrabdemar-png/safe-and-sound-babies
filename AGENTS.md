@@ -35,3 +35,4 @@
 - What Pro includes lives only in `src/lib/proFeatures.ts`, mirroring the real gates.
 - Apple subscription management goes through `openAppleSubscriptions` (src/lib/browser.ts); the https link spins in the in-app browser.
 - APNs topic is the hardcoded app id, never a secret.
+- Recall Radar and Home's "This month's top recalls" list only recalls published in the last 30 days (`keepRecentRecalls`, `RECALL_RADAR_DAYS` in src/lib/recallRadarMerge.ts), newest first; curated critical alerts are judged by their real date, and the saved `recalls` table is read with the same cutoff so years-old notices never reappear.

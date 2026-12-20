@@ -1,4 +1,4 @@
-// WeeklyTopRecalls — the inline "This week's top recalls" preview that sits
+// WeeklyTopRecalls — the inline "This month's top recalls" preview that sits
 // directly under the Recall Radar entry on the home screen. Industry-wide on
 // purpose: these are recalls every parent should know about, whether or not
 // they added the matching product to their profile.
@@ -104,7 +104,7 @@ export function WeeklyTopRecalls({ reviewCount = null }: { reviewCount?: number 
     };
   }, []);
 
-  // Always render the card, even with nothing from this week: its "See all"
+  // Always render the card, even with nothing from this month: its "See all"
   // is Home's only way into Recall Radar.
   const hasRecalls = !!recalls && recalls.length > 0;
 
@@ -112,7 +112,7 @@ export function WeeklyTopRecalls({ reviewCount = null }: { reviewCount?: number 
     <div className="rounded-2xl border border-border/60 bg-card/60 px-4 py-3">
       <div className="flex items-baseline justify-between gap-2">
         <p className="font-body text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-          This week's top recalls
+          This month's top recalls
         </p>
         <Link
           to="/recall-radar"
@@ -124,13 +124,13 @@ export function WeeklyTopRecalls({ reviewCount = null }: { reviewCount?: number 
 
       {loading && (
         <p className="mt-2 inline-flex items-center gap-2 font-body text-[0.6875rem] text-muted-foreground">
-          <Loader2 className="h-3 w-3 animate-spin" /> Checking this week's recalls…
+          <Loader2 className="h-3 w-3 animate-spin" /> Checking this month's recalls…
         </p>
       )}
 
       {!loading && !hasRecalls && (
         <p className="mt-2 font-body text-xs text-muted-foreground">
-          Nothing new from this week to show here. Tap See all for the full recall list.
+          No new recalls in the past 30 days. Tap See all for the full recall list.
         </p>
       )}
 

@@ -76,6 +76,14 @@ const RECALL_AGENCY_SHORT_LABEL: Record<string, string> = {
  * guaranteed fallback that always resolves to a real, relevant page, matched
  * to the recall's actual source rather than always assuming CPSC.
  */
+/** True when a link only goes to an agency's general recall page, not to
+ * this specific notice — so the button can say so instead of promising
+ * "Full recall details". */
+export function isAgencyHomeUrl(url: string | null | undefined): boolean {
+  if (!url) return false;
+  return Object.values(RECALL_AGENCY_HOME_URL).includes(url);
+}
+
 export function recallFallbackUrl(title: string, source?: string | null): string {
   if (source && source !== "cpsc" && RECALL_AGENCY_HOME_URL[source]) {
     return RECALL_AGENCY_HOME_URL[source];

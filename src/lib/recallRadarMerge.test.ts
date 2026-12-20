@@ -7,6 +7,10 @@ import {
   classifyRecallFetchStatus,
   filterDismissedRecalls,
   sortRecallsAlphabetically,
+  keepRecentRecalls,
+  sortRecallsNewestFirst,
+  isNewRecall,
+  type RadarRecall,
 } from "./recallRadarMerge";
 import type { CpscRecall } from "./cpscSearch";
 import type { ExtraRecallRow, RadarRecall } from "./recallRadarMerge";
@@ -317,5 +321,66 @@ describe("sortRecallsAlphabetically", () => {
     const input = [r("b"), r("a")];
     sortRecallsAlphabetically(input);
     expect(input.map((x) => x.title)).toEqual(["b", "a"]);
+  });
+});
+
+describe("30-day window", () => {
+  const NOW = new Date("2026-12-20T12:00:00Z");
+  const DAY = 86_400_000;
+  const r = (id: string, sortDate: number, extra: Partial<RadarRecall> = {}) =>
+    ({ id, source: "cpsc", title: id, description: "", dateLabel: null, sortDate, url: "", official: true, lotPattern: null, ...extra }) as RadarRecall;
+
+  it("drops recalls older than 30 days and undated ones", () => {
+    const out = keepRecentRecalls(
+      [r("fresh", NOW.getTime() - 3 * DAY), r("2020", new Date("2020-06-01").getTime()), r("undated", 0)],
+      NOW,
+    );
+    expect(out.map((x) => x.id)).toEqual(["fresh"]);
+  });
+
+  it("judges curated critical alerts by their real date, not their pinned sortDate", () => {
+    const out = keepRecentRecalls(
+      [
+        r("old-critical", Number.MAX_SAFE_INTEGER, { source: "critical", dateLabel: "Jun 13, 2026" }),
+        r("new-critical", Number.MAX_SAFE_INTEGER, { source: "critical", dateLabel: "Dec 10, 2026" }),
+      ],
+      NOW,
+    );
+    expect(out.map((x) => x.id)).toEqual(["new-critical"]);
+  });
+
+  it("sorts newest first with critical alerts pinned", () => {
+    const out = sortRecallsNewestFirst([
+      r("older", NOW.getTime() - 9 * DAY),
+      r("newer", NOW.getTime() - DAY),
+      r("crit", Number.MAX_SAFE_INTEGER, { source: "critical", dateLabel: "Dec 1, 2026" }),
+    ]);
+    expect(out.map((x) => x.id)).toEqual(["crit", "newer", "older"]);
+  });
+
+  it("tags only the last 7 days as new", () => {
+    expect(isNewRecall(r("a", NOW.getTime() - 2 * DAY), NOW)).toBe(true);
+    expect(isNewRecall(r("b", NOW.getTime() - 12 * DAY), NOW)).toBe(false);
+  });
+});
+
+describe("EU Safety Gate rows", () => {
+  it("show the defect instead of the bare alert group, and keep the alert number", () => {
+    const [out] = mapExtraResults([
+      {
+        id: "x1",
+        source: "eu_safety_gate",
+        source_id: "A12/01234/26",
+        title: "BlueMello — Baby Swaddle Blanket",
+        description: "Loose fibres can be inhaled.",
+        hazard: "Consumer",
+        url: "https://ec.europa.eu/safety-gate-alerts/screen/webReport",
+        recall_date: "2026-12-17",
+        official: false,
+        lot_pattern: null,
+      },
+    ]);
+    expect(out.description).toBe("Loose fibres can be inhaled.");
+    expect(out.referenceNumber).toBe("A12/01234/26");
   });
 });

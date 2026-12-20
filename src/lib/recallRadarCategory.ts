@@ -1,6 +1,6 @@
 // Sorts each Recall Radar notice into a plain-language group so a parent can
 // jump to "Food" or "Toys" instead of reading the whole list.
-import { sortRecallsAlphabetically, type RadarRecall } from "@/lib/recallRadarMerge";
+import { sortRecallsNewestFirst, type RadarRecall } from "@/lib/recallRadarMerge";
 
 export const RECALL_CATEGORIES = [
   "Baby gear & nursery",
@@ -67,7 +67,7 @@ export function recallCategory(
 
 /**
  * Groups recalls by category. Groups come back A–Z with "Other" last, and
- * the recalls inside each group are A–Z too. Empty groups are left out.
+ * the recalls inside each group are newest first. Empty groups are left out.
  */
 export function groupRecallsByCategory(
   recalls: RadarRecall[],
@@ -81,6 +81,6 @@ export function groupRecallsByCategory(
   }
   return RECALL_CATEGORIES.flatMap((category) => {
     const list = groups.get(category);
-    return list ? [{ category, recalls: sortRecallsAlphabetically(list) }] : [];
+    return list ? [{ category, recalls: sortRecallsNewestFirst(list) }] : [];
   });
 }

@@ -25,8 +25,8 @@ function recall(over: Partial<RadarRecall> & { id: string }): RadarRecall {
 }
 
 describe("pickWeeklyTopRecalls", () => {
-  it("keeps only recalls inside the 7-day window", () => {
-    const fresh = recall({ id: "a", sortDate: NOW.getTime() - 2 * 86_400_000 });
+  it("keeps only recalls inside the 30-day window", () => {
+    const fresh = recall({ id: "a", sortDate: NOW.getTime() - 20 * 86_400_000 });
     const old = recall({ id: "b", sortDate: NOW.getTime() - 40 * 86_400_000 });
     expect(pickWeeklyTopRecalls([fresh, old], NOW).map((r) => r.id)).toEqual(["a"]);
   });

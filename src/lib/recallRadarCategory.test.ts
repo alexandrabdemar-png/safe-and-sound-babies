@@ -47,12 +47,12 @@ describe("recallCategory", () => {
 });
 
 describe("groupRecallsByCategory", () => {
-  it("lists categories A–Z with Other last, and recalls A–Z inside each", () => {
+  it("lists categories A–Z with Other last, and recalls newest first inside each", () => {
     const groups = groupRecallsByCategory([
       recall({ title: "Power bank" }),
-      recall({ title: "Zebra toy" }),
+      recall({ title: "Alpha toy", sortDate: 1_000 }),
       recall({ title: "Apple puffs", source: "fda" }),
-      recall({ title: "Alpha toy" }),
+      recall({ title: "Zebra toy", sortDate: 2_000 }),
       recall({ title: "Kids jacket" }),
     ]);
     expect(groups.map((g) => g.category)).toEqual([
@@ -61,6 +61,6 @@ describe("groupRecallsByCategory", () => {
       "Toys & games",
       "Other",
     ]);
-    expect(groups[2]?.recalls.map((r) => r.title)).toEqual(["Alpha toy", "Zebra toy"]);
+    expect(groups[2]?.recalls.map((r) => r.title)).toEqual(["Zebra toy", "Alpha toy"]);
   });
 });

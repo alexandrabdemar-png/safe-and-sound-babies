@@ -19,7 +19,7 @@ import { BottomNav } from "@/components/BottomNav";
 import { DataAsOf } from "@/components/DataAsOf";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchRecentBabyRecalls } from "@/lib/cpscSearch";
-import { recallFallbackUrl } from "@/lib/recallCheck";
+import { isAgencyHomeUrl, recallFallbackUrl } from "@/lib/recallCheck";
 import { toast } from "sonner";
 import { friendlyError } from "@/lib/errors";
 import {
@@ -29,8 +29,9 @@ import {
   mergeRecallSources,
   classifyRecallFetchStatus,
   filterDismissedRecalls,
+  isNewRecall,
   isRecallDismissed,
-  sortRecallsAlphabetically,
+  sortRecallsNewestFirst,
   type ExtraRecallRow,
   type RadarRecall,
 } from "@/lib/recallRadarMerge";
@@ -102,16 +103,16 @@ function RecallRadarPage() {
     }
   }
 
-  // A–Z by title so a parent can find a product quickly; counts still come
-  // from the shared query cache, so Home and this page always agree.
-  const visibleRecalls = sortRecallsAlphabetically(query.data?.visibleRecalls ?? []);
-  // Categories A–Z ("Other" last), recalls A–Z inside each one.
+  // Newest first (last 30 days only) so the freshest recalls are on top;
+  // counts still come from the shared query cache, so Home and this page agree.
+  const visibleRecalls = sortRecallsNewestFirst(query.data?.visibleRecalls ?? []);
+  // Categories in a fixed order ("Other" last), newest first inside each one.
   const groups = groupRecallsByCategory(visibleRecalls);
   const selected = groups.find((g) => g.category === categoryParam)?.category ?? null;
   const shownGroups = selected ? groups.filter((g) => g.category === selected) : groups;
   const chooseCategory = (category: string | null) =>
     void navigate({ to: ".", search: category ? { category } : {}, replace: true });
-  const reviewedRecalls = sortRecallsAlphabetically(
+  const reviewedRecalls = sortRecallsNewestFirst(
     recalls.filter((r) => isRecallDismissed(r, dismissedIds)),
   );
 
@@ -136,7 +137,7 @@ function RecallRadarPage() {
             <div>
               <h1 className="font-display text-3xl font-semibold tracking-tight">Recall Radar</h1>
               <p className="font-body text-xs text-muted-foreground">
-                Baby &amp; kids product recalls
+                Baby &amp; kids product recalls · last 30 days
               </p>
             </div>
           </div>
@@ -186,7 +187,7 @@ function RecallRadarPage() {
             <>
               <div className="flex items-center justify-between">
                 <p className="font-body text-sm font-semibold text-destructive">
-                  {visibleRecalls.length} recall{visibleRecalls.length !== 1 ? "s" : ""}
+                  {visibleRecalls.length} recall{visibleRecalls.length !== 1 ? "s" : ""} this month
                 </p>
                 <span className="font-body text-xs text-muted-foreground">
                   6 agencies + brand watch
@@ -313,6 +314,13 @@ function CategoryChip({
 }
 
 function RecallCard({ recall, onDone }: { recall: RadarRecall; onDone?: () => void }) {
+  const href = recall.url || recallFallbackUrl(recall.title, recall.source);
+  // Some agencies (EU Safety Gate) give no link to the single alert, only
+  // their general site — say so rather than promise "Full recall details".
+  const generic = isAgencyHomeUrl(href);
+  const linkLabel = generic
+    ? `Look it up on ${SOURCE_LABEL[recall.source] ?? "the agency site"}`
+    : "Full recall details";
   return (
     <li className="rounded-2xl border border-destructive/25 bg-destructive/5 px-4 py-4 space-y-2">
       <div className="flex items-start gap-3">
@@ -324,6 +332,11 @@ function RecallCard({ recall, onDone }: { recall: RadarRecall; onDone?: () => vo
             {recall.title}
           </p>
           <div className="mt-0.5 flex items-center gap-1.5 flex-wrap">
+            {isNewRecall(recall) && (
+              <span className="rounded-full bg-primary/15 px-1.5 py-0.5 font-body text-[0.625rem] font-semibold uppercase tracking-wide text-primary">
+                New
+              </span>
+            )}
             {recall.dateLabel && (
               <span className="font-body text-xs text-muted-foreground">{recall.dateLabel}</span>
             )}
@@ -349,14 +362,20 @@ function RecallCard({ recall, onDone }: { recall: RadarRecall; onDone?: () => vo
           <span className="font-semibold text-foreground">{recall.lotPattern}</span>
         </p>
       )}
+      {recall.referenceNumber && (
+        <p className="font-body text-xs text-muted-foreground pl-10">
+          Alert number:{" "}
+          <span className="font-semibold text-foreground select-all">{recall.referenceNumber}</span>
+        </p>
+      )}
       <div className="pl-10 flex items-center gap-3">
         <a
-          href={recall.url || recallFallbackUrl(recall.title, recall.source)}
+          href={href}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center gap-1 font-body text-xs font-semibold text-destructive underline underline-offset-2"
         >
-          Full recall details <ArrowUpRight className="h-3 w-3" />
+          {linkLabel} <ArrowUpRight className="h-3 w-3" />
         </a>
         {onDone && (
           <Button

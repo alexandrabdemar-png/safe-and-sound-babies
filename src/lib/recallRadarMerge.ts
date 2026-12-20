@@ -26,7 +26,66 @@ export type RadarRecall = {
   legacyId?: string;
   /** The issuing agency's own category label, when it gives one. */
   category?: string | null;
+  /** The agency's own alert/reference number, when we have it (shown for
+   * EU Safety Gate, whose site can't be deep-linked to a single alert). */
+  referenceNumber?: string | null;
 };
+
+/** Recall Radar (and the Home preview) only list recalls from this window. */
+export const RECALL_RADAR_DAYS = 30;
+/** Recalls newer than this get a "New" tag in the list. */
+export const RECALL_NEW_DAYS = 7;
+const DAY_MS = 86_400_000;
+
+/** The recall's real publication time, or 0 when unknown. Curated critical
+ * alerts carry a synthetic sortDate (to pin them), so read their date label. */
+export function recallPublishedAt(r: RadarRecall): number {
+  if (r.source === "critical") {
+    const t = r.dateLabel ? new Date(r.dateLabel).getTime() : NaN;
+    return Number.isFinite(t) ? t : 0;
+  }
+  return Number.isFinite(r.sortDate) && r.sortDate > 0 ? r.sortDate : 0;
+}
+
+/**
+ * Keeps only recalls published in the last `days` days. Undated recalls are
+ * dropped: we can't honestly say they're from this month. This is what keeps
+ * years-old notices (a 2020 or 2023 recall still sitting in our table) off
+ * Recall Radar.
+ */
+export function keepRecentRecalls(
+  recalls: RadarRecall[],
+  now: Date = new Date(),
+  days = RECALL_RADAR_DAYS,
+): RadarRecall[] {
+  const cutoff = now.getTime() - days * DAY_MS;
+  // A day of slack in the future for time-zone differences in agency dates.
+  const ceiling = now.getTime() + DAY_MS;
+  return recalls.filter((r) => {
+    const t = recallPublishedAt(r);
+    return t > 0 && t >= cutoff && t <= ceiling;
+  });
+}
+
+export function isNewRecall(r: RadarRecall, now: Date = new Date()): boolean {
+  const t = recallPublishedAt(r);
+  return t > 0 && t >= now.getTime() - RECALL_NEW_DAYS * DAY_MS;
+}
+
+/** Newest first, critical alerts pinned on top; ties broken A–Z. */
+export function sortRecallsNewestFirst(recalls: RadarRecall[]): RadarRecall[] {
+  return [...recalls].sort((a, b) => {
+    const aCritical = a.source === "critical";
+    const bCritical = b.source === "critical";
+    if (aCritical !== bCritical) return aCritical ? -1 : 1;
+    const diff = recallPublishedAt(b) - recallPublishedAt(a);
+    if (diff !== 0) return diff;
+    return sortableTitle(a.title).localeCompare(sortableTitle(b.title), undefined, {
+      sensitivity: "base",
+      numeric: true,
+    });
+  });
+}
 
 export type ExtraRecallRow = {
   id: string;
@@ -98,7 +157,12 @@ export function mapExtraResults(rows: ExtraRecallRow[]): RadarRecall[] {
       legacyId: `${r.source}-${r.id}`,
       source: r.source,
       title: r.title ?? "Recall notice",
-      description: r.hazard ?? r.description ?? "",
+      // EU Safety Gate's "hazard" is only the alert group ("Consumer"), which
+      // told parents nothing; its description is the actual defect.
+      description:
+        r.source === "eu_safety_gate"
+          ? (r.description ?? r.hazard ?? "")
+          : (r.hazard ?? r.description ?? ""),
       dateLabel: r.recall_date
         ? new Date(r.recall_date).toLocaleDateString(undefined, {
             year: "numeric",
@@ -111,6 +175,7 @@ export function mapExtraResults(rows: ExtraRecallRow[]): RadarRecall[] {
       official: r.official,
       lotPattern: r.lot_pattern ?? null,
       category: r.category ?? null,
+      ...(r.source === "eu_safety_gate" && r.source_id ? { referenceNumber: r.source_id } : {}),
     }));
 }
 
