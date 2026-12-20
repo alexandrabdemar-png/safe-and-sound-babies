@@ -179,6 +179,15 @@ describe("friendlyAuthError", () => {
     expect(friendlyAuthError("Too many requests")).toMatch(/wait a minute/i);
   });
 
+  it("explains the one-email-per-minute wait instead of a vague failure", () => {
+    const message = friendlyAuthError({
+      code: "over_email_send_rate_limit",
+      message: "For security purposes, you can only request this after 55 seconds.",
+    });
+    expect(message).toMatch(/just sent an email/i);
+    expect(message).toMatch(/55 seconds/);
+  });
+
   it("maps an expired/invalid link (magic link, password reset, email confirmation)", () => {
     expect(friendlyAuthError("Token has expired or is invalid")).toMatch(
       /expired or already been used/i,

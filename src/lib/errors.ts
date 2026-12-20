@@ -162,6 +162,13 @@ const AUTH_FRIENDLY_MAP: [RegExp, string][] = [
  */
 export function friendlyAuthError(raw: unknown): string {
   const { message: msg } = extractMessage(raw);
+  // One sign-in or reset email per address per minute: asking for a magic
+  // link right after a password reset is refused with the wait in seconds.
+  const cooldown = /only request this after (\d+) seconds?/i.exec(msg);
+  if (cooldown) {
+    const seconds = Number(cooldown[1] ?? 60);
+    return `We just sent an email to this address, so check your inbox and spam folder first. For security, you can ask for another in ${seconds} second${seconds === 1 ? "" : "s"}.`;
+  }
   for (const [pattern, friendly] of AUTH_FRIENDLY_MAP) {
     if (pattern.test(msg)) return friendly;
   }
