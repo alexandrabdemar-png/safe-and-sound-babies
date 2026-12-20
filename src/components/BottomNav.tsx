@@ -26,6 +26,7 @@ export function BottomNav() {
     <>
       <AddSheet open={addOpen} onOpenChange={setAddOpen} />
       <nav
+      aria-label="Main navigation"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-white"
       style={{ boxShadow: "0 -2px 16px rgba(0,0,0,0.06)" }}
     >
@@ -50,7 +51,7 @@ export function BottomNav() {
         <button
           type="button"
           onClick={() => setAddOpen(true)}
-          className="relative flex w-16 flex-col items-center gap-0.5 py-1"
+          className="relative flex min-h-11 w-12 flex-col items-center gap-0.5 py-1"
           aria-label="Add"
           aria-haspopup="dialog"
           aria-expanded={addOpen}
@@ -99,9 +100,10 @@ function TabItem({
     <Link
       to={to}
       className={cn(
-        "relative flex flex-1 flex-col items-center gap-0.5 py-1 transition-colors duration-150",
+        "relative flex min-h-11 min-w-0 flex-1 flex-col items-center gap-0.5 py-1 transition-colors duration-150",
         active ? "text-primary" : "text-muted-foreground hover:text-foreground/70",
       )}
+      aria-current={active ? "page" : undefined}
     >
       <div className="relative">
         <Icon className="h-5 w-5" />
@@ -116,7 +118,7 @@ function TabItem({
       </div>
       <span
         className={cn(
-          "font-body text-[0.625rem] font-medium tracking-[0.04em]",
+          "max-w-full break-words text-center font-body text-[0.625rem] font-medium tracking-[0.04em]",
           active ? "text-primary" : "text-muted-foreground",
         )}
       >

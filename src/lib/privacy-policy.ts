@@ -104,7 +104,7 @@ You have full control over your data:
 
 • Delete a child — Go to Profile → tap the trash icon next to the child's name. This permanently deletes that child's profile, all milestones, and associated product alerts.
 
-• Delete your account and all data — Go to Profile → Our Privacy Promise → Delete my account. This immediately and permanently deletes your account and all associated data, and cancels any active subscription — no email required. Identification photos are not saved in your account, database or file storage. See Section 4 for the categories this does not cover. If you'd rather request deletion by email instead, you can also write to ${SUPPORT_EMAIL} with the subject line "Delete my account".
+• Delete your account and all data — Go to Profile → Delete my account. No email is required. Account deletion does not cancel a subscription billed by Apple: cancel it separately in your App Store subscriptions to stop future charges. We attempt to cancel subscriptions billed through the website when you delete your account and warn you if that fails. Identification photos are not saved in your account, database or file storage. See Section 4 for retained data and the limits of deletion. If you'd rather request deletion by email instead, you can also write to ${SUPPORT_EMAIL} with the subject line "Delete my account".
 
 • Export your data — Pro subscribers can download a complete JSON export of all their data at any time from the Profile page. Use this before requesting deletion if you want a copy.
 

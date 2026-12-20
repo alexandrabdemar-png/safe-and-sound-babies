@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_TEXT_SCALE, textScaleFor } from "./dynamicType";
+import { textScaleFor } from "./dynamicType";
 
 describe("textScaleFor", () => {
   it("keeps the default iPhone text size at 1×", () => {
@@ -8,8 +8,11 @@ describe("textScaleFor", () => {
   it("grows with a larger text setting", () => {
     expect(textScaleFor(21)).toBeCloseTo(21 / 17);
   });
-  it("caps the largest accessibility sizes so layouts keep room", () => {
-    expect(textScaleFor(53)).toBe(MAX_TEXT_SCALE);
+  it("allows text to double in size", () => {
+    expect(textScaleFor(34)).toBe(2);
+  });
+  it("honors the largest iPhone body size without a cap", () => {
+    expect(textScaleFor(53)).toBeCloseTo(53 / 17);
   });
   it("never shrinks text below the default", () => {
     expect(textScaleFor(14)).toBe(1);

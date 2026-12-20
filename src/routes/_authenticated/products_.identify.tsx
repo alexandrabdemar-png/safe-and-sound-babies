@@ -102,7 +102,7 @@ function IdentifyProductPage() {
     <div className="flex min-h-screen flex-col bg-background pb-24">
       <header className="px-5 pt-8 pb-2 sm:px-6">
         <div className="mx-auto max-w-md">
-          <Button asChild variant="ghost" size="sm" className="-ml-2 rounded-full font-body text-xs">
+          <Button asChild variant="ghost" size="sm" className="-ml-2 min-h-11 rounded-full font-body text-xs">
             <Link to="/products">
               <ArrowLeft className="mr-1 h-3.5 w-3.5" /> Products
             </Link>
@@ -119,7 +119,7 @@ function IdentifyProductPage() {
             <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
             We don’t save your photo to your account or product. It’s sent securely for this identification only.
           </p>
-          <p className="mt-1 font-body text-[0.6875rem] leading-relaxed text-muted-foreground">
+          <p className="mt-1 font-body text-[0.625rem] italic leading-relaxed text-muted-foreground" id="photo-privacy-reminder">
             Please make sure no children or faces are in the photo — just the product.
           </p>
         </div>
@@ -132,6 +132,7 @@ function IdentifyProductPage() {
             type="file"
             accept="image/*"
             capture="environment"
+            aria-label="Choose a product photo"
             className="hidden"
             onChange={(e) => void onPhoto(e.target.files?.[0])}
           />
@@ -145,7 +146,7 @@ function IdentifyProductPage() {
           )}
 
           {working && (
-            <div className="flex items-center gap-2 rounded-3xl border border-border/60 bg-card p-4 font-body text-sm">
+            <div role="status" className="flex items-center gap-2 rounded-3xl border border-border/60 bg-card p-4 font-body text-sm">
               <Loader2 className="h-4 w-4 animate-spin text-primary" /> Identifying your product…
             </div>
           )}
@@ -193,7 +194,8 @@ function IdentifyProductPage() {
           <Button
             onClick={takePhoto}
             disabled={working}
-            className="h-12 w-full rounded-full bg-primary font-body text-sm font-semibold"
+            aria-describedby="photo-privacy-reminder"
+            className="h-auto min-h-12 w-full flex-wrap whitespace-normal rounded-full bg-primary py-3 font-body text-sm font-semibold"
           >
             {preview ? (
               <>
@@ -205,7 +207,7 @@ function IdentifyProductPage() {
               </>
             )}
             {!isPro && !planLoading && (
-              <span className="ml-2 inline-flex items-center gap-0.5 rounded-full bg-white/20 px-2 py-0.5 text-[0.625rem] font-semibold uppercase">
+              <span className="ml-2 inline-flex items-center gap-0.5 rounded-full border border-primary-foreground/60 px-2 py-0.5 text-[0.625rem] font-semibold uppercase">
                 <Sparkles className="h-2.5 w-2.5" /> Pro
               </span>
             )}

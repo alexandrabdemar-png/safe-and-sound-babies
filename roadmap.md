@@ -34,7 +34,8 @@
 
 - [x] Correct the Once Upon a Farm FDA links and show affected lot/batch/best-by details; verified phone/desktop alert cards and 92 regression tests, preserved identifying data during sync and inline saves.
 
-- [x] App Store listing refreshed (description + iPhone/iPad screenshots in Files) and accessibility pass: labels on every icon button, AA contrast, selected states announced, text follows iPhone text size up to 1.35×; scanned 22 screens at normal and enlarged text.
+- [x] App Store listing refreshed (description + iPhone/iPad screenshots in Files) and initial accessibility pass: labels, contrast and selected states; scanned 22 screens at normal and enlarged text.
 - [ ] Confirm VoiceOver and the largest text size on a physical iPhone, then paste the new description and screenshots into App Store Connect (owner).
 
 - [x] Fix FDA verification links, including previously saved API URLs; signed-in alert cards and readable FDA destination verified, 99 regression tests pass.
+- [x] Follow-up accessibility: smaller italic photo reminder, uncapped iPhone text sizing, focus visibility, reduced motion, and 11 screens checked at normal, 200%, and 312% text; targeted 13 tests pass. Corrected Apple billing cancellation disclosure. Physical VoiceOver checks remain above.

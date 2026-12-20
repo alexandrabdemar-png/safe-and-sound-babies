@@ -237,6 +237,12 @@
     border-color: var(--color-border);
   }
 
+  :where(a, button, input, textarea, select, [tabindex]):focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 3px;
+    scroll-margin-block: 8rem;
+  }
+
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
@@ -270,6 +276,59 @@
 @keyframes fadeUp {
   from { opacity: 0; transform: translateY(10px); }
   to   { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* At accessibility text sizes, give words the space instead of growing
+   decorative spacing. Keep navigation in its stable five-item layout. */
+html[data-large-text] :where(.px-5, .px-6, .p-4, .p-5, .p-6) {
+  padding-inline: 16px;
+}
+html[data-large-text] :where(.flex, .inline-flex):not(.flex-col):not(nav *) {
+  flex-wrap: wrap;
+}
+html[data-large-text] :where(.flex-1, .flex > div, .flex > p, .flex > span) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+html[data-large-text] :where(.grid-cols-2, .grid-cols-3) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+}
+html[data-large-text] :where(button, a.inline-flex) {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  height: auto;
+  min-height: 44px;
+  padding-inline: 12px;
+}
+html[data-large-text] :where(.gap-3, .gap-4) { gap: 8px; }
+html[data-large-text] .-ml-2 { margin-left: 0; }
+html[data-large-text] nav[aria-label="Main navigation"] > div {
+  padding-inline: 8px;
+  grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr);
+}
+html[data-large-text] nav[aria-label="Main navigation"] button {
+  width: 48px;
+  padding-inline: 0;
+}
+html[data-large-text] nav[aria-label="Main navigation"] button > div {
+  width: 44px;
+  height: 44px;
+}
+
+/* Unlayered so utility outline resets cannot hide the focus indicator. */
+:where(a, button, input, textarea, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
 }
 
 /* Consistent medium-weight blue, with semantic warnings and reversed buttons preserved. */
@@ -357,7 +416,7 @@ body.barcode-scanner-active .barcode-scanner-ui * {
   input:is(.text-xs, .text-sm, [class*="text-["]),
   textarea:is(.text-xs, .text-sm, [class*="text-["]),
   select:is(.text-xs, .text-sm, [class*="text-["]) {
-    font-size: 16px;
+    font-size: max(16px, 1rem);
   }
 }
 

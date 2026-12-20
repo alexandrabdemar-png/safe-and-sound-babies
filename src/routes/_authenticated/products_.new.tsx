@@ -479,11 +479,11 @@ function NewProductPage() {
             <ProductSearchAI onPick={(r) => setSheetProduct(r)} />
           </SearchErrorBoundary>
 
-          <div role="group" className="grid grid-cols-2 gap-3" aria-label="Other ways to add a product">
-            <Button asChild variant="outline" className="h-auto min-h-12 gap-2 whitespace-normal rounded-2xl bg-card px-3 py-2 text-center font-body text-sm">
+          <div role="group" className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-3" aria-label="Other ways to add a product">
+            <Button asChild variant="outline" className="h-auto min-h-12 flex-wrap gap-2 whitespace-normal rounded-2xl bg-card px-3 py-2 text-center font-body text-sm">
               <Link to="/products/scan"><ScanLine className="h-4 w-4 shrink-0 text-primary" /> Scan barcode</Link>
             </Button>
-            <Button asChild variant="outline" className="h-auto min-h-12 gap-2 whitespace-normal rounded-2xl bg-card px-3 py-2 text-center font-body text-sm">
+            <Button asChild variant="outline" className="h-auto min-h-12 flex-wrap gap-2 whitespace-normal rounded-2xl bg-card px-3 py-2 text-center font-body text-sm">
               <Link to="/products/identify"><Camera className="h-4 w-4 shrink-0 text-primary" /> Take photo</Link>
             </Button>
           </div>

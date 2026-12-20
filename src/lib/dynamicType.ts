@@ -7,20 +7,18 @@
  * Everything sized in rem (text, spacing, buttons) grows together.
  *
  * - 17px is the body size at the default setting, so the default stays 1×.
- * - We never shrink below 1× (small text hurts readability), and cap growth
- *   at MAX_TEXT_SCALE: beyond it a phone-width layout has too little room
- *   and controls start to clip. The cap is covered by a layout check.
+ * - We never shrink below 1× (small text hurts readability), or cap a
+ *   reader's accessibility size. Layouts must accommodate enlarged text.
  * - Browsers without the keyword (everything except iOS/macOS WebKit)
  *   resolve nothing and stay at 1×.
  */
 export const IOS_DEFAULT_BODY_PX = 17;
-export const MAX_TEXT_SCALE = 1.35;
 const BASE_ROOT_PX = 16;
 
 export function textScaleFor(measuredBodyPx: number | null | undefined): number {
   if (!measuredBodyPx || !Number.isFinite(measuredBodyPx)) return 1;
   const ratio = measuredBodyPx / IOS_DEFAULT_BODY_PX;
-  return Math.min(MAX_TEXT_SCALE, Math.max(1, ratio));
+  return Math.max(1, ratio);
 }
 
 function measureSystemBodyPx(): number | null {
@@ -41,6 +39,8 @@ export function installDynamicType(): () => void {
   const apply = () => {
     const scale = textScaleFor(measureSystemBodyPx());
     const root = document.documentElement;
+    if (scale >= 1.5) root.dataset["largeText"] = "true";
+    else delete root.dataset["largeText"];
     if (scale === 1) root.style.removeProperty("font-size");
     else root.style.fontSize = `${BASE_ROOT_PX * scale}px`;
   };
