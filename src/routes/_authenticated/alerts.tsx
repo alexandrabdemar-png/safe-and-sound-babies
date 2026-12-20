@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { hapticSuccess, hapticDismiss } from "@/lib/haptic";
 import { friendlyError } from "@/lib/errors";
 import { BellIllustration } from "@/components/EmptyIllustration";
+import { RecallDateNotice } from "@/components/RecallDateNotice";
 import { recallFallbackUrl, recallVerifyLinkLabel, lotMatches, canCompareRecallLot } from "@/lib/recallCheck";
 import { DataAsOf } from "@/components/DataAsOf";
 import { REVIEW_WINDOWS, sixMonthReminder, withinReviewWindow } from "@/lib/alertReminders";
@@ -576,6 +577,7 @@ function RecallCard({ item, onDismiss }: { item: RecallMatch; onDismiss: () => v
       <p className="mt-1 font-body text-xs uppercase tracking-[0.15em] text-destructive">
         {recall.title}
       </p>
+      <RecallDateNotice recallDate={recall.recall_date} />
       {recall.hazard && (
         <p className="mt-3 font-body text-sm text-foreground/80">
           <span className="font-semibold">Hazard:</span> {recall.hazard}
@@ -693,7 +695,8 @@ function BannerRecallItem({ item }: { item: RecallMatch }) {
       <p className="font-display text-sm font-semibold tracking-tight text-foreground">
         {product?.name ?? recall.title}
       </p>
-      <p className={`mt-0.5 font-body text-xs text-foreground/70 ${!expanded && isLong ? "line-clamp-2" : ""}`}>{snippet}</p>
+      <RecallDateNotice recallDate={recall.recall_date} />
+      <p className={`mt-2 font-body text-xs text-foreground/70 ${!expanded && isLong ? "line-clamp-2" : ""}`}>{snippet}</p>
       {isLong && (
         <button
           type="button"

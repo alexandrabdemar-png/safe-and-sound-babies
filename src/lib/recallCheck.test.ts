@@ -13,6 +13,7 @@ import {
   fuzzyMatchProduct,
   lotMatches,
   isLikelyNonFoodProduct,
+  isRecallOverFiveYearsOld,
   checkRecallsForProduct,
   fetchProductDetailResilient,
   recallFallbackUrl,
@@ -807,5 +808,20 @@ describe("Tractor Wheels critical recall", () => {
     );
     expect(checkCriticalRecalls("Green Toys Tractor")).toBeNull();
     expect(checkCriticalRecalls("UPPAbaby stroller wheel")).toBeNull();
+  });
+});
+
+describe("isRecallOverFiveYearsOld", () => {
+  const now = new Date("2026-12-20T12:00:00Z");
+
+  it("adds the secondhand explanation only after five full years", () => {
+    expect(isRecallOverFiveYearsOld("2021-12-19", now)).toBe(true);
+    expect(isRecallOverFiveYearsOld("2021-12-20", now)).toBe(false);
+    expect(isRecallOverFiveYearsOld("2025-01-01", now)).toBe(false);
+  });
+
+  it("never treats a missing or unreadable date as an older recall", () => {
+    expect(isRecallOverFiveYearsOld(null, now)).toBe(false);
+    expect(isRecallOverFiveYearsOld("unknown", now)).toBe(false);
   });
 });

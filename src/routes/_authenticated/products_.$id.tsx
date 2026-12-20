@@ -33,6 +33,7 @@ import { GUIDELINES_PRO_DESCRIPTION, GUIDELINES_PRO_FEATURE } from "@/lib/guidel
 import { openProGate, useProGate } from "@/hooks/useProGate";
 import { ProductInfoFooter } from "@/components/ProductInfoFooter";
 import { CategoryBadge } from "@/components/CategoryBadge";
+import { RecallDateNotice } from "@/components/RecallDateNotice";
 import { productIllustration } from "@/lib/foodIllustrations";
 import {
   recallFallbackUrl,
@@ -270,17 +271,13 @@ function ProductDetailPage() {
                     const hasLotMatch = lotMatches(product.lot_number, rc.lotPattern);
                     return (
                       <li key={i} className="space-y-1">
+                        <RecallDateNotice recallDate={rc.recallDate} />
                         <p className="font-body text-sm font-semibold text-destructive">
                           {rc.title}
                         </p>
                         {rc.description && (
                           <p className="font-body text-xs leading-relaxed text-destructive">
                             {rc.description}
-                          </p>
-                        )}
-                        {rc.recallDate && (
-                          <p className="font-body text-[0.6875rem] text-destructive">
-                            Recall date: {rc.recallDate}
                           </p>
                         )}
                         {rc.lotPattern && (

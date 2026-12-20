@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { checkRecallsForProduct, recallFallbackUrl, recallSourceLabel, type RecallHit } from "@/lib/recallCheck";
 import { ProductInfoFooter } from "@/components/ProductInfoFooter";
+import { RecallDateNotice } from "@/components/RecallDateNotice";
 
 export const Route = createFileRoute("/_authenticated/registry-check")({
   ssr: false,
@@ -126,11 +127,9 @@ function RegistryCheckPage() {
               <div className="flex items-center gap-2 font-body text-sm font-semibold text-destructive">
                 <AlertTriangle className="h-4 w-4" /> Potential Recall Match
               </div>
-              <p className="mt-2 font-body text-sm font-semibold text-foreground">{hit.title}</p>
+              <RecallDateNotice recallDate={hit.recallDate} />
+              <p className="mt-3 font-body text-sm font-semibold text-foreground">{hit.title}</p>
               <p className="mt-1 font-body text-xs leading-relaxed text-destructive">{hit.reason}</p>
-              {hit.recallDate && (
-                <p className="mt-2 font-body text-[0.6875rem] text-muted-foreground">Recall date: {hit.recallDate}</p>
-              )}
               <a
                 href={hit.url || recallFallbackUrl(hit.title)}
                 target="_blank"

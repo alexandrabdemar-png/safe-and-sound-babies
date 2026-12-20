@@ -36,6 +36,7 @@ import { useActiveChild } from "@/hooks/useActiveChild";
 import { CATEGORIES, type CategoryKey } from "@/lib/productCategories";
 import { CategoryBadge } from "@/components/CategoryBadge";
 import { ProductInfoFooter } from "@/components/ProductInfoFooter";
+import { RecallDateNotice } from "@/components/RecallDateNotice";
 import { resolveCarSeatReplaceAt } from "@/lib/carSeatExpiration";
 
 // Server functions are imported dynamically to prevent module-level evaluation
@@ -597,6 +598,8 @@ function RecallAlertModal({
             <p className="mt-0.5 font-body text-sm text-muted-foreground">{hit.title}</p>
           </div>
 
+          <RecallDateNotice recallDate={hit.recallDate} />
+
           <div>
             <p className="font-body text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               Official recall summary
@@ -613,10 +616,6 @@ function RecallAlertModal({
             <p className="font-body text-sm leading-relaxed text-foreground">{hit.reason}</p>
             <p className="mt-2 font-body text-xs text-muted-foreground">Source: {recallSourceLabel(hit)}</p>
           </div>
-
-          {hit.recallDate && (
-            <p className="font-body text-xs text-muted-foreground">Recall date: {hit.recallDate}</p>
-          )}
 
           <a
             href={hit.url}

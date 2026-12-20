@@ -578,6 +578,17 @@ export function isFoodRecallTooOld(recallDate: string | null | undefined, now: D
   return now.getTime() - d.getTime() > FOOD_RECALL_MAX_AGE_DAYS * 86_400_000;
 }
 
+/** Gear recalls remain useful for hand-me-downs; explain only after five full years. */
+export function isRecallOverFiveYearsOld(recallDate: string | null | undefined, now: Date = new Date()): boolean {
+  const d = parseRecallDate(recallDate);
+  if (!d) return false;
+  const fifthAnniversary = new Date(d);
+  fifthAnniversary.setUTCFullYear(fifthAnniversary.getUTCFullYear() + 5);
+  const currentUtcDay = new Date(now);
+  currentUtcDay.setUTCHours(0, 0, 0, 0);
+  return fifthAnniversary.getTime() < currentUtcDay.getTime();
+}
+
 // ── FDA API ──────────────────────────────────────────────────────────────────
 
 type RawFdaResult = {
