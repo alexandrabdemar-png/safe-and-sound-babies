@@ -17,6 +17,7 @@ import {
   checkRecallsForProduct,
   fetchProductDetailResilient,
   recallFallbackUrl,
+  recallVerificationUrl,
   recallSourceLabel,
   recallVerifyLinkLabel,
 } from "./recallCheck";
@@ -823,5 +824,18 @@ describe("isRecallOverFiveYearsOld", () => {
   it("never treats a missing or unreadable date as an older recall", () => {
     expect(isRecallOverFiveYearsOld(null, now)).toBe(false);
     expect(isRecallOverFiveYearsOld("unknown", now)).toBe(false);
+  });
+});
+
+
+describe("recallVerificationUrl", () => {
+  it("repairs previously saved FDA machine-data links", () => {
+    expect(recallVerificationUrl({ title: "Formula recall", source: "fda", url: 'https://api.fda.gov/food/enforcement.json?search=recall_number:"H-0123-2027"&limit=1' })).toBe("https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts");
+  });
+  it("keeps direct announcements and uses the issuing agency for missing links", () => {
+    const url = "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts/example";
+    expect(recallVerificationUrl({ title: "Formula recall", source: "fda", url })).toBe(url);
+    expect(recallVerificationUrl({ title: "Formula recall", source: "fda", url: null })).toBe("https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts");
+    expect(recallVerificationUrl({ title: "Gear recall", source: "cpsc", url: "https://www.cpsc.gov/Recalls/2026/example" })).toBe("https://www.cpsc.gov/Recalls/2026/example");
   });
 });

@@ -19,7 +19,7 @@ import {
   Camera,
   X,
 } from "lucide-react";
-import { checkRecallsForProduct, recallSourceLabel, recordRecallInDb, stampRecallCheckedAt, type RecallHit } from "@/lib/recallCheck";
+import { checkRecallsForProduct, recallVerificationUrl, recallSourceLabel, recordRecallInDb, stampRecallCheckedAt, type RecallHit } from "@/lib/recallCheck";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -618,7 +618,7 @@ function RecallAlertModal({
           </div>
 
           <a
-            href={hit.url}
+            href={recallVerificationUrl(hit)}
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center justify-center gap-2 h-12 w-full rounded-full font-body text-sm font-semibold text-white transition-colors"

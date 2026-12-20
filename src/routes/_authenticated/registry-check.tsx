@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { ArrowLeft, Search, Loader2, AlertTriangle, ShieldCheck, ExternalLink, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { checkRecallsForProduct, recallFallbackUrl, recallSourceLabel, type RecallHit } from "@/lib/recallCheck";
+import { checkRecallsForProduct, recallVerificationUrl, recallSourceLabel, type RecallHit } from "@/lib/recallCheck";
 import { ProductInfoFooter } from "@/components/ProductInfoFooter";
 import { RecallDateNotice } from "@/components/RecallDateNotice";
 
@@ -131,7 +131,7 @@ function RegistryCheckPage() {
               <p className="mt-3 font-body text-sm font-semibold text-foreground">{hit.title}</p>
               <p className="mt-1 font-body text-xs leading-relaxed text-destructive">{hit.reason}</p>
               <a
-                href={hit.url || recallFallbackUrl(hit.title)}
+                href={recallVerificationUrl(hit)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="mt-3 inline-flex items-center gap-1.5 font-body text-xs font-semibold text-destructive underline underline-offset-2"

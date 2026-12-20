@@ -26,6 +26,7 @@ import {
   writeWeeklyTopRecallsCache,
   WEEKLY_TOP_RECALLS_DAYS,
 } from "@/lib/weeklyTopRecalls";
+import { recallVerificationUrl } from "@/lib/recallCheck";
 import { logError } from "@/lib/sanitize-error";
 
 const SOURCE_LABEL: Record<string, string> = {
@@ -153,7 +154,7 @@ export function WeeklyTopRecalls({ reviewCount = null }: { reviewCount?: number 
               <li key={r.id}>
                 {r.url ? (
                   <a
-                    href={r.url}
+                    href={recallVerificationUrl(r)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="group block rounded-xl px-1 py-0.5 transition-colors hover:bg-muted/60"

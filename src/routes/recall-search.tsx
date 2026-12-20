@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { RecallDateNotice } from "@/components/RecallDateNotice";
-import { checkRecallsForProduct, recallFallbackUrl, recallSourceLabel, type RecallHit } from "@/lib/recallCheck";
+import { checkRecallsForProduct, recallVerificationUrl, recallSourceLabel, type RecallHit } from "@/lib/recallCheck";
 
 export const Route = createFileRoute("/recall-search")({
   // ?scan=1 opens the camera straight away ("Check before you buy" in the app).
@@ -211,7 +211,7 @@ function PublicRecallSearchPage() {
               <p className="mt-3 font-body text-sm font-semibold text-foreground">{hit.title}</p>
               <p className="mt-1 font-body text-xs leading-relaxed text-destructive">{hit.reason}</p>
               <a
-                href={hit.url || recallFallbackUrl(hit.title)}
+                href={recallVerificationUrl(hit)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="mt-3 inline-flex items-center gap-1.5 font-body text-xs font-semibold text-destructive underline underline-offset-2"

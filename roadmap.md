@@ -36,3 +36,5 @@
 
 - [x] App Store listing refreshed (description + iPhone/iPad screenshots in Files) and accessibility pass: labels on every icon button, AA contrast, selected states announced, text follows iPhone text size up to 1.35×; scanned 22 screens at normal and enlarged text.
 - [ ] Confirm VoiceOver and the largest text size on a physical iPhone, then paste the new description and screenshots into App Store Connect (owner).
+
+- [x] Fix FDA verification links, including previously saved API URLs; signed-in alert cards and readable FDA destination verified, 99 regression tests pass.

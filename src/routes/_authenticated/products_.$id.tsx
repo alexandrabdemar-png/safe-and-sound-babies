@@ -36,7 +36,7 @@ import { CategoryBadge } from "@/components/CategoryBadge";
 import { RecallDateNotice } from "@/components/RecallDateNotice";
 import { productIllustration } from "@/lib/foodIllustrations";
 import {
-  recallFallbackUrl,
+  recallVerificationUrl,
   recallSourceLabel,
   formatRecallSyncNote,
   lotMatches,
@@ -297,7 +297,7 @@ function ProductDetailPage() {
                           </p>
                         )}
                         <a
-                          href={rc.url || recallFallbackUrl(rc.title)}
+                          href={recallVerificationUrl(rc)}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 font-body text-xs font-semibold text-destructive underline underline-offset-2"

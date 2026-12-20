@@ -45,7 +45,7 @@ import {
 } from "@/lib/productCategories";
 import { CategoryBadge } from "@/components/CategoryBadge";
 import { requestGuidelines } from "@/lib/guidelinesInFlight";
-import { recordRecallInDb } from "@/lib/recallCheck";
+import { recordRecallInDb, recallVerificationUrl } from "@/lib/recallCheck";
 import { validateBarcode } from "@/lib/barcodeValidation";
 import { normalizeBarcode } from "@/lib/normalizeBarcode";
 import { readCachedScan, writeCachedScan } from "@/lib/scanCache";
@@ -575,7 +575,7 @@ function ScanPage() {
                     <p className="font-body text-sm text-foreground">{r.safetyNote}</p>
                     {r.url && (
                       <a
-                        href={r.url}
+                        href={recallVerificationUrl({ ...r, title: r.title ?? "Recall" })}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex min-h-11 items-center gap-1 font-body text-sm font-semibold text-destructive underline underline-offset-2"
@@ -858,7 +858,7 @@ function ScanPage() {
                       </div>
                       <p className="mt-1 font-body text-xs text-muted-foreground">{r.reason}</p>
                       <a
-                        href={r.url}
+                        href={recallVerificationUrl({ ...r, title: r.title ?? "Recall" })}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="mt-2 inline-flex min-h-11 items-center gap-1 font-body text-xs font-semibold text-primary underline underline-offset-2"

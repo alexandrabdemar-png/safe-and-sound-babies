@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { guessCategoryFromText } from "@/lib/productCategories";
 import { isColumnUnavailableError } from "@/lib/errors";
 import { markBackgroundRequest } from "@/lib/backgroundRequest";
-import { fdaRecordUrl, fdaAffectedCodes } from "../../supabase/functions/_shared/fdaRecallDetails";
+import { fdaRecordUrl, fdaAffectedCodes, readableFdaUrl } from "../../supabase/functions/_shared/fdaRecallDetails";
 export { canCompareRecallLot } from "../../supabase/functions/_shared/fdaRecallDetails";
 
 /**
@@ -81,6 +81,11 @@ export function recallFallbackUrl(title: string, source?: string | null): string
     return RECALL_AGENCY_HOME_URL[source];
   }
   return `https://www.cpsc.gov/Recalls?combine=${encodeURIComponent(title)}`;
+}
+
+/** Parent-facing link, including old FDA URLs already saved or cached. */
+export function recallVerificationUrl(hit: { url?: string | null; title: string; source?: string | null }): string {
+  return readableFdaUrl(hit.url || recallFallbackUrl(hit.title, hit.source));
 }
 
 /**

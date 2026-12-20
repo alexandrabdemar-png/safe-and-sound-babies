@@ -19,7 +19,7 @@ import { BottomNav } from "@/components/BottomNav";
 import { DataAsOf } from "@/components/DataAsOf";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchRecentBabyRecalls } from "@/lib/cpscSearch";
-import { recallFallbackUrl } from "@/lib/recallCheck";
+import { recallVerificationUrl } from "@/lib/recallCheck";
 import { toast } from "sonner";
 import { friendlyError } from "@/lib/errors";
 import {
@@ -351,7 +351,7 @@ function RecallCard({ recall, onDone }: { recall: RadarRecall; onDone?: () => vo
       )}
       <div className="pl-10 flex items-center gap-3">
         <a
-          href={recall.url || recallFallbackUrl(recall.title, recall.source)}
+          href={recallVerificationUrl(recall)}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center gap-1 font-body text-xs font-semibold text-destructive underline underline-offset-2"

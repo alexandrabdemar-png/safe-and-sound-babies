@@ -1,13 +1,21 @@
 // FDA enforcement records do not necessarily have a public announcement.
-// Keep the exact enforcement record as the fallback, never the general list.
+// Prefer a known announcement; enforcement JSON is not a parent-facing page.
+export const FDA_RECALLS_PAGE = "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts";
 export const TRACTOR_WHEELS_NOTICE = "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts/once-upon-farm-recalls-all-lots-and-varieties-tractor-wheels-organic-toddler-soft-baked-bars-due";
 
 export function fdaRecordUrl(record: { event_id?: string; recall_number?: string }): string {
   if (record.event_id === "100264") return TRACTOR_WHEELS_NOTICE;
-  const number = record.recall_number;
-  return number
-    ? `https://api.fda.gov/food/enforcement.json?search=${encodeURIComponent(`recall_number:"${number}"`)}&limit=1`
-    : "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts";
+  return FDA_RECALLS_PAGE;
+}
+
+/** Repair legacy saved/cached API links without discarding readable announcements. */
+export function readableFdaUrl(url: string): string {
+  try {
+    if (new URL(url).hostname.toLowerCase() === "api.fda.gov") return FDA_RECALLS_PAGE;
+  } catch {
+    // The caller handles missing links; unrelated links remain unchanged.
+  }
+  return url;
 }
 
 export function fdaAffectedCodes(record: { code_info?: string; more_code_info?: string }): string | null {
