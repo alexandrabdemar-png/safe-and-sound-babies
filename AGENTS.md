@@ -34,4 +34,4 @@
 - The iOS shell loads the app from the project's primary custom domain, and that domain plus its `www` form must stay in `capacitor.config.ts` `allowNavigation`: Capacitor's web view cancels a main-frame redirect to a host that is not allowlisted and hands it to Safari, so a primary-domain change that is not mirrored there leaves the app unable to load its content. Xcode's Associated Domains must name the same host.
 - What Pro includes lives only in `src/lib/proFeatures.ts`, mirroring the real gates.
 - Apple subscription management goes through `openAppleSubscriptions` (src/lib/browser.ts); the https link spins in the in-app browser.
-- APNs topic is the hardcoded app id, never a secret (typo → `TopicDisallowed`).
+- APNs topic is the hardcoded app id, never a secret.
