@@ -35,6 +35,8 @@ import { checkCriticalRecalls } from "@/lib/recallCheck";
 import { recordProductRecall } from "@/lib/recallRecord.functions";
 import { dayIndexFromDate, dayKey as getTipDayKey } from "@/lib/safetyTips";
 import { selectPersonalizedTip } from "@/lib/personalizedTip";
+import { estimateAgeWindow, type LoggedMilestone } from "@/lib/estimatedAge";
+import { tipAction, type TipAction } from "@/lib/tipActions";
 import { WHATS_NEW, LATEST_VERSION, whatsNewDismissalKey } from "@/lib/whatsNew";
 import { fetchMilestonesResilient } from "@/lib/momentIcons";
 import { getMilestoneKey } from "@/lib/momentSafetyTips";
@@ -193,6 +195,9 @@ function HomePage() {
   // drives insights.ts's "Up next" guidance now that it's milestone-based
   // instead of age-based.
   const [loggedMilestoneKeys, setLoggedMilestoneKeys] = useState<Set<MilestoneKey>>(new Set());
+  // The same milestones with when they were logged — the daily tip uses
+  // them to guess a rough age range (see estimatedAge.ts).
+  const [loggedMilestones, setLoggedMilestones] = useState<LoggedMilestone[]>([]);
 
   // Home profile personalization
   type HomeProfile = {
@@ -282,7 +287,7 @@ function HomePage() {
           // child — used to derive which developmental milestones (see
           // milestoneKeys.ts) have been logged, which now drives
           // insights.ts's "Up next" guidance instead of computed age.
-          supabase.from("milestones").select("title").eq("child_id", c.id),
+          supabase.from("milestones").select("title, logged_at").eq("child_id", c.id),
           supabase
             .from("product_recalls")
             .select("id", { count: "exact", head: true })
@@ -330,13 +335,18 @@ function HomePage() {
       if (allTitlesRes.error) {
         logError("[home] failed to load milestone titles:", allTitlesRes.error.message);
       } else {
-        const rows = (allTitlesRes.data ?? []) as { title: string }[];
+        const rows = (allTitlesRes.data ?? []) as { title: string; logged_at: string | null }[];
         const keys = new Set<MilestoneKey>();
+        const logged: LoggedMilestone[] = [];
         for (const row of rows) {
           const key = getMilestoneKey(row.title);
-          if (key) keys.add(key);
+          if (key) {
+            keys.add(key);
+            logged.push({ key, loggedAt: row.logged_at });
+          }
         }
         setLoggedMilestoneKeys(keys);
+        setLoggedMilestones(logged);
       }
       setAlerts({
         recalls: recallRes.count ?? 0,
@@ -514,16 +524,21 @@ function HomePage() {
         });
       supabase
         .from("milestones")
-        .select("title")
+        .select("title, logged_at")
         .eq("child_id", childId)
         .then(({ data }) => {
           if (!data) return;
           const keys = new Set<MilestoneKey>();
-          for (const row of data as { title: string }[]) {
+          const logged: LoggedMilestone[] = [];
+          for (const row of data as { title: string; logged_at: string | null }[]) {
             const key = getMilestoneKey(row.title);
-            if (key) keys.add(key);
+            if (key) {
+              keys.add(key);
+              logged.push({ key, loggedAt: row.logged_at });
+            }
           }
           setLoggedMilestoneKeys(keys);
+          setLoggedMilestones(logged);
         });
     }
     document.addEventListener("visibilitychange", onVisible);
@@ -686,6 +701,8 @@ function HomePage() {
       hasStairs: homeProfile?.has_stairs,
       homeType: homeProfile?.home_type,
       hasPool: homeProfile?.has_pool,
+      // Milestones first; products only when no milestones are logged.
+      ageWindow: estimateAgeWindow({ milestones: loggedMilestones, products }),
     });
   }
 
@@ -813,6 +830,7 @@ function HomePage() {
   const personalTip = recallTip ? null : pickDailyTip();
   const dailyTip = recallTip ?? personalTip?.tip;
   const dailyTipReason = personalTip?.reason ?? null;
+  const dailyTipAction = dailyTip ? tipAction(dailyTip, products) : null;
 
   // Low-urgency, informational nudges — daily tip, what's-new — get
   // bundled into a single compact digest once 2+ are active at the same
@@ -832,6 +850,7 @@ function HomePage() {
         <DailySafetyTipCard
           tip={dailyTip}
           reason={dailyTipReason}
+          action={dailyTipAction}
           onDone={markTipDone}
           showSuccess={tipSuccess}
         />
@@ -1426,11 +1445,13 @@ export function RecallRadarCard({
 function DailySafetyTipCard({
   tip,
   reason,
+  action,
   onDone,
   showSuccess,
 }: {
   tip: { id: string; text: string; source?: { label: string; url: string } };
   reason: string | null;
+  action: TipAction | null;
   onDone: () => void;
   showSuccess: boolean;
 }) {
@@ -1457,12 +1478,28 @@ function DailySafetyTipCard({
           {reason && (
             <p className="mt-1.5 font-body text-xs text-muted-foreground">{reason}</p>
           )}
-          <div className="mt-3 flex items-center gap-2">
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            {action && (
+              <Button
+                asChild
+                size="sm"
+                className="h-8 rounded-full bg-primary px-4 font-body text-xs font-semibold text-primary-foreground"
+              >
+                <Link to={action.to} params={"params" in action ? action.params : undefined}>
+                  {action.label}
+                </Link>
+              </Button>
+            )}
             <Button
               size="sm"
+              variant={action ? "outline" : "default"}
               onClick={onDone}
               disabled={showSuccess}
-              className="h-8 rounded-full bg-primary px-4 font-body text-xs font-semibold text-primary-foreground"
+              className={
+                action
+                  ? "h-8 rounded-full px-4 font-body text-xs font-semibold"
+                  : "h-8 rounded-full bg-primary px-4 font-body text-xs font-semibold text-primary-foreground"
+              }
             >
               {showSuccess ? (
                 <>

@@ -37,6 +37,7 @@ export type ProductInput = {
   category: string | null; // free text label OR our category keys
   purchased_at?: string | null;
   size?: string | null;
+  created_at?: string | null;
 };
 
 // Categories we evaluate against. We accept both the new product keys and

@@ -1,5 +1,6 @@
 import type { MilestoneKey } from "@/lib/milestoneKeys";
 import { dailyTipPool, selectDailyTip, type SafetyTip } from "@/lib/safetyTips";
+import { describeAgeWindow, type AgeWindow } from "@/lib/estimatedAge";
 
 // Personalizes Home's daily safety tip with what the family has saved:
 // the products they've added and the milestones they've logged.
@@ -164,10 +165,13 @@ export function selectPersonalizedTip(input: {
   homeType?: string | null | undefined;
   hasPool?: boolean | null | undefined;
   month?: number;
+  /** Estimated age range (estimatedAge.ts); null keeps every age in play. */
+  ageWindow?: AgeWindow | null;
 }): PersonalizedTip {
   const { products, milestones, dayIndex, hasStairs, homeType, hasPool } = input;
   const month = input.month ?? new Date().getMonth() + 1;
-  const pool = dailyTipPool(null, hasStairs, homeType, hasPool, month);
+  const ageWindow = input.ageWindow ?? null;
+  const pool = dailyTipPool(ageWindow, hasStairs, homeType, hasPool, month);
   const relevant = relevantTips(pool, products, milestones);
 
   // Even days: the next tip from the family's own list.
@@ -178,8 +182,21 @@ export function selectPersonalizedTip(input: {
   // Other days (and families with no matches): the general rotation,
   // skipping tips already taking turns in the family's own list.
   const exclude = new Set(relevant.map((r) => r.tip.id));
-  return {
-    tip: selectDailyTip(null, dayIndex, hasStairs, homeType, hasPool, month, exclude),
-    reason: null,
-  };
+  const tip = selectDailyTip(ageWindow, dayIndex, hasStairs, homeType, hasPool, month, exclude);
+  return { tip, reason: ageReason(ageWindow, tip) };
+}
+
+/**
+ * "Picked for babies about 6–12 months, going by the milestones you've
+ * logged." Only when the tip really falls in the guessed range (the pool
+ * falls back to all ages when nothing fits).
+ */
+function ageReason(w: AgeWindow | null, tip: SafetyTip): string | null {
+  if (!w) return null;
+  if (tip.minMonths > w.max || tip.maxMonths < w.min) return null;
+  // An every-age tip wasn't picked for their age, so don't claim it was.
+  if (tip.maxMonths - tip.minMonths > 48) return null;
+  const basis =
+    w.basis === "milestones" ? "the milestones you've logged" : "the products you've added";
+  return `Picked for little ones ${describeAgeWindow(w)}, going by ${basis}.`;
 }

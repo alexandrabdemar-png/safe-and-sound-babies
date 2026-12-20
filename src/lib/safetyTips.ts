@@ -1,5 +1,8 @@
 import { DID_YOU_KNOW_TIPS } from "@/lib/didYouKnowTips";
 
+/** An age range in months, both ends inclusive. */
+export type AgeRange = { min: number; max: number };
+
 export type SafetyTip = {
   id: string;
   text: string;
@@ -472,7 +475,8 @@ function excluding(pool: SafetyTip[], matches: (t: SafetyTip) => boolean): Safet
  * personalization in personalizedTip.ts so both honor the same exclusions.
  */
 export function dailyTipPool(
-  ageMonths: number | null,
+  /** A known age, an estimated range (see estimatedAge.ts), or null. */
+  ageMonths: number | AgeRange | null,
   hasStairs?: boolean | null,
   homeType?: string | null,
   hasPool?: boolean | null,
@@ -482,10 +486,17 @@ export function dailyTipPool(
   // collects date of birth) — skip age filtering entirely rather than
   // guessing, same graceful-degradation path already used when age
   // filtering happens to produce zero matches.
-  const ageTips =
+  // A range keeps every tip whose own age range overlaps it.
+  const range: AgeRange | null =
     ageMonths === null
+      ? null
+      : typeof ageMonths === "number"
+        ? { min: ageMonths, max: ageMonths }
+        : ageMonths;
+  const ageTips =
+    range === null
       ? []
-      : SAFETY_TIPS.filter((t) => ageMonths >= t.minMonths && ageMonths <= t.maxMonths);
+      : SAFETY_TIPS.filter((t) => t.minMonths <= range.max && t.maxMonths >= range.min);
   let pool = ageTips.length > 0 ? ageTips : SAFETY_TIPS;
   pool = excluding(pool, (t) => !!t.months && !t.months.includes(month));
   if (hasStairs === false) pool = excluding(pool, (t) => /stair/i.test(t.text));
@@ -495,7 +506,7 @@ export function dailyTipPool(
 }
 
 export function selectDailyTip(
-  ageMonths: number | null,
+  ageMonths: number | AgeRange | null,
   dayIndex: number,
   hasStairs?: boolean | null,
   homeType?: string | null,
