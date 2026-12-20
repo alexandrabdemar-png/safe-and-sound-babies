@@ -1,6 +1,6 @@
 import { SUPPORT_EMAIL } from "@/lib/constants";
 
-export const PRIVACY_POLICY_UPDATED = "December 16, 2026";
+export const PRIVACY_POLICY_UPDATED = "December 20, 2026";
 
 export const PRIVACY_POLICY = `Peace of Mine — Privacy Policy
 Last updated: ${PRIVACY_POLICY_UPDATED}
@@ -25,7 +25,7 @@ About your child
 
 About your baby products
 • Product name, brand, category, and barcode — used to match your products against public recall databases (see Section 3) and to surface expiration / replacement alerts.
-• Product photos (optional) — if you attach a photo to a product, the image file is stored in our private storage bucket. It is not public, and there is no public URL for it: only you, the account holder who uploaded it, can view it. (Caregivers you've shared a child with can currently see that child's product list but not an attached photo — we plan to extend photo access to caregivers, but it is not built yet.) Photos are deleted when you delete your account.
+• Identification photos (optional, Pro) — if you use “Show us your product,” your photo is resized on your device and sent once through Lovable's AI Gateway to an OpenAI model to suggest a product name, brand and category. The photo is not attached to the product and is not saved in your Peace of Mine database or file storage. Only the product details you confirm and save are kept. The model endpoint is configured for zero data retention. Lovable may keep diagnostic request and response logs when AI app context logging is enabled; these logs are separate from your account data.
 • Manufacturer expiration date and purchase date — used to send you timely safety reminders.
 
 About your account
@@ -38,7 +38,7 @@ About your account
 
 What we do NOT collect
 • We do not collect your own home address or payment card details. Payment is processed entirely by Stripe (web) or Apple (Pro purchased from the iOS app); we never see or store your card number.
-• We do not use advertising trackers or third-party analytics SDKs inside the app.
+• We do not use advertising trackers. The visit analytics provided by Lovable are described in Section 3.
 
 ──────────────────────────────────────
 2. WHY WE COLLECT IT (PURPOSES)
@@ -74,9 +74,10 @@ Trusted processors — We share limited data with:
   • Resend (transactional email) — delivers caregiver invites, feedback emails, and safety-alert emails on our behalf; receives the recipient email address and message contents.
   • Supabase (database hosting, EU/US data centres) — stores your encrypted data.
   • Stripe (payment processing for purchases made on the web) — receives your email and payment details when you subscribe outside the iOS app; Stripe's privacy policy applies to that data.
-  • Lovable (app hosting platform) — hosts the application servers, sends feedback notifications containing the message and details you include to the app owner, and its AI Gateway relays product-search text, product details, and the photos you explicitly choose for AI identification to an AI model (see below) on our behalf; does not have access to your database rows.
+  • Lovable (app hosting platform) — hosts the application servers, sends feedback notifications containing the message and details you include to the app owner, and its AI Gateway relays product-search text, product details, and the photos you explicitly choose for AI identification to an AI model (see below) on our behalf; does not have access to your database rows. When AI app context logging is enabled, Lovable may store request and response bodies for diagnostics; when it is disabled, only request summaries are kept. These diagnostic logs are not part of your Peace of Mine account or product records.
+  • Lovable visitor analytics — Lovable collects this data for us. It uses no cookies, stores nothing on your device, does not keep IP addresses and does not identify you. We record clicks and other actions for every visitor, unless your browser sends a Global Privacy Control signal. We also count basic visit statistics for every visitor: pages visited, time on page, page speed and errors. This uses no cookies and does not identify you. The analytics records pages visited, where visitors came from, their country, browser, operating system and device type, how long they stay, how fast pages load, errors, and button and link clicks. Detailed data is kept for 90 days and daily summaries for one year. Lovable's privacy policy at https://lovable.dev/privacy explains how it handles this data.
   • Google — if you search for a product, your search text is sent through Lovable's AI Gateway to Google's Gemini model to help find matching products. If you choose "Sign in with Google," Google shares your account email/profile with us per Google's own privacy policy.
-  • OpenAI — if you use Receipt import (Pro) and agree on that screen, the receipt photo you choose is sent through Lovable's AI Gateway to an OpenAI model to read the item names. Receipts can include your name, address or partial card number. If you use "Show us your product" (Pro), the product photo you choose is sent the same way to suggest a brand and product name. Peace of Mine does not store either identification photo; only the items you choose to save are kept. For Pro subscribers, a product's name and category (never your child's data) are also sent to an OpenAI model to look up safety and replacement guidelines.
+  • OpenAI — if you use Receipt import (Pro) and agree on that screen, the receipt photo you choose is sent through Lovable's AI Gateway to an OpenAI model to read the item names. Receipts can include your name, address or partial card number. If you use "Show us your product" (Pro), the product photo you choose is sent the same way to suggest a brand and product name. The model endpoint used for both features is configured for zero data retention. Peace of Mine does not save either identification photo to your account, database or file storage; only the items and product details you choose to save are kept. Lovable's separate diagnostic logging is described above. For Pro subscribers, a product's name and category (never your child's data) are also sent to an OpenAI model to look up safety and replacement guidelines.
   • Apple — if you choose "Sign in with Apple," or if you use the app on iOS with notifications enabled, Apple shares your account email (Sign in with Apple) or delivers push notifications (Apple Push Notification service) on our behalf. If you subscribe to Pro from the iOS app, Apple also processes that payment as the merchant of record: Apple, not us, collects your payment details, and Apple's own privacy policy applies to that transaction. We receive only your subscription status and an Apple-assigned transaction identifier — never your card details.
   • Your browser's push service (e.g. Google, Mozilla, or Microsoft, depending on your browser) — if you enable notifications on the web, delivers the notification on our behalf; it only ever sees an encrypted payload, not its contents.
 
@@ -86,7 +87,7 @@ We do not sell, rent, or share your personal data with advertisers, data brokers
 4. HOW LONG WE KEEP YOUR DATA
 ──────────────────────────────────────
 
-Your data is kept for as long as your account is active. If you delete your account (see Section 5), your account, all of your children's profiles, milestones, products, medical/emergency info, food and bottle logs, caregiver grants and invites, subscription record, notification tokens, and uploaded product photos are permanently deleted immediately.
+Your data is kept for as long as your account is active. If you delete your account (see Section 5), your account, all of your children's profiles, milestones, products, medical/emergency info, food and bottle logs, caregiver grants and invites, subscription record, and notification tokens are permanently deleted immediately. Identification photos are not saved in your account, database or file storage; any diagnostic logs retained by Lovable follow the logging setting and retention rules described in Section 3.
 
 Database backups and server logs are retained by our hosting provider according to the retention settings of the current hosting plan. Those settings may not include a fixed 7-day window (for example, automated backups may be shorter or not available on some plans). If deleted data still exists in a backup or log at the time of deletion, it is kept only until that backup or log expires as part of the provider's normal cycle and is used only for disaster recovery. If you need the exact retention window for your account, email ${SUPPORT_EMAIL} and we will confirm the current plan settings.
 
@@ -103,7 +104,7 @@ You have full control over your data:
 
 • Delete a child — Go to Profile → tap the trash icon next to the child's name. This permanently deletes that child's profile, all milestones, and associated product alerts.
 
-• Delete your account and all data — Go to Profile → Our Privacy Promise → Delete my account. This immediately and permanently deletes your account, all associated data, your uploaded product photos, and cancels any active subscription — no email required. See Section 4 for the two narrow categories this does not cover. If you'd rather request deletion by email instead, you can also write to ${SUPPORT_EMAIL} with the subject line "Delete my account".
+• Delete your account and all data — Go to Profile → Our Privacy Promise → Delete my account. This immediately and permanently deletes your account and all associated data, and cancels any active subscription — no email required. Identification photos are not saved in your account, database or file storage. See Section 4 for the categories this does not cover. If you'd rather request deletion by email instead, you can also write to ${SUPPORT_EMAIL} with the subject line "Delete my account".
 
 • Export your data — Pro subscribers can download a complete JSON export of all their data at any time from the Profile page. Use this before requesting deletion if you want a copy.
 
@@ -114,7 +115,8 @@ You have full control over your data:
 • All data is transmitted over HTTPS. No unencrypted connections are used.
 • Your database rows are protected by Row-Level Security; only your authenticated session can access them.
 • Service keys that bypass RLS are used only for trusted system operations (recall syncing, alert generation, and Stripe webhook processing) and are never exposed to client code or human operators.
-• Uploaded product photos are held in a private storage bucket. There is no public URL: access is checked per request against the same Row-Level Security rules as the rest of your data, so only you, the uploader, can retrieve an image (caregiver access to photos is not yet built — see Section 1).
+• Identification photos are transmitted over HTTPS for the requested identification and are not written to your Peace of Mine database or file storage. Only the product details you confirm are saved.
+• Our hosting provider sets one strictly necessary cookie. It makes sure every page you load comes from the same version of the site. It holds no information about you and expires within 7 days.
 • Error logs are sanitised before storage; email addresses, tokens, and other identifiers are stripped from log entries.
 
 ──────────────────────────────────────

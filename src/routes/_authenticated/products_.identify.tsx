@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Camera, Loader2, Sparkles, ShieldCheck, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -47,6 +47,14 @@ function IdentifyProductPage() {
   const [candidates, setCandidates] = useState<ProductCandidate[] | null>(null);
   const [tips, setTips] = useState<string | null>(null);
 
+  // The preview is only an in-memory object URL. Release it when another
+  // photo is chosen or the parent leaves this screen; it is never persisted.
+  useEffect(() => {
+    return () => {
+      if (preview) URL.revokeObjectURL(preview);
+    };
+  }, [preview]);
+
   function takePhoto() {
     if (!requirePro("Show us your product", "Snap a photo of gear with no barcode and we'll identify it, check it for recalls and set its size-up and replacement reminders."))
       return;
@@ -57,8 +65,7 @@ function IdentifyProductPage() {
     if (!file) return;
     setCandidates(null);
     setTips(null);
-    // Object URL only lives in this tab's memory; it's revoked on the next photo.
-    if (preview) URL.revokeObjectURL(preview);
+    // Object URL only lives in this tab's memory; the effect above revokes it.
     setPreview(URL.createObjectURL(file));
     setWorking(true);
     try {
@@ -110,7 +117,7 @@ function IdentifyProductPage() {
           </p>
           <p className="mt-2 flex items-start gap-1.5 font-body text-[0.6875rem] leading-relaxed text-muted-foreground">
             <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
-            Your photo is only used to identify the product. It isn't saved anywhere.
+            We don’t save your photo to your account or product. It’s sent securely for this identification only.
           </p>
           <p className="mt-1 font-body text-[0.6875rem] leading-relaxed text-muted-foreground">
             Please make sure no children or faces are in the photo — just the product.
