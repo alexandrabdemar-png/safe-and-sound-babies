@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { isAllowedRecallUrl } from "@/lib/recallCheck";
+import { recallCodeFields } from "../../supabase/functions/_shared/fdaRecallDetails";
 
 const ALLOWED_SOURCES = new Set(["cpsc", "fda", "critical", "nhtsa"]);
 
@@ -12,6 +13,7 @@ export type RecordRecallInput = {
   title: string;
   url: string;
   recallDate?: string | null;
+  lotPattern?: string | null;
 };
 
 /**
@@ -47,6 +49,9 @@ export const recordProductRecall = createServerFn({ method: "POST" })
     if (!input.url || !isAllowedRecallUrl(input.url)) {
       throw new Error("Recall URL is not from a recognized official source");
     }
+    if (input.lotPattern != null && (typeof input.lotPattern !== "string" || input.lotPattern.length > 20000)) {
+      throw new Error("Invalid recall identifying codes");
+    }
     return input;
   })
   .handler(async ({ data, context }) => {
@@ -73,6 +78,7 @@ export const recordProductRecall = createServerFn({ method: "POST" })
           title: data.title,
           url: data.url,
           recall_date: data.recallDate ?? null,
+          ...recallCodeFields(data.lotPattern),
         } as never,
         { onConflict: "source,source_id" },
       )

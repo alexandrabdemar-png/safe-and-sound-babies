@@ -20,6 +20,7 @@ import {
 import { classifyRecallSeverity, type SeverityTier } from "./recallSeverity.ts";
 import { computeContentHash, hazardFingerprint } from "./recallFreshness.ts";
 import { BABY_KEYWORDS } from "./babyKeywords.ts";
+import { fdaRecordUrl, fdaAffectedCodes } from "./fdaRecallDetails.ts";
 
 export type BatchProduct = {
   id: string;
@@ -56,6 +57,7 @@ export type RecallCatalogRow = {
   content_hash?: string;
   hazard_fingerprint?: string;
   severity_tier?: SeverityTier;
+  lot_pattern?: string | null;
 };
 
 /**
@@ -334,6 +336,9 @@ export function matchProductAgainstCpsc(product: BatchProduct, recall: CpscRawRe
 // ── FDA (per unique product name, capped) ───────────────────────────────────
 
 export type FdaRawRecall = {
+  event_id?: string;
+  code_info?: string;
+  more_code_info?: string;
   recall_number?: string;
   product_description?: string;
   reason_for_recall?: string;
@@ -383,7 +388,8 @@ export function fdaRecallToCatalogRow(r: FdaRawRecall): RecallCatalogRow {
     description: r.reason_for_recall?.slice(0, 2000) ?? null,
     hazard: null,
     remedy: null,
-    url: "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts",
+    url: fdaRecordUrl(r),
+    lot_pattern: fdaAffectedCodes(r),
     image_url: null,
     recall_date: r.recall_initiation_date?.slice(0, 10) ?? null,
     model: null,

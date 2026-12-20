@@ -3,6 +3,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { guessCategoryFromText } from "@/lib/productCategories";
 import { isColumnUnavailableError } from "@/lib/errors";
 import { markBackgroundRequest } from "@/lib/backgroundRequest";
+import { fdaRecordUrl, fdaAffectedCodes } from "../../supabase/functions/_shared/fdaRecallDetails";
+export { canCompareRecallLot } from "../../supabase/functions/_shared/fdaRecallDetails";
 
 /**
  * recallCheck.ts — Inline and background product recall detection
@@ -27,6 +29,7 @@ export type RecallHit = {
   reason: string;
   url: string;
   recallDate?: string;
+  lotPattern?: string | null;
 };
 
 /**
@@ -578,6 +581,9 @@ export function isFoodRecallTooOld(recallDate: string | null | undefined, now: D
 // ── FDA API ──────────────────────────────────────────────────────────────────
 
 type RawFdaResult = {
+  event_id?: string;
+  code_info?: string;
+  more_code_info?: string;
   recall_number?: string;
   product_description?: string;
   reason_for_recall?: string;
@@ -634,7 +640,8 @@ export async function fetchFdaRecallsForProduct(productName: string): Promise<Re
         title: (r.product_description ?? "FDA Food/Formula Recall").slice(0, 120),
         productDescription: r.product_description ?? "",
         reason: r.reason_for_recall || "See the official FDA recall notice for hazard details.",
-        url: "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts",
+        url: fdaRecordUrl(r),
+        lotPattern: fdaAffectedCodes(r),
         recallDate: r.recall_initiation_date,
       }));
   } catch {
@@ -734,6 +741,7 @@ type PersistableRecallHit = {
   title: string;
   url: string;
   recallDate?: string | null;
+  lotPattern?: string | null;
 };
 
 /**
@@ -764,6 +772,7 @@ export async function recordRecallInDb(
         title: hit.title,
         url: hit.url,
         recallDate: hit.recallDate ?? null,
+        ...(hit.lotPattern ? { lotPattern: hit.lotPattern } : {}),
       },
     });
   } catch (err) {

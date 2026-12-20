@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { hapticSuccess, hapticDismiss } from "@/lib/haptic";
 import { friendlyError } from "@/lib/errors";
 import { BellIllustration } from "@/components/EmptyIllustration";
-import { recallFallbackUrl, recallVerifyLinkLabel, lotMatches } from "@/lib/recallCheck";
+import { recallFallbackUrl, recallVerifyLinkLabel, lotMatches, canCompareRecallLot } from "@/lib/recallCheck";
 import { DataAsOf } from "@/components/DataAsOf";
 import { REVIEW_WINDOWS, sixMonthReminder, withinReviewWindow } from "@/lib/alertReminders";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -53,6 +53,7 @@ type RecallMatch = {
     recall_date: string | null;
     lot_pattern: string | null;
     source: string | null;
+    source_id: string | null;
   } | null;
 };
 
@@ -205,7 +206,7 @@ function AlertsPage() {
       supabase
         .from("product_recalls")
         .select(
-          "id, acknowledged, product_id, products(name, brand, lot_number), recalls(id, title, hazard, remedy, description, url, recall_date, lot_pattern, source)",
+          "id, acknowledged, product_id, products(name, brand, lot_number), recalls(id, title, hazard, remedy, description, url, recall_date, lot_pattern, source, source_id)",
         )
         .eq("acknowledged", false),
       // Previously missing entirely: a "Mark as done" wrote to
@@ -596,13 +597,11 @@ function RecallCard({ item, onDismiss }: { item: RecallMatch; onDismiss: () => v
           <span className="font-semibold">Details:</span> {recallDetailsFallback(recall)}
         </p>
       )}
-      {recall.lot_pattern && (
-        <p className="mt-1.5 font-body text-xs text-destructive/80">
-          Affected batch/lot: <span className="font-semibold">{recall.lot_pattern}</span> — check your
-          product's sticker or packaging to compare.
-        </p>
-      )}
-      {product?.lot_number && recall.lot_pattern && (
+      <p className="mt-1.5 font-body text-xs text-foreground/80">
+        <span className="font-semibold">Affected lot / batch / best-by:</span> {recall.lot_pattern || "Not provided in the saved notice. Check the official record before deciding whether your item is affected."}
+      </p>
+      {recall.source === "fda" && recall.source_id && <p className="mt-1 font-body text-xs text-muted-foreground">FDA recall number: {recall.source_id}</p>}
+      {product?.lot_number && recall.lot_pattern && canCompareRecallLot(recall.lot_pattern) && (
         <p className={`mt-1 font-body text-xs font-semibold ${lotMatches(product.lot_number, recall.lot_pattern) ? "text-destructive" : "text-emerald-700"}`}>
           {lotMatches(product.lot_number, recall.lot_pattern)
             ? "Your recorded batch/lot matches this recall."
@@ -704,12 +703,11 @@ function BannerRecallItem({ item }: { item: RecallMatch }) {
           {expanded ? <><ChevronUp className="h-3 w-3" /> Show less</> : <><ChevronDown className="h-3 w-3" /> Show more</>}
         </button>
       )}
-      {recall.lot_pattern && (
-        <p className="mt-1 font-body text-[11px] text-destructive/70">
-          Affected batch/lot: <span className="font-semibold">{recall.lot_pattern}</span>
-        </p>
-      )}
-      {product?.lot_number && recall.lot_pattern && (
+      <p className="mt-1 font-body text-xs text-foreground/80">
+        <span className="font-semibold">Affected lot / batch / best-by:</span> {recall.lot_pattern || "Not provided in the saved notice. Check the official record."}
+      </p>
+      {recall.source === "fda" && recall.source_id && <p className="mt-1 font-body text-xs text-muted-foreground">FDA recall number: {recall.source_id}</p>}
+      {product?.lot_number && recall.lot_pattern && canCompareRecallLot(recall.lot_pattern) && (
         <p className={`mt-0.5 font-body text-[11px] font-semibold ${lotMatches(product.lot_number, recall.lot_pattern) ? "text-destructive" : "text-emerald-700"}`}>
           {lotMatches(product.lot_number, recall.lot_pattern) ? "Matches your recorded batch/lot" : "Doesn't match your recorded batch/lot"}
         </p>

@@ -39,6 +39,7 @@ import {
   recallSourceLabel,
   formatRecallSyncNote,
   lotMatches,
+  canCompareRecallLot,
   fetchProductDetailResilient,
 } from "@/lib/recallCheck";
 
@@ -289,7 +290,7 @@ function ProductDetailPage() {
                             product's sticker or packaging to compare.
                           </p>
                         )}
-                        {product.lot_number && rc.lotPattern && (
+                        {product.lot_number && rc.lotPattern && canCompareRecallLot(rc.lotPattern) && (
                           <p
                             className={`font-body text-[11px] font-semibold ${hasLotMatch ? "text-destructive" : "text-emerald-700"}`}
                           >

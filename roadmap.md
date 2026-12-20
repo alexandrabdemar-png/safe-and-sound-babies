@@ -31,3 +31,5 @@
 - [x] Swap the "Other" illustration from the basket to a hand-drawn label tag, remove the unused basket asset, and verify the tag renders for Other products in the signed-in app.
 
 - [x] Add six-month alert deferral, clear removal wording, and replacement date filtering; verify date rules, simulated saved actions on phone/desktop, and recall visibility.
+
+- [x] Correct the Once Upon a Farm FDA links and show affected lot/batch/best-by details; verified phone/desktop alert cards and 92 regression tests, preserved identifying data during sync and inline saves.
