@@ -307,7 +307,7 @@ function HomePage() {
             .or(`replace_at.lte.${horizon30Str},predicted_replacement_date.lte.${horizon30Str}`),
           supabase
             .from("products")
-            .select("id, category, purchased_at, size, created_at")
+            .select("id, name, category, purchased_at, size, created_at")
             .or(`child_id.eq.${c.id},child_id.is.null`),
           supabase.from("insight_dismissals").select("rule_id, action, until").or(reminderFilter),
           supabase

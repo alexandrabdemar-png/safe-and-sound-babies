@@ -155,6 +155,53 @@ describe("swing/bouncer rules are triggered by the 'sitting' milestone", () => {
   });
 });
 
+describe("bathtub_outgrow is limited to identifiable tubs after sitting is logged", () => {
+  const tub: ProductInput = { id: "bath-1", category: "bath", name: "Summer Infant Baby Bathtub" };
+
+  it("does not fire before sitting is logged", () => {
+    expect(
+      findInsight(evaluateInsights(child(), [tub], milestones()), "bathtub_outgrow"),
+    ).toBeUndefined();
+  });
+
+  it("prompts a fit check for a saved bathtub once sitting is logged", () => {
+    const insight = findInsight(
+      evaluateInsights(child(), [tub], milestones("sitting")),
+      "bathtub_outgrow",
+    );
+    expect(insight).toBeDefined();
+    expect(insight?.title).toMatch(/tub or infant insert/i);
+    expect(insight?.body).toMatch(/manufacturer's height, weight, and developmental limits/i);
+  });
+
+  it("also recognizes an infant insert saved on its own", () => {
+    const insert: ProductInput = { id: "bath-2", category: "Bath", name: "Newborn bath insert" };
+    expect(
+      findInsight(evaluateInsights(child(), [insert], milestones("sitting")), "bathtub_outgrow"),
+    ).toBeDefined();
+  });
+
+  it.each(["Baby wash", "Gentle baby lotion", "Bath soap"])(
+    "does not treat %s as a bathtub",
+    (name) => {
+      const toiletry: ProductInput = { id: "bath-3", category: "bath", name };
+      expect(
+        findInsight(evaluateInsights(child(), [toiletry], milestones("sitting")), "bathtub_outgrow"),
+      ).toBeUndefined();
+    },
+  );
+
+  it("does not fire for an ambiguous Bath product name or a tub outside the Bath category", () => {
+    const products: ProductInput[] = [
+      { id: "bath-4", category: "bath", name: "Bath essentials" },
+      { id: "toy-1", category: "toys", name: "Bathtub play set" },
+    ];
+    expect(
+      findInsight(evaluateInsights(child(), products, milestones("sitting")), "bathtub_outgrow"),
+    ).toBeUndefined();
+  });
+});
+
 describe("sleep_sack_size_up is purely product-purchase-date driven (no child data)", () => {
   it("does not fire for a recently purchased sleep sack", () => {
     const sleepSack: ProductInput = {

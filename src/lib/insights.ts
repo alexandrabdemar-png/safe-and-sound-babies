@@ -35,6 +35,7 @@ export type ChildInput = {
 export type ProductInput = {
   id: string;
   category: string | null; // free text label OR our category keys
+  name?: string | null;
   purchased_at?: string | null;
   size?: string | null;
   created_at?: string | null;
@@ -58,6 +59,21 @@ const CAT_MATCH: Record<string, RegExp> = {
 function hasCategory(products: ProductInput[], key: keyof typeof CAT_MATCH): ProductInput | undefined {
   const re = CAT_MATCH[key];
   return products.find((p) => p.category && re.test(p.category));
+}
+
+// "Bath" also covers toiletries and toys. Only a product name that actually
+// identifies a tub or infant insert can trigger the sitting-stage fit check.
+const BATH_CATEGORY = /\bbath\b/i;
+const BATH_TUB_NAME =
+  /\bbath\s*tubs?\b|\btubs?\b|\b(?:infant|newborn|bath)\s+(?:bath\s+)?insert\b/i;
+
+function hasBathTub(products: ProductInput[]): boolean {
+  return products.some(
+    (product) =>
+      product.category !== null &&
+      BATH_CATEGORY.test(product.category) &&
+      BATH_TUB_NAME.test(product.name ?? ""),
+  );
 }
 
 function daysSince(iso: string | null | undefined): number | null {
@@ -217,6 +233,16 @@ export function evaluateInsights(
       body: "Most bouncers are meant to be retired once a baby can sit unassisted — double-check the weight limit on the tag too.",
       urgency: "soon",
       category: "bouncer",
+    });
+  }
+
+  if (hasBathTub(products) && reached("sitting")) {
+    out.push({
+      id: "bathtub_outgrow",
+      title: "Check whether your tub or infant insert has been outgrown",
+      body: "Now that sitting has been logged, compare your baby bathtub and any infant insert with the manufacturer's height, weight, and developmental limits. The tub and insert can have different instructions for when to stop using them.",
+      urgency: "now",
+      category: "bath",
     });
   }
 

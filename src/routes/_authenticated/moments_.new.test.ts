@@ -68,6 +68,12 @@ describe("getSafetyTip matches the specific milestone, not a generic always-on p
     expect(getSafetyTip("First tooth")?.title).not.toContain("stairs");
     expect(getSafetyTip("First tooth")?.title).not.toContain("gate");
   });
+
+  it("prompts a parent logging sitting to check the bathtub and infant insert limits", () => {
+    expect(getSafetyTip("Sat up")?.tips).toContain(
+      "Check whether your baby bathtub or its infant insert has been outgrown by reviewing the manufacturer's height, weight, and developmental limits.",
+    );
+  });
 });
 
 // ── Question 3: age-appropriateness — getSafetyTip has no age parameter at

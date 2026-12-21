@@ -38,6 +38,7 @@ export const MOMENT_SAFETY_MAP: {
         "Lower the crib mattress to the middle setting now — pulling to stand often follows sitting up within weeks.",
         "Begin babyproofing: outlet covers, cabinet locks, and anchor tall furniture to the wall.",
         "Swings and bouncers become unsafe once a baby can sit independently — check weight limits.",
+        "Check whether your baby bathtub or its infant insert has been outgrown by reviewing the manufacturer's height, weight, and developmental limits.",
       ],
     },
   },
