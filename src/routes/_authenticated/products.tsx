@@ -57,7 +57,7 @@ type Product = {
 function ProductsPage() {
   const navigate = useNavigate();
   const { activeChildId } = useActiveChild();
-  const { requirePro, isPro, loading: subscriptionLoading } = useProGate();
+  const { isPro, loading: subscriptionLoading } = useProGate();
   const guidelineRequests = useGuidelinesInFlight();
   const [loading, setLoading] = useState(true);
   const [products, setProducts] = useState<Product[]>([]);
@@ -142,18 +142,6 @@ function ProductsPage() {
               onClick={() => navigate({ to: "/products/scan" })}
             >
               <ScanLine className="mr-1 h-3.5 w-3.5" /> Scan
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              className="rounded-full px-3 font-body text-xs font-semibold"
-              onClick={() => {
-                if (!requirePro("Receipt import", "Upload a receipt photo and pick which products and foods to watch for recalls.")) return;
-                navigate({ to: "/receipt-import" });
-              }}
-            >
-              Receipt
             </Button>
             <Button
               type="button"

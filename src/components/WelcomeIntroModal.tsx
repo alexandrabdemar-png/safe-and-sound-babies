@@ -29,7 +29,7 @@ const PAGES = [
     subtitle: "Your profile brings family settings, notifications, and help together.",
     features: [
       { icon: Gift, title: "Before you buy or reuse", body: "Use the registry and hand-me-down checks to review gear before adding it to your family." },
-      { icon: Users, title: "Care together with Pro", body: "Add multiple children, share access with caregivers, import receipts, and export your saved records." },
+      { icon: Users, title: "Care together with Pro", body: "Add multiple children, share access with caregivers, and export your saved records." },
       { icon: MessageCircle, title: "Settings & support", body: "Manage notification preferences, find help, and send us feedback or an idea." },
     ],
   },

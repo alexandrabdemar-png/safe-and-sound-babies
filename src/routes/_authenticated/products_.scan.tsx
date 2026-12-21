@@ -534,8 +534,8 @@ function ScanPage() {
               Barcode scanner is a Pro feature
             </h2>
             <p className="mt-2 font-body text-sm text-muted-foreground">
-              Scan a product's barcode to add it instantly, plus everything else in Pro: receipt
-              import, milestone tracking, caregiver sharing and more.
+              Scan a product's barcode to add it instantly, plus everything else in Pro: photo
+              identification, milestone safety checklists, caregiver sharing and more.
             </p>
             <Button
               asChild

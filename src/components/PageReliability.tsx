@@ -44,7 +44,7 @@ export function PageReliability({ children }: { children: ReactNode }) {
       signal?.addEventListener('abort', abort, { once: true });
       try {
         // Image analysis legitimately takes longer than small page reads.
-        const ms = auth ? 10000 : slow ? SLOW_REQUEST_TIMEOUT_MS : /receipt|image|ai-advice/.test(url) ? 60000 : 15000;
+        const ms = auth ? 10000 : slow ? SLOW_REQUEST_TIMEOUT_MS : /image|ai-advice/.test(url) ? 60000 : 15000;
         const response = await settleWithin(original.call(window, input, { ...init, signal: controller.signal }), ms, 'Request');
         if (pageRead && response.status >= 500 && generation === pageGeneration) setFailed(true);
         return response;
