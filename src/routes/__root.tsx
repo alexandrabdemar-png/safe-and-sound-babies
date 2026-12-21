@@ -141,12 +141,22 @@ function RootShell({ children }: { children: ReactNode }) {
             <filter id="product-blue-ink" colorInterpolationFilters="sRGB">
               <feColorMatrix type="saturate" values="0" />
               <feComponentTransfer>
-                <feFuncR type="linear" slope="3" intercept="-2" />
-                <feFuncG type="linear" slope="3" intercept="-2" />
-                <feFuncB type="linear" slope="3" intercept="-2" />
-                <feFuncA type="gamma" amplitude="1" exponent="0.5" offset="0" />
+                <feFuncR type="linear" slope="2.4" intercept="-1.4" />
+                <feFuncG type="linear" slope="2.4" intercept="-1.4" />
+                <feFuncB type="linear" slope="2.4" intercept="-1.4" />
+                <feFuncA type="gamma" amplitude="1" exponent="0.55" offset="0" />
               </feComponentTransfer>
-              <feColorMatrix type="matrix" values="0.655 0 0 0 0.345  0.576 0 0 0 0.424  0.494 0 0 0 0.506  0 0 0 1 0" />
+              <feColorMatrix type="matrix" values="0.635 0 0 0 0.365  0.537 0 0 0 0.463  0.443 0 0 0 0.557  0 0 0 1 0" />
+            </filter>
+            {/* Gentler blue-ink lift for shaded food, toy, and miscellaneous art so fills stay airy instead of dark. */}
+            <filter id="product-blue-ink-soft" colorInterpolationFilters="sRGB">
+              <feColorMatrix type="saturate" values="0" />
+              <feComponentTransfer>
+                <feFuncR type="linear" slope="1.6" intercept="-0.6" />
+                <feFuncG type="linear" slope="1.6" intercept="-0.6" />
+                <feFuncB type="linear" slope="1.6" intercept="-0.6" />
+              </feComponentTransfer>
+              <feColorMatrix type="matrix" values="0.655 0 0 0 0.345  0.545 0 0 0 0.455  0.435 0 0 0 0.565  0 0 0 1 0" />
             </filter>
           </defs>
         </svg>

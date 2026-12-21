@@ -36,8 +36,8 @@ describe("CATEGORIES / CATEGORY_BY_KEY integrity", () => {
     expect(CATEGORY_BY_KEY.toys.illustration).toBeTruthy();
   });
 
-  it("shows the label tag illustration for Other instead of the old cardboard box", () => {
-    expect(CATEGORY_BY_KEY.other.illustration).toContain("other-tag.png");
+  it("shows the diaper bag illustration for Miscellaneous", () => {
+    expect(CATEGORY_BY_KEY.other.illustration).toContain("other-diaper-bag.png");
   });
 
   it("activity_center and toys use distinct illustrations — they must not share the blocks image", () => {

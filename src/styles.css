@@ -346,10 +346,14 @@ html[data-large-text] nav[aria-label="Main navigation"] button > div {
 :where(svg.lucide, svg.app-icon):is([class*="text-warning"], [class*="text-amber"]) { color: var(--amber); }
 
 .product-illustration,
-img[src*="hd-"],
-img[src*="food-"] ,
-img[src*="toy-"] {
+img[src*="hd-"] {
   filter: url("#product-blue-ink");
+}
+.product-illustration:is([src*="food-"], [src*="toy-"], [src*="other-"]),
+img[src*="food-"],
+img[src*="toy-"],
+img[src*="other-"] {
+  filter: url("#product-blue-ink-soft");
 }
 @keyframes fadeIn {
   from { opacity: 0; }
