@@ -1,8 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { Search, Loader2, AlertTriangle, ShieldCheck, ExternalLink, X, Check, ScanLine } from "lucide-react";
+import { ArrowLeft, Search, Loader2, AlertTriangle, ShieldCheck, ExternalLink, X, Check, ScanLine } from "lucide-react";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 import { BarcodeScanner } from "@/components/BarcodeScanner";
+import { BottomNav } from "@/components/BottomNav";
 import { lookupBarcode } from "@/lib/barcodeLookup";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -48,9 +50,15 @@ function PublicRecallSearchPage() {
   const { scan } = Route.useSearch();
   const [scanOpen, setScanOpen] = useState(false);
   const [identifying, setIdentifying] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
   useEffect(() => {
     if (scan) setScanOpen(true);
   }, [scan]);
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      if (data.session) setSignedIn(true);
+    });
+  }, []);
 
   /**
    * "Check before you buy": scan a barcode in a store or at a secondhand
@@ -100,11 +108,18 @@ function PublicRecallSearchPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
+    <div className={`flex min-h-screen flex-col bg-background ${signedIn ? "pb-24" : ""}`}>
       <Header />
 
-      <main className="flex-1 px-5 py-10 sm:px-6">
+      <main className="flex-1 px-5 py-8 sm:px-6">
         <div className="mx-auto max-w-md">
+          <Link
+            to={signedIn ? "/home" : "/"}
+            className="mb-5 inline-flex min-h-11 items-center gap-1.5 font-body text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            Back to Home
+          </Link>
           <p className="font-body text-xs font-semibold uppercase tracking-[0.2em] text-accent">
             Free &amp; public — no account needed
           </p>
@@ -230,7 +245,7 @@ function PublicRecallSearchPage() {
             official government source before relying on the result.
           </p>
 
-          {searched && !loading && (
+          {searched && !loading && !signedIn && (
             <div className="mt-6 rounded-3xl border border-primary/20 bg-primary/5 p-5">
               <p className="font-body text-sm font-semibold text-foreground">
                 Your search is complete.
@@ -265,7 +280,7 @@ function PublicRecallSearchPage() {
         </div>
       </main>
 
-      <Footer />
+      {signedIn ? <BottomNav /> : <Footer />}
 
       <BarcodeScanner
         open={scanOpen}
