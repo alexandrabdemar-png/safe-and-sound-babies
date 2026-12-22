@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { lastProductFilters } from "@/lib/productFilters";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import {
@@ -219,7 +220,7 @@ function ProductDetailPage() {
       return;
     }
     toast.success("Deleted");
-    navigate({ to: "/products" });
+    navigate({ to: "/products", search: lastProductFilters() });
   }
 
   if (loading) {
@@ -251,7 +252,7 @@ function ProductDetailPage() {
             size="sm"
             className="-ml-2 rounded-full font-body text-xs"
           >
-            <Link to="/products">
+            <Link to="/products" search={lastProductFilters()}>
               <ArrowLeft className="mr-1 h-3.5 w-3.5" /> Products
             </Link>
           </Button>
