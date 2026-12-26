@@ -1,3 +1,4 @@
+import { RecallApplicabilityControl } from "@/components/RecallApplicabilityControl";
 import { requestGuidelines } from "@/lib/guidelinesInFlight";
 import { logError } from "@/lib/sanitize-error";
 import { addLocalDays, localDateToTimestamp, localISODate } from "@/lib/localDate";
@@ -542,6 +543,7 @@ function NewProductPage() {
       {/* Recall alert modal */}
       {recallModal && (
         <RecallAlertModal
+          productId={recallModal.productId}
           hit={recallModal.hit}
           productName={recallModal.productName}
           onDismiss={() => {
@@ -557,10 +559,12 @@ function NewProductPage() {
 // ─── Recall Alert Modal ───────────────────────────────────────────────────────
 
 function RecallAlertModal({
+  productId,
   hit,
   productName,
   onDismiss,
 }: {
+  productId: string;
   hit: RecallHit;
   productName: string;
   onDismiss: () => void;
@@ -633,8 +637,9 @@ function RecallAlertModal({
             onClick={onDismiss}
             className="flex items-center justify-center h-12 w-full rounded-full border border-border font-body text-sm font-medium text-foreground hover:bg-muted transition-colors"
           >
-            Got it — save product anyway
+            Keep product with recall warning
           </button>
+          <RecallApplicabilityControl productId={productId} source={hit.source} sourceId={hit.id} onSaved={onDismiss} />
         </div>
       </div>
     </div>

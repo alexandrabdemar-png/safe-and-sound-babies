@@ -36,6 +36,7 @@
 // gracefully — matches are still detected and recorded, just not delivered
 // on that channel until it's configured.
 import "../_shared/appEmail.ts";
+import { shouldNotifyRecall } from "../_shared/recallApplicability.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { runRecallBatch, type BatchProduct } from "../_shared/recallBatch.ts";
 import {
@@ -276,7 +277,7 @@ Deno.serve(async (req) => {
     const { data: existingRows } = productIds.length
       ? await supabase
           .from("product_recalls")
-          .select("product_id, recall_id, notified_at, notified_content_hash")
+          .select("product_id, recall_id, notified_at, notified_content_hash, not_applicable")
           .in("product_id", productIds)
       : {
           data: [] as Array<{
@@ -284,12 +285,13 @@ Deno.serve(async (req) => {
             recall_id: string;
             notified_at: string | null;
             notified_content_hash: string | null;
+            not_applicable: boolean;
           }>,
         };
     const existingByKey = new Map(
       (existingRows ?? []).map((r) => [
         `${r.product_id}:${r.recall_id}`,
-        { notifiedAt: r.notified_at ?? null, hash: r.notified_content_hash ?? null },
+        { notifiedAt: r.notified_at ?? null, hash: r.notified_content_hash ?? null, notApplicable: r.not_applicable },
       ]),
     );
     const newMatches: Array<{
@@ -302,6 +304,7 @@ Deno.serve(async (req) => {
       const key = `${m.product_id}:${m.recall_id}`;
       const currentHash = contentHashByRecallId.get(m.recall_id) ?? "";
       const existing = existingByKey.get(key);
+      if (!shouldNotifyRecall(existing?.notApplicable)) continue;
       if (!existing || existing.notifiedAt === null) {
         newMatches.push({ ...m, reason: "new" });
       } else if (currentHash && currentHash !== existing.hash) {

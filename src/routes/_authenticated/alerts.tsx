@@ -1,3 +1,4 @@
+import { RecallApplicabilityControl } from "@/components/RecallApplicabilityControl";
 import { logError } from "@/lib/sanitize-error";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
@@ -439,7 +440,7 @@ function AlertsPage() {
               </div>
               <ul className="space-y-2.5">
                 {ownedRecalls.map((r) => (
-                  <BannerRecallItem key={r.id} item={r} />
+                  <BannerRecallItem key={r.id} item={r} onSaved={() => void loadData()} />
                 ))}
               </ul>
             </div>
@@ -461,7 +462,7 @@ function AlertsPage() {
                 <Section title="Safety recalls" tone="danger" icon={AlertTriangle}>
                   <ul className="space-y-3">
                     {recalls.map((r) => (
-                      <RecallCard key={r.id} item={r} onDismiss={() => dismissRecall(r.id)} />
+                      <RecallCard key={r.id} item={r} onSaved={() => void loadData()} onDismiss={() => dismissRecall(r.id)} />
                     ))}
                   </ul>
                 </Section>
@@ -565,7 +566,7 @@ function Section({
   );
 }
 
-function RecallCard({ item, onDismiss }: { item: RecallMatch; onDismiss: () => void }) {
+function RecallCard({ item, onDismiss, onSaved }: { item: RecallMatch; onDismiss: () => void; onSaved: () => void }) {
   const recall = item.recalls;
   const product = item.products;
   if (!recall) return null;
@@ -628,6 +629,7 @@ function RecallCard({ item, onDismiss }: { item: RecallMatch; onDismiss: () => v
           <Check className="mr-1 h-3.5 w-3.5" /> I've handled it
         </Button>
       </div>
+      {recall.source && recall.source_id && <RecallApplicabilityControl productId={item.product_id} source={recall.source} sourceId={recall.source_id} onSaved={onSaved} />}
     </li>
   );
 }
@@ -683,7 +685,7 @@ function ProductRow({
   );
 }
 
-function BannerRecallItem({ item }: { item: RecallMatch }) {
+function BannerRecallItem({ item, onSaved }: { item: RecallMatch; onSaved: () => void }) {
   const [expanded, setExpanded] = useState(false);
   const recall = item.recalls;
   const product = item.products;
@@ -723,6 +725,7 @@ function BannerRecallItem({ item }: { item: RecallMatch }) {
       >
         {recallVerifyLinkLabel(recall)} <ArrowUpRight className="h-3 w-3" />
       </a>
+      {recall.source && recall.source_id && <div className="mt-3"><RecallApplicabilityControl productId={item.product_id} source={recall.source} sourceId={recall.source_id} onSaved={onSaved} /></div>}
     </li>
   );
 }

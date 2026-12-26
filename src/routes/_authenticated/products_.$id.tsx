@@ -33,6 +33,7 @@ import { GUIDELINES_PRO_DESCRIPTION, GUIDELINES_PRO_FEATURE } from "@/lib/guidel
 import { openProGate, useProGate } from "@/hooks/useProGate";
 import { ProductInfoFooter } from "@/components/ProductInfoFooter";
 import { CategoryBadge } from "@/components/CategoryBadge";
+import { RecallApplicabilityControl } from "@/components/RecallApplicabilityControl";
 import { RecallDateNotice } from "@/components/RecallDateNotice";
 import { productIllustration } from "@/lib/foodIllustrations";
 import {
@@ -81,6 +82,8 @@ type Guideline = {
 };
 
 type RecallInfo = {
+  notApplicable: boolean;
+  sourceId: string;
   title: string;
   url: string | null;
   description: string | null;
@@ -128,31 +131,34 @@ function ProductDetailPage() {
       // still an actionable item there, not whether the article is visible.
       supabase
         .from("product_recalls")
-        .select("recalls(title, url, description, recall_date, source, lot_pattern)")
+        .select("not_applicable, recalls(title, url, description, recall_date, source, source_id, lot_pattern)")
         .eq("product_id", id),
     ]);
     setGuideline((g as Guideline) ?? null);
     type RecallRow = {
+      not_applicable: boolean;
       recalls: {
         title: string;
         url: string | null;
         description: string | null;
         recall_date: string | null;
         source: string | null;
+        source_id: string;
         lot_pattern: string | null;
       } | null;
     };
     setRecalls(
       ((r ?? []) as unknown as RecallRow[])
-        .map((x) => x.recalls)
-        .filter((x): x is NonNullable<typeof x> => x !== null)
-        .map((x) => ({
-          title: x.title,
-          url: x.url,
-          description: x.description,
-          recallDate: x.recall_date,
-          source: x.source,
-          lotPattern: x.lot_pattern,
+        .filter((x) => x.recalls !== null)
+        .map((row) => ({
+          notApplicable: row.not_applicable,
+          sourceId: row.recalls!.source_id,
+          title: row.recalls!.title,
+          url: row.recalls!.url,
+          description: row.recalls!.description,
+          recallDate: row.recalls!.recall_date,
+          source: row.recalls!.source,
+          lotPattern: row.recalls!.lot_pattern,
         })),
     );
     setLoading(false);
@@ -231,6 +237,8 @@ function ProductDetailPage() {
   }
   if (!product) return null;
 
+  const activeRecalls = recalls.filter((r) => !r.notApplicable);
+  const excludedRecalls = recalls.filter((r) => r.notApplicable);
   const cat = categoryFromLabel(product.category);
   const Icon = cat?.icon ?? CATEGORY_BY_KEY.other.icon;
   const added = product.added_at
@@ -260,14 +268,14 @@ function ProductDetailPage() {
       <main className="flex-1 px-5 sm:px-6">
         <div className="mx-auto max-w-md space-y-5">
           {/* Recall status */}
-          {product.recalled || recalls.length > 0 ? (
+          {product.recalled || activeRecalls.length > 0 ? (
             <div className="rounded-3xl bg-destructive/15 border border-destructive/30 p-4">
               <div className="flex items-center gap-2 font-body text-sm font-semibold text-destructive">
                 <AlertTriangle className="h-4 w-4" /> POSSIBLE RECALL MATCH
               </div>
-              {recalls.length > 0 ? (
+              {activeRecalls.length > 0 ? (
                 <ul className="mt-2 space-y-3">
-                  {recalls.map((rc, i) => {
+                  {activeRecalls.map((rc, i) => {
                     const hasLotMatch = lotMatches(product.lot_number, rc.lotPattern);
                     return (
                       <li key={i} className="space-y-1">
@@ -307,6 +315,7 @@ function ProductDetailPage() {
                         <p className="font-body text-[0.6875rem] text-destructive">
                           Source: {recallSourceLabel(rc)}
                         </p>
+                        {rc.source && <RecallApplicabilityControl productId={id} source={rc.source} sourceId={rc.sourceId} onSaved={() => void load()} />}
                       </li>
                     );
                   })}
@@ -320,6 +329,10 @@ function ProductDetailPage() {
                 {formatRecallSyncNote(product.recall_checked_at)}
               </p>
             </div>
+          ) : excludedRecalls.length > 0 ? (
+            <div role="status" className="rounded-3xl border border-border bg-card p-4 font-body text-sm">
+              You marked the matched recall notice{excludedRecalls.length === 1 ? "" : "s"} as not applicable. Your product stays saved and we'll keep checking for other recalls.
+            </div>
           ) : (
             <div className="rounded-3xl bg-emerald-50 border border-emerald-200 p-4">
               <div className="flex items-center gap-2 font-body text-sm font-semibold text-emerald-800">
@@ -330,6 +343,18 @@ function ProductDetailPage() {
               </p>
             </div>
           )}
+
+          {excludedRecalls.length > 0 && <details className="rounded-3xl border border-border bg-card p-4">
+            <summary className="cursor-pointer font-body text-sm font-semibold">Recalls you marked as not applicable ({excludedRecalls.length})</summary>
+            <ul className="mt-3 space-y-4">{excludedRecalls.map((rc) => <li key={`${rc.source}:${rc.sourceId}`} className="space-y-2 font-body text-sm">
+              <RecallDateNotice recallDate={rc.recallDate} />
+              <p className="font-semibold">{rc.title}</p>
+              {rc.description && <p>{rc.description}</p>}
+              {rc.lotPattern && <p>Affected batch/lot: {rc.lotPattern}</p>}
+              <a href={recallVerificationUrl(rc)} target="_blank" rel="noopener noreferrer" className="block text-primary underline">View official recall notice</a>
+              {rc.source && <RecallApplicabilityControl productId={id} source={rc.source} sourceId={rc.sourceId} notApplicable onSaved={() => void load()} />}
+            </li>)}</ul>
+          </details>}
 
           <p className="font-body text-[0.6875rem] leading-relaxed text-muted-foreground px-1">
             Registration cards and mail-in forms that came with this product still matter — filling

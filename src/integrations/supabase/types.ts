@@ -798,6 +798,40 @@ export type Database = {
         }
         Relationships: []
       }
+      product_directory: {
+        Row: {
+          brand: string
+          category: string
+          created_at: string
+          id: string
+          name: string
+          raw: Json | null
+          source: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          brand: string
+          category: string
+          created_at?: string
+          id?: string
+          name: string
+          raw?: Json | null
+          source?: string
+          updated_at?: string
+        }
+        Update: {
+          brand?: string
+          category?: string
+          created_at?: string
+          id?: string
+          name?: string
+          raw?: Json | null
+          source?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       product_guidelines: {
         Row: {
           average_use_months: number | null
@@ -869,6 +903,7 @@ export type Database = {
           acknowledged: boolean
           created_at: string
           id: string
+          not_applicable: boolean
           notification_channel: string | null
           notified_at: string | null
           notified_content_hash: string | null
@@ -882,6 +917,7 @@ export type Database = {
           acknowledged?: boolean
           created_at?: string
           id?: string
+          not_applicable?: boolean
           notification_channel?: string | null
           notified_at?: string | null
           notified_content_hash?: string | null
@@ -894,6 +930,7 @@ export type Database = {
           acknowledged?: boolean
           created_at?: string
           id?: string
+          not_applicable?: boolean
           notification_channel?: string | null
           notified_at?: string | null
           notified_content_hash?: string | null
@@ -1545,6 +1582,18 @@ export type Database = {
       }
     }
     Views: {
+      product_search_index: {
+        Row: {
+          barcode: string | null
+          brand: string | null
+          category: string | null
+          image_url: string | null
+          name: string | null
+          source: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       recall_brand_coverage: {
         Row: {
           brand_lower: string | null
@@ -1587,6 +1636,15 @@ export type Database = {
       run_recall_health_check_now: {
         Args: Record<PropertyKey, never>
         Returns: string
+      }
+      set_product_recall_applicability: {
+        Args: {
+          p_not_applicable: boolean
+          p_product_id: string
+          p_source: string
+          p_source_id: string
+        }
+        Returns: undefined
       }
       waitlist_count: { Args: Record<PropertyKey, never>; Returns: number }
     }
