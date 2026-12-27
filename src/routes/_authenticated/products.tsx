@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Loader2, Package, Plus, AlertTriangle, ScanLine } from "lucide-react";
+import { Check, Loader2, Package, Plus, AlertTriangle, ScanLine } from "lucide-react";
 import { CribIllustration } from "@/components/EmptyIllustration";
 import { BottomNav } from "@/components/BottomNav";
 import { ChildSwitcher } from "@/components/ChildSwitcher";
@@ -11,12 +11,24 @@ import { useActiveChild } from "@/hooks/useActiveChild";
 import { useProGate } from "@/hooks/useProGate";
 import { ProductInfoFooter } from "@/components/ProductInfoFooter";
 import { CategoryBadge } from "@/components/CategoryBadge";
+import { ProductFilterBar } from "@/components/ProductFilterBar";
 import { productIllustration } from "@/lib/foodIllustrations";
 
 import { formatMonthYear, isOverdue } from "@/lib/predictions";
 import { CATEGORY_BY_KEY, categoryFromLabel, type CategoryKey } from "@/lib/productCategories";
 import { isOnboardingPlaceholderProduct } from "@/lib/onboardingPlaceholderProduct";
 import { guidelineCaption } from "@/lib/guidelineStatus";
+import {
+  activeProductFilters,
+  filterProducts,
+  parseProductFilters,
+  rememberProductFilters,
+  sortByUrgency,
+  type ProductFilters,
+} from "@/lib/productFilters";
+import { canMarkReplaced, markProductReplaced, type ReplacedFields } from "@/lib/markReplaced";
+import { friendlyError } from "@/lib/errors";
+import { hapticSuccess } from "@/lib/haptic";
 import { requestGuidelines, useGuidelinesInFlight } from "@/lib/guidelinesInFlight";
 
 // Products this session already tried to backfill, so a lookup that keeps
@@ -25,6 +37,7 @@ const backfillTried = new Set<string>();
 const NO_GUIDELINE_CATEGORIES = new Set(["baby_food", "formula", "breast_milk"]);
 
 export const Route = createFileRoute("/_authenticated/products")({
+  validateSearch: parseProductFilters,
   ssr: false,
   component: ProductsPage,
   head: () => ({ meta: [
@@ -56,6 +69,7 @@ type Product = {
 
 function ProductsPage() {
   const navigate = useNavigate();
+  const search = Route.useSearch();
   const { activeChildId } = useActiveChild();
   const { isPro, loading: subscriptionLoading } = useProGate();
   const guidelineRequests = useGuidelinesInFlight();
@@ -122,6 +136,56 @@ function ProductsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run when the list or plan changes, not per in-flight tick
   }, [products, isPro, subscriptionLoading]);
 
+  // Typing is kept here as well as in the address, which updates a moment
+  // later and would otherwise drop fast keystrokes.
+  const [query, setQuery] = useState(search.q ?? "");
+  useEffect(() => {
+    if (!search.q) setQuery("");
+  }, [search.q]);
+
+  const filters = activeProductFilters(products, { ...search, q: query });
+  const shown = sortByUrgency(filterProducts(products, filters));
+  const setFilters = (next: ProductFilters) => {
+    setQuery(next.q ?? "");
+    void navigate({ to: "/products", search: next, replace: true });
+  };
+
+  const [replacingId, setReplacingId] = useState<string | null>(null);
+  const patchProduct = (id: string, fields: ReplacedFields) =>
+    setProducts((prev) => prev.map((p) => (p.id === id ? { ...p, ...fields } : p)));
+
+  async function markReplaced(product: Product) {
+    if (replacingId) return;
+    setReplacingId(product.id);
+    try {
+      const { fields, nextDate, undo } = await markProductReplaced(product.id);
+      patchProduct(product.id, fields);
+      hapticSuccess();
+      toast.success(`${product.name} marked as replaced`, {
+        description: nextDate
+          ? `We'll remind you again around ${formatMonthYear(nextDate)}.`
+          : "We don't have a replacement date for the new one yet.",
+        duration: 8000,
+        action: {
+          label: "Undo",
+          onClick: () => {
+            undo()
+              .then((before) => patchProduct(product.id, before))
+              .catch((err) => toast.error(friendlyError(err?.message ?? err)));
+          },
+        },
+      });
+    } catch (err) {
+      toast.error(friendlyError((err as { message?: string })?.message ?? err));
+    } finally {
+      setReplacingId(null);
+    }
+  }
+
+  useEffect(() => {
+    rememberProductFilters({ q: search.q, category: search.category, when: search.when });
+  }, [search.q, search.category, search.when]);
+
   return (
     <div className="flex min-h-screen flex-col bg-background pb-28 animate-fade-in">
       <header className="px-5 pt-10 pb-6 sm:px-6">
@@ -165,14 +229,30 @@ function ProductsPage() {
             <EmptyProducts onAdd={() => navigate({ to: "/products/new" })} />
           ) : (
             <>
+              {products.length > 1 && (
+                <ProductFilterBar
+                  products={products}
+                  shown={shown}
+                  search={query}
+                  filters={filters}
+                  onChange={setFilters}
+                />
+              )}
+              {shown.length === 0 && (
+                <p className="rounded-2xl border border-dashed border-border p-4 font-body text-sm text-muted-foreground">
+                  No products match these filters. Everything you've saved is still here.
+                </p>
+              )}
               <ul className="space-y-3">
-                {products.map((p) => (
+                {shown.map((p) => (
                   <ProductCard
                     key={p.id}
                     product={p}
                     isPro={isPro}
                     subscriptionLoading={subscriptionLoading}
                     inFlight={guidelineRequests.ids.has(p.id)}
+                    replacing={replacingId === p.id}
+                    onReplaced={() => void markReplaced(p)}
                   />
                 ))}
               </ul>
@@ -192,11 +272,15 @@ function ProductCard({
   isPro,
   subscriptionLoading,
   inFlight,
+  replacing,
+  onReplaced,
 }: {
   product: Product;
   isPro: boolean;
   subscriptionLoading: boolean;
   inFlight: boolean;
+  replacing: boolean;
+  onReplaced: () => void;
 }) {
   const cat = categoryFromLabel(product.category) ?? CATEGORY_BY_KEY.other;
   const meta = [product.brand, product.size, cat?.label ?? product.category].filter(Boolean).join(" · ");
@@ -210,11 +294,11 @@ function ProductCard({
   });
 
   return (
-    <li>
+    <li className="rounded-3xl border border-border/60 bg-card transition-colors hover:border-primary/40">
       <Link
         to="/products/$id"
         params={{ id: product.id }}
-        className="block rounded-3xl border border-border/60 bg-card p-4 hover:border-primary/40 transition-colors"
+        className="block rounded-3xl p-4"
       >
         {product.recalled && (
           <div className="mb-3 flex items-center gap-2 rounded-2xl bg-destructive/15 px-3 py-2 font-body text-xs font-semibold text-destructive">
@@ -250,6 +334,26 @@ function ProductCard({
           </div>
         </div>
       </Link>
+      {canMarkReplaced(product) && (
+        <div className="px-4 pb-4">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={replacing}
+            onClick={onReplaced}
+            aria-label={`Mark ${product.name} as replaced`}
+            className="h-auto min-h-11 w-full rounded-full font-body text-xs font-semibold"
+          >
+            {replacing ? (
+              <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Check className="mr-1 h-3.5 w-3.5" />
+            )}
+            Mark as replaced
+          </Button>
+        </div>
+      )}
     </li>
   );
 }
