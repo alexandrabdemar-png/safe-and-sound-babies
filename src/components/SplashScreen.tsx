@@ -3,7 +3,7 @@
  *
  * The same hands-and-name artwork as the iPhone opening screen.
  */
-import openingLogo from "@/assets/opening-app-logo.png.asset.json";
+import openingLogo from "@/assets/borderless-opening-clean.png.asset.json";
 
 interface SplashScreenProps {
   className?: string;
@@ -25,7 +25,7 @@ export function SplashScreen({ className }: SplashScreenProps) {
         gap: "16px",
       }}
     >
-      <img src={openingLogo.url} alt="" width={768} height={768} fetchPriority="high" style={{ width: "24vmax", height: "24vmax", objectFit: "contain" }} />
+      <img src={openingLogo.url} alt="" width={644} height={708} fetchPriority="high" style={{ width: "24vmax", height: "24vmax", objectFit: "contain" }} />
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import "@fontsource/marcellus/400.css";
-import openingLogo from "@/assets/opening-app-logo.png.asset.json";
+import openingLogo from "@/assets/borderless-opening-clean.png.asset.json";
 import { isNativeApp } from "@/lib/isNativeApp";
 import { markLaunchReady, onLaunchReady } from "@/lib/launchReady";
 
@@ -78,7 +78,7 @@ export function LaunchSplash() {
       role="status"
       aria-label="Opening Peace of Mine"
     >
-      <img className="launch-splash-logo" src={openingLogo.url} alt="" width={768} height={768} fetchPriority="high" />
+      <img className="launch-splash-logo" src={openingLogo.url} alt="" width={644} height={708} fetchPriority="high" />
     </div>
   );
 }
