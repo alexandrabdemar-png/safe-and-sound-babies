@@ -70,18 +70,6 @@ export function LaunchSplash() {
     return () => clearTimeout(timer);
   }, [phase]);
 
-  if (phase === "gone") return null;
-  return (
-    <div
-      className="launch-splash"
-      data-fading={phase === "fading" ? "" : undefined}
-      role="status"
-      aria-label="Opening Peace of Mine"
-    >
-      <div className="launch-splash-hands" style={{ backgroundImage: `url(${logoHands})` }} />
-      <p className="launch-splash-name">
-        Peace of <i>Mine</i>
-      </p>
-    </div>
-  );
+  // Keep the installed iPhone launch image, but do not draw a second logo.
+  return null;
 }
