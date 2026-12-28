@@ -108,17 +108,6 @@ function isSunday() {
   return new Date().getDay() === 0;
 }
 
-function greeting() {
-  const h = new Date().getHours();
-  if (h < 5) return "Still up?";
-  if (h < 7) return "Early start today";
-  if (h < 12) return "Good morning";
-  if (h < 14) return "Good afternoon";
-  if (h < 18) return "How's the day going";
-  if (h < 21) return "Good evening";
-  return "Winding down?";
-}
-
 function todayKey() {
   return new Date().toISOString().slice(0, 10);
 }
@@ -896,17 +885,14 @@ function HomePage() {
             </div>
           </div>
 
-          <p className="font-body text-sm font-medium uppercase tracking-[0.2em] text-accent">
-            {greeting()}
-          </p>
-          <h1 className="mt-2 font-display text-4xl font-semibold leading-tight tracking-tight text-foreground sm:text-5xl">
+          <h1 className="font-display text-4xl font-semibold leading-tight tracking-tight text-foreground sm:text-5xl">
             {child?.name}
           </h1>
           <HomeFeatureOverview userId={user.id} ready={!!child} />
         </div>
       </header>
 
-      {/* Recall banner — first thing under the greeting so a parent sees a
+      {/* Recall banner — first thing under the child's name so a parent sees a
           recall affecting their products without scrolling. */}
       {alerts.recalls > 0 && !recallBannerDismissed && (
         <div className="px-5 pt-3 sm:px-6">
