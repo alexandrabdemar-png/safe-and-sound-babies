@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { foodIllustration, productIllustration } from "./foodIllustrations";
-import pouch from "@/assets/food-pouch.png.asset.json";
-import puffs from "@/assets/food-puffs.png.asset.json";
-import banana from "@/assets/food-banana.png.asset.json";
-import jar from "@/assets/hd-babyfood.png";
+import pouch from "@/assets/refined-food-pouch.png.asset.json";
+import puffs from "@/assets/refined-food-puffs.png.asset.json";
+import banana from "@/assets/refined-food-banana.png.asset.json";
+import jarAsset from "@/assets/refined-hd-babyfood.png.asset.json";
+
+
+const jar = jarAsset.url;
 
 describe("food illustrations", () => {
   it("uses packaging before the fruit flavor", () => {
@@ -25,7 +28,7 @@ describe("food illustrations", () => {
     ["Avocado", "avocado"], ["Carrots", "carrot"],
     ["Scrambled eggs", "egg"], ["Rotini pasta", "pasta"],
   ])("gives %s its matching illustration", (name, icon) => {
-    expect(foodIllustration(name)).toContain(`/food-${icon}.png`);
+    expect(foodIllustration(name)).toContain(`/refined-food-${icon}.png`);
   });
   it("leaves gear and formula illustrations unchanged", () => {
     expect(productIllustration("Apple teether", "teether", "/teether.png")).toBe("/teether.png");

@@ -15,10 +15,16 @@ import {
   type WaitlistClient,
   type WaitlistStage,
 } from "@/lib/waitlist";
-import catCarseat from "@/assets/hd-carseat.png";
-import catCrib from "@/assets/hd-crib.png";
-import catStroller from "@/assets/hd-stroller.png";
-import catPacifier from "@/assets/hd-pacifier.png";
+import catCarseatAsset from "@/assets/refined-hd-carseat.png.asset.json";
+import catCribAsset from "@/assets/refined-hd-crib.png.asset.json";
+import catStrollerAsset from "@/assets/refined-hd-stroller.png.asset.json";
+import catPacifierAsset from "@/assets/refined-hd-pacifier.png.asset.json";
+
+
+const catCarseat = catCarseatAsset.url;
+const catCrib = catCribAsset.url;
+const catStroller = catStrollerAsset.url;
+const catPacifier = catPacifierAsset.url;
 
 const PAGE_URL = "https://peaceofminebaby.com/waitlist";
 const TITLE = "Join the waitlist — Peace of Mine";

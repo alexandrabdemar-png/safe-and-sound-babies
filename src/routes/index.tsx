@@ -12,18 +12,32 @@ import "@fontsource/cormorant-garamond/400-italic.css";
 import "@fontsource/cormorant-garamond/500.css";
 import "@fontsource/cormorant/300.css";
 import "@fontsource/cormorant/300-italic.css";
-import catCarseat from "@/assets/hd-carseat.png";
-import catPacifier from "@/assets/hd-pacifier.png";
-import catFormula from "@/assets/hd-formula.png";
-import catBouncer from "@/assets/hd-bouncer.png";
-import catBlocks from "@/assets/hd-blocks.png";
-import catCrib from "@/assets/hd-crib.png";
-import catStroller from "@/assets/hd-stroller.png";
-import catPacknplay from "@/assets/hd-packnplay.png";
-import catSwaddle from "@/assets/hd-swaddle.png";
-import catCarrier from "@/assets/hd-carrier.png";
-import catBreastmilk from "@/assets/hd-breastmilk.png";
-import catBabyfood from "@/assets/hd-babyfood.png";
+import catCarseatAsset from "@/assets/refined-hd-carseat.png.asset.json";
+import catPacifierAsset from "@/assets/refined-hd-pacifier.png.asset.json";
+import catFormulaAsset from "@/assets/refined-hd-formula.png.asset.json";
+import catBouncerAsset from "@/assets/refined-hd-bouncer.png.asset.json";
+import catBlocksAsset from "@/assets/refined-hd-blocks.png.asset.json";
+import catCribAsset from "@/assets/refined-hd-crib.png.asset.json";
+import catStrollerAsset from "@/assets/refined-hd-stroller.png.asset.json";
+import catPacknplayAsset from "@/assets/refined-hd-packnplay.png.asset.json";
+import catSwaddleAsset from "@/assets/refined-hd-swaddle.png.asset.json";
+import catCarrierAsset from "@/assets/refined-hd-carrier.png.asset.json";
+import catBreastmilkAsset from "@/assets/refined-hd-breastmilk.png.asset.json";
+import catBabyfoodAsset from "@/assets/refined-hd-babyfood.png.asset.json";
+
+
+const catCarseat = catCarseatAsset.url;
+const catPacifier = catPacifierAsset.url;
+const catFormula = catFormulaAsset.url;
+const catBouncer = catBouncerAsset.url;
+const catBlocks = catBlocksAsset.url;
+const catCrib = catCribAsset.url;
+const catStroller = catStrollerAsset.url;
+const catPacknplay = catPacknplayAsset.url;
+const catSwaddle = catSwaddleAsset.url;
+const catCarrier = catCarrierAsset.url;
+const catBreastmilk = catBreastmilkAsset.url;
+const catBabyfood = catBabyfoodAsset.url;
 
 export const Route = createFileRoute("/")({
   head: () => ({

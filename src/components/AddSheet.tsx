@@ -3,10 +3,15 @@ import { Package, Sparkles, Utensils, ArrowRight, ScanLine } from "lucide-react"
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { BottleIcon } from "@/components/BottleIcon";
 import { CategoryBadge } from "@/components/CategoryBadge";
-import illoProduct from "@/assets/hd-stroller.png";
+import illoProductAsset from "@/assets/refined-hd-stroller.png.asset.json";
 import illoMoment from "@/assets/hd-moment.png";
-import illoBottle from "@/assets/hd-breastmilk.png";
-import illoFirstFood from "@/assets/hd-babyfood.png";
+import illoBottleAsset from "@/assets/refined-hd-breastmilk.png.asset.json";
+import illoFirstFoodAsset from "@/assets/refined-hd-babyfood.png.asset.json";
+
+
+const illoProduct = illoProductAsset.url;
+const illoBottle = illoBottleAsset.url;
+const illoFirstFood = illoFirstFoodAsset.url;
 
 export const addOptions = [
   {

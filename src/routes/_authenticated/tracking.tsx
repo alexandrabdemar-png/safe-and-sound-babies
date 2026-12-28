@@ -20,10 +20,14 @@ import {
 // Same illustrated artwork used on the marketing home page and the product
 // category picker — reused here so these cards feel consistent with
 // the rest of the app instead of using plain outline icons.
-import illoBreastmilk from "@/assets/hd-breastmilk.png";
-import illoBabyFood from "@/assets/hd-babyfood.png";
+import illoBreastmilkAsset from "@/assets/refined-hd-breastmilk.png.asset.json";
+import illoBabyFoodAsset from "@/assets/refined-hd-babyfood.png.asset.json";
 import illoMoment from "@/assets/hd-moment.png";
 import illoChecklist from "@/assets/hd-checklist.png";
+
+
+const illoBreastmilk = illoBreastmilkAsset.url;
+const illoBabyFood = illoBabyFoodAsset.url;
 
 export const Route = createFileRoute("/_authenticated/tracking")({
   ssr: false,

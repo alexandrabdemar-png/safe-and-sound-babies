@@ -1,17 +1,20 @@
-import pouch from "@/assets/food-pouch.png.asset.json";
-import puffs from "@/assets/food-puffs.png.asset.json";
-import crackers from "@/assets/food-crackers.png.asset.json";
-import cereal from "@/assets/food-cereal.png.asset.json";
-import yogurt from "@/assets/food-yogurt.png.asset.json";
-import banana from "@/assets/food-banana.png.asset.json";
-import apple from "@/assets/food-apple.png.asset.json";
-import berries from "@/assets/food-berries.png.asset.json";
-import avocado from "@/assets/food-avocado.png.asset.json";
-import carrot from "@/assets/food-carrot.png.asset.json";
-import egg from "@/assets/food-egg.png.asset.json";
-import pasta from "@/assets/food-pasta.png.asset.json";
-import jar from "@/assets/hd-babyfood.png";
+import pouch from "@/assets/refined-food-pouch.png.asset.json";
+import puffs from "@/assets/refined-food-puffs.png.asset.json";
+import crackers from "@/assets/refined-food-crackers.png.asset.json";
+import cereal from "@/assets/refined-food-cereal.png.asset.json";
+import yogurt from "@/assets/refined-food-yogurt.png.asset.json";
+import banana from "@/assets/refined-food-banana.png.asset.json";
+import apple from "@/assets/refined-food-apple.png.asset.json";
+import berries from "@/assets/refined-food-berries.png.asset.json";
+import avocado from "@/assets/refined-food-avocado.png.asset.json";
+import carrot from "@/assets/refined-food-carrot.png.asset.json";
+import egg from "@/assets/refined-food-egg.png.asset.json";
+import pasta from "@/assets/refined-food-pasta.png.asset.json";
+import jarAsset from "@/assets/refined-hd-babyfood.png.asset.json";
 import { toyIllustration } from "./toyIllustrations";
+
+
+const jar = jarAsset.url;
 
 // Packaging wins over flavor: a banana pouch should look like a pouch.
 const FOOD_ART = [

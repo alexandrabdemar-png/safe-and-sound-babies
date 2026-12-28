@@ -41,3 +41,5 @@
 - [x] Follow-up accessibility: smaller italic photo reminder, uncapped iPhone text sizing, focus visibility, reduced motion, and 11 screens checked at normal, 200%, and 312% text; targeted 13 tests pass. Corrected Apple billing cancellation disclosure. Physical VoiceOver checks remain above.
 
 - [x] Add and verify product-specific recall confirmation, history, restoration, and repeat-check protection; 100 tests pass and signed-in confirmation/restore checks pass.
+
+- [x] Refine all 58 product, food and toy icons with an elevated light-blue set; verified desktop/phone product screens and 60 regression tests.

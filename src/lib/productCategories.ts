@@ -10,32 +10,59 @@ import { BottleIcon } from "@/components/BottleIcon";
 // looks like the same category a parent saw on the home page, instead of a
 // plain outline icon. Only categories with a genuine matching illustration
 // get one; the rest keep their existing lucide icon below.
-import illoCarSeat from "@/assets/hd-carseat.png";
-import illoCrib from "@/assets/hd-crib.png";
-import illoStroller from "@/assets/hd-stroller.png";
-import illoPackNPlay from "@/assets/hd-packnplay.png";
-import illoSwaddle from "@/assets/hd-swaddle.png";
-import illoPacifier from "@/assets/hd-pacifier.png";
-import illoFormula from "@/assets/hd-formula.png";
-import illoBreastmilk from "@/assets/hd-breastmilk.png";
-import illoBabyFood from "@/assets/hd-babyfood.png";
-import illoBouncer from "@/assets/hd-bouncer.png";
-import illoBlocks from "@/assets/hd-blocks.png";
-import illoCarrier from "@/assets/hd-carrier.png";
-import illoBassinet from "@/assets/hd-bassinet.png";
-import illoHighChair from "@/assets/hd-highchair.png";
-import illoSwing from "@/assets/hd-swing.png";
-import illoActivityCenter from "@/assets/hd-activitycenter.png";
-import illoBabyGate from "@/assets/hd-babygate.png";
-import illoMonitor from "@/assets/hd-monitor.png";
-import illoToothbrush from "@/assets/hd-toothbrush.png";
-import illoOther from "@/assets/other-diaper-bag.png.asset.json";
-import illoBottle from "@/assets/hd-bottle.png";
-import illoBath from "@/assets/hd-bath.png";
-import illoDiaper from "@/assets/hd-diaper.png";
-import illoTeether from "@/assets/hd-teether.png";
-import illoVitamins from "@/assets/hd-vitamins.png";
-import illoWalker from "@/assets/hd-walker.png";
+import illoCarSeatAsset from "@/assets/refined-hd-carseat.png.asset.json";
+import illoCribAsset from "@/assets/refined-hd-crib.png.asset.json";
+import illoStrollerAsset from "@/assets/refined-hd-stroller.png.asset.json";
+import illoPackNPlayAsset from "@/assets/refined-hd-packnplay.png.asset.json";
+import illoSwaddleAsset from "@/assets/refined-hd-swaddle.png.asset.json";
+import illoPacifierAsset from "@/assets/refined-hd-pacifier.png.asset.json";
+import illoFormulaAsset from "@/assets/refined-hd-formula.png.asset.json";
+import illoBreastmilkAsset from "@/assets/refined-hd-breastmilk.png.asset.json";
+import illoBabyFoodAsset from "@/assets/refined-hd-babyfood.png.asset.json";
+import illoBouncerAsset from "@/assets/refined-hd-bouncer.png.asset.json";
+import illoBlocksAsset from "@/assets/refined-hd-blocks.png.asset.json";
+import illoCarrierAsset from "@/assets/refined-hd-carrier.png.asset.json";
+import illoBassinetAsset from "@/assets/refined-hd-bassinet.png.asset.json";
+import illoHighChairAsset from "@/assets/refined-hd-highchair.png.asset.json";
+import illoSwingAsset from "@/assets/refined-hd-swing.png.asset.json";
+import illoActivityCenterAsset from "@/assets/refined-hd-activitycenter.png.asset.json";
+import illoBabyGateAsset from "@/assets/refined-hd-babygate.png.asset.json";
+import illoMonitorAsset from "@/assets/refined-hd-monitor.png.asset.json";
+import illoToothbrushAsset from "@/assets/refined-hd-toothbrush.png.asset.json";
+import illoOther from "@/assets/refined-other-diaper-bag.png.asset.json";
+import illoBottleAsset from "@/assets/refined-hd-bottle.png.asset.json";
+import illoBathAsset from "@/assets/refined-hd-bath.png.asset.json";
+import illoDiaperAsset from "@/assets/refined-hd-diaper.png.asset.json";
+import illoTeetherAsset from "@/assets/refined-hd-teether.png.asset.json";
+import illoVitaminsAsset from "@/assets/refined-hd-vitamins.png.asset.json";
+import illoWalkerAsset from "@/assets/refined-hd-walker.png.asset.json";
+
+
+const illoCarSeat = illoCarSeatAsset.url;
+const illoCrib = illoCribAsset.url;
+const illoStroller = illoStrollerAsset.url;
+const illoPackNPlay = illoPackNPlayAsset.url;
+const illoSwaddle = illoSwaddleAsset.url;
+const illoPacifier = illoPacifierAsset.url;
+const illoFormula = illoFormulaAsset.url;
+const illoBreastmilk = illoBreastmilkAsset.url;
+const illoBabyFood = illoBabyFoodAsset.url;
+const illoBouncer = illoBouncerAsset.url;
+const illoBlocks = illoBlocksAsset.url;
+const illoCarrier = illoCarrierAsset.url;
+const illoBassinet = illoBassinetAsset.url;
+const illoHighChair = illoHighChairAsset.url;
+const illoSwing = illoSwingAsset.url;
+const illoActivityCenter = illoActivityCenterAsset.url;
+const illoBabyGate = illoBabyGateAsset.url;
+const illoMonitor = illoMonitorAsset.url;
+const illoToothbrush = illoToothbrushAsset.url;
+const illoBottle = illoBottleAsset.url;
+const illoBath = illoBathAsset.url;
+const illoDiaper = illoDiaperAsset.url;
+const illoTeether = illoTeetherAsset.url;
+const illoVitamins = illoVitaminsAsset.url;
+const illoWalker = illoWalkerAsset.url;
 
 export type CategoryKey =
   | "car_seat"

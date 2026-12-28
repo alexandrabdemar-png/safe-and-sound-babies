@@ -355,6 +355,11 @@ img[src*="toy-"],
 img[src*="other-"] {
   filter: url("#product-blue-ink-soft");
 }
+/* Refined artwork already has its final powder-blue palette. Do not re-ink it. */
+.product-illustration[src*="refined-"],
+img[src*="refined-"] {
+  filter: none;
+}
 @keyframes fadeIn {
   from { opacity: 0; }
   to   { opacity: 1; }
