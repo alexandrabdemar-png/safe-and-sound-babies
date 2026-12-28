@@ -452,10 +452,12 @@ html[data-native-app] .launch-splash[data-fading] {
   opacity: 0;
   pointer-events: none;
 }
-.launch-splash-logo {
-  width: calc(var(--u) * 24);
-  height: calc(var(--u) * 24);
-  object-fit: contain;
+.launch-splash-hands {
+  width: calc(var(--u) * 21);
+  height: calc(var(--u) * 21);
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
 }
 .launch-splash-name {
   margin: 0;

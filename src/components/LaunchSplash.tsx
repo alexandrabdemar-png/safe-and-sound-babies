@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import "@fontsource/marcellus/400.css";
-import openingLogo from "@/assets/borderless-opening-clean.png.asset.json";
+import logoHands from "@/assets/logo-hands.webp";
 import { isNativeApp } from "@/lib/isNativeApp";
 import { markLaunchReady, onLaunchReady } from "@/lib/launchReady";
 
@@ -49,7 +49,7 @@ export function LaunchSplash() {
     // Swap the native launch screen for this one once the artwork is ready.
     const img = new Image();
     img.onload = img.onerror = () => void hideNativeLaunchScreen();
-    img.src = openingLogo.url;
+    img.src = logoHands;
     const timer = setTimeout(markLaunchReady, MAX_SPLASH_MS);
     const off = onLaunchReady(() => setPhase((p) => (p === "showing" ? "fading" : p)));
     return () => {
@@ -78,7 +78,10 @@ export function LaunchSplash() {
       role="status"
       aria-label="Opening Peace of Mine"
     >
-      <img className="launch-splash-logo" src={openingLogo.url} alt="" width={644} height={708} fetchPriority="high" />
+      <div className="launch-splash-hands" style={{ backgroundImage: `url(${logoHands})` }} />
+      <p className="launch-splash-name">
+        Peace of <i>Mine</i>
+      </p>
     </div>
   );
 }
