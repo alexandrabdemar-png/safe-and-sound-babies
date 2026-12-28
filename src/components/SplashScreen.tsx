@@ -1,10 +1,9 @@
 /**
  * SplashScreen — shown during app load / auth transitions.
  *
- * Parchment background, centered Concept B petal mark, "Peace of Mine"
- * wordmark below in the app's display serif (Playfair Display).
+ * The same hands-and-name artwork as the iPhone opening screen.
  */
-import { LogoConceptBMark } from "@/components/logos/LogoConceptB";
+import openingLogo from "@/assets/opening-app-logo.png.asset.json";
 
 interface SplashScreenProps {
   className?: string;
@@ -14,9 +13,11 @@ export function SplashScreen({ className }: SplashScreenProps) {
   return (
     <div
       className={className}
+      role="status"
+      aria-label="Opening Peace of Mine"
       style={{
         minHeight: "100dvh",
-        backgroundColor: "var(--cream)",
+        backgroundColor: "#f7f4ef",
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
@@ -24,31 +25,7 @@ export function SplashScreen({ className }: SplashScreenProps) {
         gap: "16px",
       }}
     >
-      {/* Petal mark — Concept B (sage/blush colors from the brand palette) */}
-      <LogoConceptBMark size={80} />
-
-      {/* Wordmark */}
-      <svg
-        viewBox="0 0 200 32"
-        width="200"
-        height="32"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        aria-label="Peace of Mine"
-      >
-        <text
-          x="100"
-          y="26"
-          fontFamily="'Playfair Display', Georgia, serif"
-          fontSize="22"
-          fontWeight="400"
-          letterSpacing="0.06em"
-          textAnchor="middle"
-          style={{ fill: "var(--foreground)" }}
-        >
-          Peace of Mine
-        </text>
-      </svg>
+      <img src={openingLogo.url} alt="" width={768} height={768} fetchPriority="high" style={{ width: "24vmax", height: "24vmax", objectFit: "contain" }} />
     </div>
   );
 }

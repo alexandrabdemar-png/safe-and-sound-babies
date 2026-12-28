@@ -3,7 +3,7 @@ import { settleWithin } from '@/lib/promiseTimeout';
 import { isNativeApp } from "@/lib/isNativeApp";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { SplashScreen } from "@/components/SplashScreen";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { supabase } from "@/integrations/supabase/client";
@@ -131,9 +131,7 @@ function Index() {
 
   if (nativeSplash) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
-        <Loader2 className="h-6 w-6 animate-spin text-primary" aria-label="Loading" />
-      </div>
+      <SplashScreen />
     );
   }
 
