@@ -238,8 +238,11 @@ export type CpscRawRecall = {
 
 export async function fetchCpscBulkRecalls(fetchImpl: typeof fetch): Promise<CpscRawRecall[]> {
   try {
-    const today = new Date().toISOString().slice(0, 10);
-    const url = `https://www.saferproducts.gov/RestWebServices/Recall?format=json&DateRecalledEnd=${today}`;
+    // Bounded by start date: without one CPSC sends its whole 28 MB history,
+    // which pushed scans over the worker's limits. A year holds more than the
+    // 500 newest notices kept below.
+    const start = new Date(Date.now() - 365 * 86_400_000).toISOString().slice(0, 10);
+    const url = `https://www.saferproducts.gov/RestWebServices/Recall?format=json&RecallDateStart=${start}`;
     const res = await fetchImpl(url, { headers: { Accept: "application/json" } });
     if (!res.ok) {
       console.warn(`[recallBatch] CPSC returned ${res.status}`);
@@ -265,7 +268,7 @@ export async function fetchCpscBulkRecalls(fetchImpl: typeof fetch): Promise<Cps
 
 /**
  * CPSC recalls dated on or after `startIso` (YYYY-MM-DD). The bulk fetch
- * above asks for everything up to today and keeps the first 500, which says
+ * above asks for the past year and keeps the first 500, which says
  * nothing about whether the newest recalls are in that slice — this bounded
  * query guarantees the recent ones are seen. Throws on failure so callers
  * can tell "none published" from "couldn't reach CPSC".

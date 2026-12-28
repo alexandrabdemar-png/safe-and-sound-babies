@@ -106,8 +106,22 @@ function stem(word: string): string {
 }
 
 
+// The scan compares every product with every notice, so the same notice is
+// split into words once per product. Splitting it afresh each time used about
+// 2 s of CPU for 100 products and got scans killed by the worker's limit.
+const TEXT_TOKEN_CACHE_MAX = 2_000;
+const textTokenCache = new Map<string, Set<string>>();
+function recallTextTokens(text: string): Set<string> {
+  let tokens = textTokenCache.get(text);
+  if (!tokens) {
+    if (textTokenCache.size >= TEXT_TOKEN_CACHE_MAX) textTokenCache.clear();
+    tokens = new Set(tokenize(text).map(stem));
+    textTokenCache.set(text, tokens);
+  }
+  return tokens;
+}
+
 export function fuzzyMatchProduct(productName: string, recallText: string): boolean {
-  const text = recallText.toLowerCase();
   // Word-boundary set, not a raw string — checking token membership here
   // (rather than `text.includes(token)`) is what stops a short token from
   // matching as a *substring* of an unrelated word. Regression: a product
@@ -118,7 +132,7 @@ export function fuzzyMatchProduct(productName: string, recallText: string): bool
   // present — substring matching flagged that recall against Beech-Nut
   // baby food, a false positive with no real connection between the
   // products. Matching on whole tokens instead closes this off.
-  const textTokens = new Set(tokenize(text).map(stem));
+  const textTokens = recallTextTokens(recallText);
 
   const tokens = [
     ...new Set(
@@ -133,7 +147,7 @@ export function fuzzyMatchProduct(productName: string, recallText: string): bool
     ),
   ];
 
-  if (tokens.length === 0) return text.includes(productName.toLowerCase().trim());
+  if (tokens.length === 0) return recallText.toLowerCase().includes(productName.toLowerCase().trim());
   if (tokens.length === 1) return textTokens.has(tokens[0]);
 
   // Every meaningful token must appear (modulo the plural normalization
@@ -190,7 +204,7 @@ export function productMatchesRecall(p: RecallProductIdentity, recallText: strin
 
   const brandTokens = meaningfulTokens(p.brand ?? "");
   if (brandTokens.length === 0) return false;
-  const textTokens = new Set(tokenize(recallText).map(stem));
+  const textTokens = recallTextTokens(recallText);
   if (!brandTokens.every((t) => textTokens.has(t))) return false;
 
   const modelTokens = new Set(meaningfulTokens(p.model ?? ""));

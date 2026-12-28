@@ -6,6 +6,8 @@ import {
   sendFallbackEmail,
   notifyUser,
   buildRecallNotificationCopy,
+  recallEmailBody,
+  recallEmailKey,
   type ApnsConfig,
   type RecallCopyItem,
 } from "./notify";
@@ -366,6 +368,64 @@ describe("notifyUser", () => {
     expect(result.ok).toBe(true);
     expect(result.channel).toBe("web_push");
     expect(result.invalidWebPushEndpoints).toEqual(["https://fcm.googleapis.com/fcm/send/dead"]);
+  });
+});
+
+describe("safety recalls go out as a push and an email", () => {
+  const apns: ApnsConfig = {
+    keyId: "k",
+    teamId: "t",
+    keyP8: "x",
+    bundleId: "com.test.app",
+    environment: "production",
+  };
+  const send = (fetchImpl: typeof fetch, token: string | null) =>
+    notifyUser(
+      fetchImpl,
+      { userId: "u1", email: "u1@example.com", apnsDeviceToken: token },
+      { title: "⚠️ Safety Recall — Crib", body: "Crib has an active recall. Tap to review." },
+      apns,
+      "jwt",
+      null,
+      new Map(),
+      "resend-key",
+      "alerts@test.app",
+      { always: true, body: recallEmailBody("Crib has an active recall. Tap to review.") },
+    );
+
+  it("sends both when the parent's iPhone is registered", async () => {
+    const fetchImpl = vi.fn().mockImplementation(async () => jsonResponse({}, true, 200));
+    const result = await send(fetchImpl, "tok");
+    expect(result.channel).toBe("push+email");
+    expect(fetchImpl.mock.calls[0][0]).toContain("push.apple.com");
+    const email = JSON.parse(fetchImpl.mock.calls[1][1].body);
+    expect(email.to).toEqual(["u1@example.com"]);
+    expect(email.text).toContain("Crib has an active recall.");
+    expect(email.text).toContain("https://peaceofminebaby.com/alerts");
+    expect(email.text).not.toContain("Tap to review");
+  });
+
+  it("still counts as delivered, and reports the problem, when only the email fails", async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse({}, true, 200))
+      .mockResolvedValueOnce(jsonResponse({}, false, 500));
+    const result = await send(fetchImpl, "tok");
+    expect(result).toMatchObject({ ok: true, channel: "push", failures: ["email:http_500"] });
+  });
+
+  it("emails a parent who has no iPhone registered", async () => {
+    const fetchImpl = vi.fn().mockImplementation(async () => jsonResponse({}, true, 200));
+    expect((await send(fetchImpl, null)).channel).toBe("email");
+  });
+
+  it("gives a retry of the same recalls the same email key, and an updated recall a new one", async () => {
+    const a = { product_id: "p1", recall_id: "r1", contentHash: "h1" };
+    const b = { product_id: "p2", recall_id: "r2", contentHash: "h2" };
+    const key = await recallEmailKey("u1", [a, b]);
+    expect(await recallEmailKey("u1", [b, a])).toBe(key);
+    expect(await recallEmailKey("u1", [{ ...a, contentHash: "h9" }, b])).not.toBe(key);
+    expect(await recallEmailKey("u2", [a, b])).not.toBe(key);
   });
 });
 

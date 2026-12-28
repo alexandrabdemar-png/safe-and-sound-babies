@@ -268,6 +268,29 @@ export function buildRecallNotificationCopy(items: RecallCopyItem[]): {
   return { title, body };
 }
 
+/** Email version of the recall alert: "Tap to review" becomes a link. */
+export function recallEmailBody(pushBody: string): string {
+  return `${pushBody.replace(/\s*Tap to review\.$/, "")}
+
+See the recall details and what to do next:
+https://peaceofminebaby.com/alerts
+
+You can turn recall alerts off in Profile → Notification Settings.`;
+}
+
+/** Same user, same recalls, same recall text → same key, in any order. */
+export async function recallEmailKey(
+  userId: string,
+  items: Array<{ product_id: string; recall_id: string; contentHash?: string | null }>,
+): Promise<string> {
+  const parts = items.map((i) => `${i.product_id}:${i.recall_id}:${i.contentHash ?? ""}`).sort();
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode([userId, ...parts].join("|")),
+  );
+  return `recall-${[...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("")}`;
+}
+
 export type NotifyTarget = {
   userId: string;
   email: string | null;
@@ -289,15 +312,21 @@ export type NotifyResult = {
   failures?: string[];
 };
 
+export type NotifyEmailOptions = {
+  /** Email the user even when a push was delivered. Used for recalls. */
+  always?: boolean;
+  /** Email text, when it should differ from the push text. */
+  body?: string;
+  /** Stops a retry of the same alert from emailing twice. */
+  idempotencyKey?: string;
+};
+
 /**
  * Sends one notification to one user across every channel they have
  * registered — native push (APNs) AND every browser Web Push subscription
  * are attempted independently, since they reach different devices. Email is
- * a last resort, sent ONLY when nothing else was even attempted or every
- * attempt failed for a permanent reason (dead token/subscription) — a
- * transient failure (network blip, 5xx) deliberately does NOT fall back to
- * email, so the same alert doesn't double-notify once that channel starts
- * working again next run.
+ * sent as well when `emailOptions.always` is set (safety recalls); otherwise
+ * it is the fallback, sent only when no push was delivered (reminders).
  */
 export async function notifyUser(
   fetchImpl: typeof fetch,
@@ -309,6 +338,7 @@ export async function notifyUser(
   vapidJwtCache: VapidJwtCache,
   resendApiKey: string | undefined,
   fromAddress: string,
+  emailOptions: NotifyEmailOptions = {},
 ): Promise<NotifyResult> {
   const succeeded: string[] = [];
   let invalidApnsToken = false;
@@ -353,16 +383,17 @@ export async function notifyUser(
   if (target.apnsDeviceToken && !(apnsConfig && apnsJwt)) failures.push("apns:not_configured");
 
   // Safety alerts must reach the parent: if no push channel delivered (for
-  // any reason, transient or permanent), fall back to email. A successful
-  // email stamps notified_at, so this cannot double-notify on the next run.
-  if (succeeded.length === 0 && target.email) {
+  // any reason, transient or permanent), fall back to email. Any delivered
+  // channel stamps notified_at, so this cannot double-notify on the next run.
+  if ((emailOptions.always || succeeded.length === 0) && target.email) {
     const emailResult = await sendFallbackEmail(
       fetchImpl,
       resendApiKey,
       fromAddress,
       target.email,
       notification.title,
-      notification.body,
+      emailOptions.body ?? notification.body,
+      emailOptions.idempotencyKey ? { idempotencyKey: emailOptions.idempotencyKey } : {},
     );
     if (emailResult.ok) succeeded.push("email");
     else failures.push(`email:${emailResult.reason ?? "unknown"}`);

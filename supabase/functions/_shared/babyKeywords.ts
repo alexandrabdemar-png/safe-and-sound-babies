@@ -41,6 +41,7 @@ const BABY_CATEGORY_KEYWORDS = [
   "play mat",
   "playmat",
   "activity mat",
+  "board book",
   "jumper",
   "walker",
   "jolly",

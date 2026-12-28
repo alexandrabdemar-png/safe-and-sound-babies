@@ -120,6 +120,13 @@
       "when": 1798301681167,
       "tag": "0016_product_recall_applicability",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798501068628,
+      "tag": "0017_allow_combined_notification_channels",
+      "breakpoints": true
     }
   ]
 }

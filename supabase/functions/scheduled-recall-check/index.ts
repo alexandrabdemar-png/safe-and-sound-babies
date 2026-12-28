@@ -20,8 +20,7 @@
 //      they haven't turned recall alerts off (user_notification_settings.
 //      recalls_enabled — defaults to on when the user has no settings row
 //      yet). Delivery tries native push (APNs) and every registered browser
-//      Web Push subscription independently, falling back to email only if
-//      neither push channel is registered/working, via
+//      Web Push subscription independently, and always emails as well, via
 //      supabase/functions/_shared/notify.ts — stamps notified_at/
 //      notification_channel on success either way.
 //   6. Flag every matched product's `recalled` column true (unchanged from
@@ -32,7 +31,7 @@
 // APNS_KEY_ID / APNS_TEAM_ID / APNS_KEY_P8 / APNS_BUNDLE_ID /
 // APNS_ENVIRONMENT for native push, VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY /
 // VAPID_SUBJECT for browser Web Push, and the app email service (_shared/appEmail.ts)
-// for the email fallback. Missing config for any one channel degrades
+// for the recall email. Missing config for any one channel degrades
 // gracefully — matches are still detected and recorded, just not delivered
 // on that channel until it's configured.
 import "../_shared/appEmail.ts";
@@ -43,6 +42,8 @@ import {
   notifyUser,
   getProviderJwt,
   buildRecallNotificationCopy,
+  recallEmailBody,
+  recallEmailKey,
   type ApnsConfig,
 } from "../_shared/notify.ts";
 import type { VapidConfig, VapidJwtCache, WebPushSubscription } from "../_shared/webPush.ts";
@@ -649,7 +650,26 @@ async function notifyAffectedUsers(
       vapidJwtCache,
       resendApiKey,
       fromAddress,
+      {
+        always: true,
+        body: recallEmailBody(body),
+        idempotencyKey: await recallEmailKey(
+          userId,
+          items.map((i) => ({ ...i, contentHash: contentHashByRecallId.get(i.recall_id) })),
+        ),
+      },
     );
+
+    if (result.ok && result.failures?.length) {
+      console.warn(
+        "[scheduled-recall-check] recall alert delivered on",
+        result.channel,
+        "but another channel failed for user",
+        userId,
+        "—",
+        result.failures.join("; "),
+      );
+    }
 
     if (result.ok && result.channel) {
       const nowIso = new Date().toISOString();
@@ -693,8 +713,9 @@ async function notifyAffectedUsers(
     }
   }
 
+  let recorded = 0;
   for (const row of notifiedRows) {
-    await supabase
+    const { error: stampErr } = await supabase
       .from("product_recalls")
       .update({
         notified_at: row.notified_at,
@@ -703,6 +724,15 @@ async function notifyAffectedUsers(
       })
       .eq("product_id", row.product_id)
       .eq("recall_id", row.recall_id);
+    // An alert that was sent but not recorded is sent again every scan.
+    if (stampErr)
+      console.error(
+        "[scheduled-recall-check] alert sent but not recorded for",
+        `${row.product_id}:${row.recall_id}`,
+        "—",
+        stampErr.message,
+      );
+    else recorded++;
   }
 
   if (invalidTokens.size) {
@@ -719,5 +749,5 @@ async function notifyAffectedUsers(
       .in("endpoint", [...invalidWebPushEndpoints]);
   }
 
-  return { notified: notifiedRows.length, notify_skipped_unconfigured: notifySkippedUnconfigured };
+  return { notified: recorded, notify_skipped_unconfigured: notifySkippedUnconfigured };
 }

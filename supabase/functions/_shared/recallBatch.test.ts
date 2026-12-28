@@ -4,6 +4,7 @@ import {
   matchProductAgainstCpsc,
   matchProductAgainstFda,
   pickWeeklyFeedRows,
+  isCpscBabyRelevant,
   isFoodRecallTooOld,
   parseRecallDate,
   runRecallBatch,
@@ -433,5 +434,13 @@ describe("food recalls older than a year are not matched", () => {
     expect(result.matches).toContainEqual(
       expect.objectContaining({ product_id: "crib", source: "cpsc" }),
     );
+  });
+});
+
+describe("weekly feed keywords", () => {
+  it("counts a recalled children's board book as baby-related", () => {
+    expect(
+      isCpscBabyRelevant({ RecallID: 11088, Title: "Make Believe Ideas Recalls ‘I Spy a Fly!’ Board Books" }),
+    ).toBe(true);
   });
 });

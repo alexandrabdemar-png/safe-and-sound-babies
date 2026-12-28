@@ -6,7 +6,7 @@ const BABY_CATEGORY_KEYWORDS = [
   "pacifier", "soother", "bouncer", "swing", "high chair", "highchair",
   "carrier", "sling", "wrap", "swaddle", "sleep sack", "monitor",
   "formula", "breast", "bottle", "nipple", "teether", "teething", "toy",
-  "play mat", "playmat", "activity mat", "jumper", "walker", "jolly",
+  "play mat", "playmat", "activity mat", "board book", "jumper", "walker", "jolly",
   "rocker", "boppy", "dock a tot", "dockatot", "snoo", "mamaroo",
   "pack n play", "pack and play", "playard", "playpen",
   "baby food", "puree", "feeding", "sippy", "diaper", "wipe",
