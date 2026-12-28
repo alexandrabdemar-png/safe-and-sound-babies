@@ -16,7 +16,7 @@ function runFixture(registered: boolean, linked: boolean, plugins: string[] = SI
   try {
     write('ios/App/App/capacitor.config.json', JSON.stringify({ appId: 'com.peaceofmine.baby', packageClassList: [...(registered ? ['AppleIAPPlugin'] : []), ...plugins] }));
     write('ios/App/CapApp-SPM/Package.swift', linked ? '.product(name: "AppleIap", package: "AppleIap")' : 'OtherPlugin');
-    write('node_modules/apple-iap/ios/Sources/AppleIAPPlugin/AppleIAPPlugin.swift', 'let monthly = "monthlyplan"; let annual = "annualplan"');
+    write('node_modules/apple-iap/ios/Sources/AppleIAPPlugin/AppleIAPPlugin.swift', 'let monthly = "monthlyplan"; let annual = "annualplan"; let codes = "presentCodeRedemption"');
     return spawnSync(process.execPath, [script], { cwd: root, encoding: 'utf8' });
   } finally {
     rmSync(root, { recursive: true, force: true });

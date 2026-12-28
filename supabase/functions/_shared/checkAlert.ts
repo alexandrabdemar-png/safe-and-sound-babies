@@ -17,7 +17,7 @@ export function buildCheckAlert(
     "",
     ...checks.map((c) => `${icon(c.status)} ${c.label}\n   ${c.detail}`),
     "",
-    "Full history: Profile → Recall system check (admin).",
+    "Full history: Profile → Test log (admin).",
   ].join("\n");
   return { subject, text };
 }

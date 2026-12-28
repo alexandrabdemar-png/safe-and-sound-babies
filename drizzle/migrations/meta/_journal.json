@@ -127,6 +127,13 @@
       "when": 1798501068628,
       "tag": "0017_allow_combined_notification_channels",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798501268741,
+      "tag": "0018_log_every_system_check",
+      "breakpoints": true
     }
   ]
 }

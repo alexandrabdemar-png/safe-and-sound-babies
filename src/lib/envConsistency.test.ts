@@ -80,12 +80,16 @@ describe("repo Supabase env configuration", () => {
     expect([...collectProjectRefs([base!]).keys()].length).toBe(1);
   });
 
-  it("does not commit mode-specific env files that could override .env", () => {
-    // `.env.development` / `.env.production` outrank `.env` in Vite. The
-    // platform manages `.env`, so any committed mode file is a footgun even
-    // when its values happen to be correct today.
-    const committed = MODE_ENV_FILES.filter((f) => existsSync(resolve(ROOT, f)));
-    expect(committed, `remove these files: ${committed.join(", ")}`).toEqual([]);
+  it("has no mode-specific env file that overrides the backend in .env", () => {
+    // `.env.development` / `.env.production` outrank `.env` in Vite. Payments
+    // setup writes its browser token there, which is fine; backend addresses
+    // or keys there would point the browser at another project.
+    const overrides = MODE_ENV_FILES.flatMap((f) =>
+      Object.keys(loadEnvFile(f)?.vars ?? {})
+        .filter((k) => k.includes("SUPABASE"))
+        .map((k) => `${f}:${k}`),
+    );
+    expect(overrides).toEqual([]);
   });
 
   it("every env file points at exactly one Supabase project", () => {
@@ -128,7 +132,7 @@ describe("required client env vars are declared", () => {
     });
   }
 
-  it("declares every non-optional import.meta.env.VITE_* read in .env", () => {
+  it("declares every non-optional import.meta.env.VITE_* read in .env or a mode file", () => {
     const used = new Set<string>();
     for (const file of walk(resolve(ROOT, "src"))) {
       const src = readFileSync(file, "utf8");
@@ -138,7 +142,8 @@ describe("required client env vars are declared", () => {
     }
     expect(used.size, "expected the app to read at least one VITE_ var").toBeGreaterThan(0);
     const base = loadEnvFile(".env")!;
-    const missing = [...used].filter((k) => !base.vars[k]).sort();
+    const declared = Object.assign({}, base.vars, ...MODE_ENV_FILES.map((f) => loadEnvFile(f)?.vars));
+    const missing = [...used].filter((k) => !declared[k]).sort();
     expect(missing, `these VITE_ vars are read by src/ but missing from .env: ${missing.join(", ")}`)
       .toEqual([]);
   });

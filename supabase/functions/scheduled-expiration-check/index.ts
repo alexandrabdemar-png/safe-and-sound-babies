@@ -59,6 +59,8 @@ Deno.serve(async (req) => {
       .select(
         "id, user_id, name, child_id, product_type, expiration_date, replace_at, predicted_replacement_date",
       )
+      // A recalled product gets its recall alert, not a replacement reminder.
+      .eq("recalled", false)
       .or(
         "expiration_date.not.is.null,replace_at.not.is.null,predicted_replacement_date.not.is.null",
       );
@@ -93,10 +95,10 @@ Deno.serve(async (req) => {
     const { data: existingRows } = productIds.length
       ? await supabase
           .from("lifecycle_alerts")
-          .select("id, product_id, urgency, created_at")
+          .select("id, product_id, urgency, created_at, notified_at")
           .in("product_id", productIds)
       : {
-          data: [] as Array<{ id: string; product_id: string; urgency: string; created_at: string }>,
+          data: [] as Array<{ id: string; product_id: string; urgency: string; created_at: string; notified_at: string | null }>,
         };
     // Rows left over from a previous due date (the item was replaced and got
     // a new date) are cleared so this cycle can notify again.
@@ -114,7 +116,8 @@ Deno.serve(async (req) => {
     const staleSet = new Set(staleIds);
     const existingKeys = new Set(
       (existingRows ?? [])
-        .filter((r) => !staleSet.has(r.id))
+        // A reminder that never reached anyone is tried again.
+        .filter((r) => !staleSet.has(r.id) && r.notified_at)
         .map((r) => `${r.product_id}:${r.urgency}`),
     );
     const newMatches = matches.filter((m) => !existingKeys.has(`${m.product_id}:${m.urgency}`));
@@ -173,6 +176,25 @@ async function notifyAffectedUsers(
     });
     byUser.set(m.user_id, arr);
   }
+
+  // Parents who turned replacement reminders off, or paused everything except
+  // recalls, get none. A paused reminder goes out after the pause ends.
+  const [settings, prefs] = await Promise.all([
+    supabase
+      .from("user_notification_settings")
+      .select("user_id")
+      .in("user_id", [...byUser.keys()])
+      .eq("replacement_enabled", false),
+    supabase
+      .from("notification_preferences")
+      .select("user_id")
+      .in("user_id", [...byUser.keys()])
+      .gt("paused_until", new Date().toISOString()),
+  ]);
+  if (settings.error) throw settings.error;
+  if (prefs.error) throw prefs.error;
+  for (const row of [...(settings.data ?? []), ...(prefs.data ?? [])]) byUser.delete(row.user_id);
+  if (byUser.size === 0) return { notified: 0, notify_skipped_unconfigured: false };
 
   const userIds = [...byUser.keys()];
   const { data: profiles } = await supabase
@@ -260,11 +282,13 @@ async function notifyAffectedUsers(
   }
 
   for (const row of notifiedRows) {
-    await supabase
+    const { error: stampErr } = await supabase
       .from("lifecycle_alerts")
       .update({ notified_at: row.notified_at, notification_channel: row.notification_channel })
       .eq("product_id", row.product_id)
       .eq("urgency", row.urgency);
+    if (stampErr)
+      console.error("[scheduled-expiration-check] reminder sent but not recorded:", row.product_id, stampErr.message);
   }
 
   if (invalidTokens.size) {

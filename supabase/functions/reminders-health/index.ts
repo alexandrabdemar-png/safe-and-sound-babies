@@ -43,12 +43,12 @@ Deno.serve(async (req) => {
     type P = {
       id: string; user_id: string; name: string; child_id: string | null; product_type: string | null;
       expiration_date: string | null; replace_at: string | null; predicted_replacement_date: string | null;
-      added_at: string | null;
+      added_at: string | null; recalled: boolean;
     };
     const products = await all<P>((a, b) =>
       supabase
         .from("products")
-        .select("id, user_id, name, child_id, product_type, expiration_date, replace_at, predicted_replacement_date, added_at")
+        .select("id, user_id, name, child_id, product_type, recalled, expiration_date, replace_at, predicted_replacement_date, added_at")
         .range(a, b),
     );
     const guidelines = await all<{ product_id: string; replacement_interval_months: number | null }>((a, b) =>
@@ -64,7 +64,7 @@ Deno.serve(async (req) => {
       supabase.from("lifecycle_alerts").select("product_id, urgency, user_id, created_at, notified_at, notification_channel").range(a, b),
     );
     const recallMatches = await all<{ user_id: string; created_at: string; notified_at: string | null; notification_channel: string | null }>((a, b) =>
-      supabase.from("product_recalls").select("user_id, created_at, notified_at, notification_channel").gte("created_at", weekAgo).range(a, b),
+      supabase.from("product_recalls").select("user_id, created_at, notified_at, notification_channel").eq("not_applicable", false).gte("created_at", weekAgo).range(a, b),
     );
     const settings = await all<{ user_id: string; recalls_enabled: boolean; replacement_enabled: boolean }>((a, b) =>
       supabase.from("user_notification_settings").select("user_id, recalls_enabled, replacement_enabled").range(a, b),
@@ -93,7 +93,8 @@ Deno.serve(async (req) => {
       is_pro_owner: isPro(p.user_id),
       has_guideline: intervalByProduct.has(p.id),
       guideline_interval_months: intervalByProduct.get(p.id) ?? null,
-      marked_done: doneIds.has(p.id),
+      // Recalled products get their recall alert instead of a replacement reminder.
+      marked_done: doneIds.has(p.id) || p.recalled,
     }));
 
     const result = evaluateRemindersHealth({

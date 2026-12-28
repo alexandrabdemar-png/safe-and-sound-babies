@@ -1,13 +1,14 @@
 /**
- * Admin-only view of the twice-daily recall system check.
+ * Admin-only log of every test and system check that has run: the scheduled
+ * ones, the ones started here, and full feature tests of the app.
  *
- * The check itself runs in the database on a schedule (and on demand from
- * here). This screen only reads its results; the table is readable by admins
+ * This screen only reads the results; the table is readable by admins
  * alone and nobody can write to it from the browser.
  */
+import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, ChevronLeft, Loader2, RefreshCw, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -17,8 +18,8 @@ import { amICatalogAdmin } from "@/lib/catalogModeration.functions";
 export const Route = createFileRoute("/_authenticated/profile_/recall-health")({
   head: () => ({
     meta: [
-      { title: "Recall system check — Peace of Mine" },
-      { name: "description", content: "Twice-daily check that recall scans and alerts are working." },
+      { title: "Test log — Peace of Mine" },
+      { name: "description", content: "Every test and system check that has run." },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -27,6 +28,28 @@ export const Route = createFileRoute("/_authenticated/profile_/recall-health")({
 
 type Status = "pass" | "warn" | "fail";
 type CheckItem = { key: string; label: string; status: Status; detail: string };
+
+const PAGE_SIZE = 20;
+
+const KINDS: Record<string, string> = {
+  schedule: "Recall system check",
+  manual: "Recall system check · run by hand",
+  independent_audit: "Recalls compared with official sources",
+  scanner_check: "Barcode scanner",
+  reminders_check: "Guidelines, reminders and push",
+  feature_test: "Full feature test",
+  product_finder: "New product search",
+};
+
+const FILTERS = [
+  { key: "all", label: "All tests", triggers: null },
+  { key: "features", label: "Feature tests", triggers: ["feature_test"] },
+  { key: "recalls", label: "Recall checks", triggers: ["schedule", "manual", "independent_audit"] },
+  { key: "scanner", label: "Barcode scanner", triggers: ["scanner_check"] },
+  { key: "reminders", label: "Reminders and push", triggers: ["reminders_check"] },
+  { key: "products", label: "New products", triggers: ["product_finder"] },
+] as const;
+type FilterKey = (typeof FILTERS)[number]["key"];
 
 const OVERALL: Record<Status, string> = {
   pass: "Everything passed",
@@ -56,17 +79,25 @@ function RecallHealthPage() {
   const adminQuery = useQuery({ queryKey: ["catalog-admin"], queryFn: () => checkAdmin() });
   const isAdmin = adminQuery.data?.isAdmin === true;
 
+  const [filter, setFilter] = useState<FilterKey>("all");
+  const [shown, setShown] = useState(PAGE_SIZE);
+  const triggers = FILTERS.find((f) => f.key === filter)?.triggers ?? null;
+
   const runsQuery = useQuery({
-    queryKey: ["recall-health-checks"],
+    queryKey: ["recall-health-checks", filter, shown],
+    placeholderData: keepPreviousData,
     enabled: isAdmin,
     queryFn: async () => {
-      const { data, error } = await supabase
+      let query = supabase
         .from("recall_health_checks")
-        .select("id, checked_at, status, trigger, checks")
+        .select("id, checked_at, status, trigger, checks", { count: "exact" })
         .order("checked_at", { ascending: false })
-        .limit(14);
+        .order("id")
+        .limit(shown);
+      if (triggers) query = query.in("trigger", [...triggers]);
+      const { data, count, error } = await query;
       if (error) throw new Error(error.message);
-      return data ?? [];
+      return { rows: data ?? [], total: count ?? 0 };
     },
   });
 
@@ -82,7 +113,8 @@ function RecallHealthPage() {
     onError: () => toast.error("Couldn't run the check. Please try again."),
   });
 
-  const runs = runsQuery.data ?? [];
+  const runs = runsQuery.data?.rows ?? [];
+  const total = runsQuery.data?.total ?? 0;
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
@@ -92,7 +124,7 @@ function RecallHealthPage() {
             <ChevronLeft className="h-5 w-5" />
           </Link>
         </Button>
-        <h1 className="font-display text-lg">Recall system check</h1>
+        <h1 className="font-display text-lg">Test log</h1>
       </header>
 
       <main className="mx-auto w-full max-w-2xl flex-1 space-y-4 px-4 py-5">
@@ -106,8 +138,8 @@ function RecallHealthPage() {
           <>
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
               <p className="min-w-0 font-body text-sm text-muted-foreground">
-                Runs every day at 8am and 8pm Eastern. It checks that recalls are being collected and that alerts
-                reach families.
+                Every test that has run, newest first. Recalls, the barcode scanner and reminders are checked every
+                morning and evening.
               </p>
               <Button
                 variant="outline"
@@ -120,8 +152,33 @@ function RecallHealthPage() {
                 ) : (
                   <RefreshCw className="mr-2 h-4 w-4" />
                 )}
-                Run now
+                Run recall check
               </Button>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <label className="flex items-center gap-2 font-body text-sm">
+                Show
+                <select
+                  value={filter}
+                  onChange={(e) => {
+                    setFilter(e.target.value as FilterKey);
+                    setShown(PAGE_SIZE);
+                  }}
+                  className="min-h-11 rounded-full border border-border bg-card px-4"
+                >
+                  {FILTERS.map((f) => (
+                    <option key={f.key} value={f.key}>
+                      {f.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {runsQuery.data && (
+                <p className="font-body text-xs text-muted-foreground" role="status">
+                  {total} {total === 1 ? "test" : "tests"} logged
+                </p>
+              )}
             </div>
 
             {runsQuery.isLoading ? (
@@ -137,33 +194,24 @@ function RecallHealthPage() {
               </div>
             ) : runs.length === 0 ? (
               <p className="rounded-3xl border border-border/60 bg-card p-5 font-body text-sm text-muted-foreground">
-                No checks have run yet. Tap "Run now" to run the first one.
+                No tests of this kind have run yet.
               </p>
             ) : (
               <ul className="space-y-4">
-                {runs.map((run, index) => {
+                {runs.map((run) => {
                   const status: Status = run.status === "pass" || run.status === "warn" ? run.status : "fail";
                   return (
                     <li key={run.id} className="rounded-3xl border border-border/60 bg-card p-5">
                       <div className="flex items-center gap-3">
                         <StatusIcon status={status} />
                         <div className="min-w-0">
-                          <p className="font-body text-sm font-medium">{OVERALL[status]}</p>
+                          <p className="font-body text-sm font-medium">{KINDS[run.trigger] ?? "System check"}</p>
                           <p className="font-body text-xs text-muted-foreground">
                             {new Date(run.checked_at).toLocaleString(undefined, {
                               dateStyle: "medium",
                               timeStyle: "short",
                             })}
-                            {run.trigger === "manual"
-                              ? " · run by hand"
-                              : run.trigger === "independent_audit"
-                                ? " · checked against CPSC/FDA"
-                                : run.trigger === "scanner_check"
-                                  ? " · barcode scanner"
-                                  : run.trigger === "reminders_check"
-                                    ? " · guidelines, reminders & push"
-                                    : " · scheduled"}
-                            {index === 0 ? " · latest" : ""}
+                            {` · ${OVERALL[status]}`}
                           </p>
                         </div>
                       </div>
@@ -173,7 +221,7 @@ function RecallHealthPage() {
                             <StatusIcon status={check.status} />
                             <div className="min-w-0">
                               <p className="font-body text-sm">{check.label}</p>
-                              <p className="font-body text-xs text-muted-foreground">{check.detail}</p>
+                              <p className="break-words font-body text-xs text-muted-foreground">{check.detail}</p>
                             </div>
                           </li>
                         ))}
@@ -182,6 +230,16 @@ function RecallHealthPage() {
                   );
                 })}
               </ul>
+            )}
+            {runs.length < total && (
+              <Button
+                variant="outline"
+                className="w-full rounded-full"
+                onClick={() => setShown((n) => n + PAGE_SIZE)}
+                disabled={runsQuery.isFetching}
+              >
+                Show older tests
+              </Button>
             )}
           </>
         )}
