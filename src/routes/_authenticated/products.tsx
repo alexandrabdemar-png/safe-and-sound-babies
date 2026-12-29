@@ -1,3 +1,4 @@
+import { friendlyError } from "@/lib/errors";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -74,7 +75,7 @@ function ProductsPage() {
       if (activeChildId) q = q.or(`child_id.eq.${activeChildId},child_id.is.null`);
       const { data, error } = await q;
       if (cancelled) return;
-      if (error) toast.error(error.message);
+      if (error) toast.error(friendlyError(error));
       else {
         // Client-side safety net for a since-fixed onboarding bug that
         // inserted a placeholder row per selected category directly into

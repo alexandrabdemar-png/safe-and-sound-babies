@@ -64,7 +64,7 @@ function BottlesPage() {
         .is("finished_at", null)
         .order("expires_at", { ascending: true });
       if (cancelled) return;
-      if (error) toast.error(error.message);
+      if (error) toast.error(friendlyError(error));
       else setBottles((data ?? []) as Bottle[]);
       setLoading(false);
     })();

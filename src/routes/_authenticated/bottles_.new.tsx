@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { resolveActiveChildId } from "@/lib/activeChild";
+import { friendlyError } from "@/lib/errors";
 import { cn } from "@/lib/utils";
 import { useProGate } from "@/hooks/useProGate";
 import {
@@ -64,11 +66,15 @@ function NewBottlePage() {
     const uid = userRes.user?.id;
     if (!uid) { toast.error("Please sign in again."); setSaving(false); return; }
 
-    let activeChildId: string | null = null;
+    let activeChildId: string | null;
     try {
-      const raw = localStorage.getItem("safesound.activeChildId");
-      if (raw && raw !== "null" && raw !== "undefined") activeChildId = raw;
-    } catch {/* ignore */}
+      activeChildId = await resolveActiveChildId();
+    } catch (err) {
+      logError("[bottles.new] could not load children", err);
+      toast.error(friendlyError(err));
+      setSaving(false);
+      return;
+    }
 
     const payload: Record<string, unknown> = {
       user_id: uid,
@@ -86,7 +92,7 @@ function NewBottlePage() {
     setSaving(false);
     if (error) {
       logError("[bottles.new] insert failed", error);
-      toast.error(error.message || "Couldn't save bottle");
+      toast.error(friendlyError(error));
       return;
     }
     toast.success("Bottle logged");

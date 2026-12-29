@@ -1,3 +1,4 @@
+import { resolveActiveChildId } from "@/lib/activeChild";
 import { RecallApplicabilityControl } from "@/components/RecallApplicabilityControl";
 import { logError } from "@/lib/sanitize-error";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -189,11 +190,7 @@ function AlertsPage() {
 
     // Get active child id
     let childId: string | null = null;
-    try { childId = localStorage.getItem("safesound.activeChildId"); } catch {}
-    if (!childId) {
-      const { data: kids } = await supabase.from("children").select("id").order("created_at", { ascending: true }).limit(1);
-      childId = kids?.[0]?.id ?? null;
-    }
+    try { childId = await resolveActiveChildId(); } catch (err) { logError("[alerts] could not load children", err); }
     setActiveChildIdState(childId);
 
     const { data: authData } = await supabase.auth.getUser();
