@@ -1,3 +1,4 @@
+import { feedingGearKind } from "@/lib/feedingCategory";
 import {
   ShieldCheck, Bed, Moon, Utensils, Music, Armchair, Grid3x3, Wind, DoorClosed,
   Baby, Milk, Cookie, Brush, Radio, Tent, Package, Backpack, ToyBrick,
@@ -167,8 +168,10 @@ export function guessCategoryFromText(text: string): CategoryKey | "" {
   if (/pack ?n ?play|play ?yard|playard|travel crib/.test(hay)) return "play_yard";
   if (/baby monitor|video monitor/.test(hay)) return "baby_monitor";
   if (/pacifier|soother|binky|dummy/.test(hay)) return "pacifier";
-  if (/formula/.test(hay)) return "formula";
-  if (/breast ?milk/.test(hay)) return "breast_milk";
+  const gear = feedingGearKind(hay);
+  if (gear === "bottle") return "bottle";
+  if (gear !== "not_food" && /formula/.test(hay)) return "formula";
+  if (gear !== "not_food" && /breast ?milk/.test(hay)) return "breast_milk";
   if (/baby food|puree|stage [1-4]/.test(hay)) return "baby_food";
   if (/toothbrush|tooth ?brush/.test(hay)) return "toothbrush";
   if (/\bvitamins?\b|\bprenatals?\b|pre-?natal|\bsupplements?\b|\bprobiotics?\b|\bmultivitamins?\b|vitamin ?d ?drops?|\bdha\b|\bgripe water\b|\bfolic acid\b|\biron drops?\b/.test(hay)) return "vitamins";

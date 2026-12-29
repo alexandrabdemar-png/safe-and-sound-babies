@@ -22,8 +22,8 @@ import {
 // the rest of the app instead of using plain outline icons.
 import illoBreastmilkAsset from "@/assets/refined-hd-breastmilk.png.asset.json";
 import illoBabyFoodAsset from "@/assets/refined-hd-babyfood.png.asset.json";
-import illoMoment from "@/assets/hd-moment.png";
-import illoChecklist from "@/assets/hd-checklist.png";
+import illoMoment from "@/assets/refined-moment.png";
+import illoChecklist from "@/assets/refined-checklist.png";
 
 
 const illoBreastmilk = illoBreastmilkAsset.url;

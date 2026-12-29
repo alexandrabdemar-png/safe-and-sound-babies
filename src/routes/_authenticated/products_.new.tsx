@@ -20,7 +20,7 @@ import {
   Camera,
   X,
 } from "lucide-react";
-import { checkRecallsForProduct, recallVerificationUrl, recallSourceLabel, recordRecallInDb, stampRecallCheckedAt, type RecallHit } from "@/lib/recallCheck";
+import { checkRecallsWithStatus, recallVerificationUrl, recallSourceLabel, recordRecallInDb, stampRecallCheckedAt, type RecallHit } from "@/lib/recallCheck";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -35,6 +35,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { useActiveChild } from "@/hooks/useActiveChild";
 
 import { CATEGORIES, type CategoryKey } from "@/lib/productCategories";
+import { formCategoryFor, suggestionQuery } from "@/lib/productSuggestion";
+import { useProductSuggestions } from "@/hooks/useProductSuggestions";
+import { knownBrandIn } from "../../../supabase/functions/_shared/possibleRecall";
 import { CategoryBadge } from "@/components/CategoryBadge";
 import { ProductInfoFooter } from "@/components/ProductInfoFooter";
 import { RecallDateNotice } from "@/components/RecallDateNotice";
@@ -101,6 +104,9 @@ export const Route = createFileRoute("/_authenticated/products_/new")({
       { name: "twitter:card", content: "summary" },{ title: "Add product — Peace of Mine" }] }),
 });
 
+const RECALL_CHECK_UNFINISHED =
+  "Saved, but we couldn't finish the recall check. Use Registry & Hand-Me-Down Check in a few minutes to try again.";
+
 const toISODate = localISODate;
 const addDays = addLocalDays;
 
@@ -134,6 +140,28 @@ function NewProductPage() {
   const [swaddleSize, setSwaddleSize] = useState("");
   const [otherCategoryDetail, setOtherCategoryDetail] = useState("");
   const [lotNumber, setLotNumber] = useState("");
+  // Which box the parent is typing in: matches show under that box. Null
+  // until they type, so opening a prefilled form doesn't start a search.
+  const [suggestFor, setSuggestFor] = useState<"name" | "brand" | null>(null);
+  const suggestions = useProductSuggestions(suggestFor ? suggestionQuery(name, brand) : null, runSearchProducts);
+  // Replacement window of the match they picked, as the search box above uses.
+  const [pickedWindowDays, setPickedWindowDays] = useState(0);
+
+  function typeDetail(field: "name" | "brand", value: string) {
+    if (field === "name") setName(value);
+    else setBrand(value);
+    setSuggestFor(field);
+    setPickedWindowDays(0);
+  }
+
+  function pickSuggestion(r: ProductSearchResult) {
+    setName(r.name.slice(0, 120));
+    if (r.brand) setBrand(r.brand.slice(0, 80));
+    const picked = formCategoryFor(r);
+    if (picked) setCategory(picked);
+    setPickedWindowDays(r.safe_use_duration_days);
+    setSuggestFor(null);
+  }
 
   // Sheet state for AI-picked product
   const [sheetProduct, setSheetProduct] = useState<ProductSearchResult | null>(null);
@@ -147,8 +175,9 @@ function NewProductPage() {
 
   const computedReplaceAt = useMemo(() => {
     if (category === "car_seat") return resolveCarSeatReplaceAt(carSeatExpiry, carSeatManufactureDate) ?? "";
+    if (pickedWindowDays > 0 && purchasedAt) return addDays(purchasedAt, pickedWindowDays);
     return "";
-  }, [category, carSeatExpiry, carSeatManufactureDate]);
+  }, [category, carSeatExpiry, carSeatManufactureDate, pickedWindowDays, purchasedAt]);
 
   const activeCategory = CATEGORIES.find((c) => c.key === category);
 
@@ -164,6 +193,8 @@ function NewProductPage() {
     }
 
     setSaving(true);
+    // A brand typed into the name is what recall matching needs most.
+    const savedBrand = brand.trim() || knownBrandIn(name) || null;
     try {
       const {
         data: { session },
@@ -175,7 +206,7 @@ function NewProductPage() {
           user_id: session.user.id,
           child_id: formChildId ?? activeChildId,
           name: name.trim(),
-          brand: brand.trim() || null,
+          brand: savedBrand,
           category: activeCategory?.label ?? category,
           barcode: barcode.trim() || null,
           purchased_at: purchasedAt ? localDateToTimestamp(purchasedAt) : null,
@@ -210,8 +241,9 @@ function NewProductPage() {
         });
 
         // Inline recall check — must complete before navigating
-        const hit = await checkRecallsForProduct(name.trim(), { category, brand: brand.trim() || null });
-        void stampRecallCheckedAt(productId);
+        const { hit, incomplete } = await checkRecallsWithStatus(name.trim(), { category, brand: savedBrand });
+        if (incomplete && !hit) toast.warning(RECALL_CHECK_UNFINISHED, { duration: 8000 });
+        else void stampRecallCheckedAt(productId);
         if (hit) {
           await recordRecallInDb(productId, hit);
           setPhotoDetailsOpen(false);
@@ -253,13 +285,15 @@ function NewProductPage() {
                 id="product-name"
                 aria-label="Product name"
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => typeDetail("name", e.target.value)}
+                autoComplete="off"
                 placeholder="e.g. Nuna Pipa Lite"
                 maxLength={120}
                 className="h-12 rounded-2xl bg-card px-4 font-body text-base"
               />
             </Field>
             )}
+            {prefill.from === "photo" && suggestFor === "name" && <ProductSuggestions {...suggestions} onPick={pickSuggestion} />}
             <Field label="Category" required>
               {prefill.from === "photo" ? (
                 <select aria-label="Category" value={category} onChange={(e) => setCategory(e.target.value as CategoryKey | "")} className="h-12 w-full rounded-2xl border border-border bg-card px-4 font-body text-base">
@@ -306,23 +340,31 @@ function NewProductPage() {
                 id="product-name"
                 aria-label="Product name"
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => typeDetail("name", e.target.value)}
+                autoComplete="off"
                 placeholder="e.g. Nuna Pipa Lite"
                 maxLength={120}
                 className="h-12 rounded-2xl bg-card px-4 font-body text-base"
               />
             </Field>
             )}
+            {prefill.from !== "photo" && suggestFor === "name" && <ProductSuggestions {...suggestions} onPick={pickSuggestion} />}
 
             <Field label="Brand (optional)">
               <Input
+                aria-label="Brand"
                 value={brand}
-                onChange={(e) => setBrand(e.target.value)}
+                onChange={(e) => typeDetail("brand", e.target.value)}
+                autoComplete="off"
                 placeholder="e.g. Nuna"
                 maxLength={80}
                 className="h-12 rounded-2xl bg-card px-4 font-body text-base"
               />
+              <p className="mt-1.5 font-body text-xs text-muted-foreground">
+                Add the brand and exact model if you can. It's how we match your product to recalls.
+              </p>
             </Field>
+            {suggestFor === "brand" && <ProductSuggestions {...suggestions} onPick={pickSuggestion} />}
 
             <Field label="Barcode (optional)">
               <Input
@@ -646,6 +688,56 @@ function RecallAlertModal({
   );
 }
 
+// ─── Matches under the manual form's Name and Brand boxes ─────────────────────
+
+function ProductSuggestions({
+  status,
+  results,
+  onPick,
+}: {
+  status: "idle" | "loading" | "done" | "failed";
+  results: ProductSearchResult[];
+  onPick: (r: ProductSearchResult) => void;
+}) {
+  if (status === "idle") return null;
+  return (
+    <div className="-mt-3 space-y-2" aria-live="polite">
+      {status === "loading" && (
+        <p className="flex items-center gap-2 font-body text-xs text-muted-foreground">
+          <Loader2 data-inline-spinner="" className="h-3.5 w-3.5 animate-spin" /> Finding matching products…
+        </p>
+      )}
+      {status === "failed" && (
+        <p className="font-body text-xs text-muted-foreground">Search isn't responding. You can still save what you've typed.</p>
+      )}
+      {status === "done" && results.length === 0 && (
+        <p className="font-body text-xs text-muted-foreground">No matches found. You can still save what you've typed.</p>
+      )}
+      {status === "done" && results.length > 0 && (
+        <>
+          <p className="font-body text-xs font-semibold text-foreground">Is it one of these?</p>
+          <ul className="space-y-2">
+            {results.map((r, i) => (
+              <li key={`${r.name}-${i}`}>
+                <button
+                  type="button"
+                  onClick={() => onPick(r)}
+                  className="min-h-11 w-full rounded-2xl border border-border bg-background p-3 text-left transition-colors hover:border-primary/40"
+                >
+                  <span className="block font-body text-sm font-semibold text-foreground">{r.name}</span>
+                  <span className="mt-0.5 block font-body text-xs text-muted-foreground">
+                    {[r.brand, r.category.replace(/_/g, " ")].filter(Boolean).join(" · ")}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
+  );
+}
+
 // ─── AI Product Search ────────────────────────────────────────────────────────
 
 const SEARCH_MIN_CHARS = 3;
@@ -807,9 +899,11 @@ function ProductSearchAI({ onPick }: { onPick: (r: ProductSearchResult) => void 
                       {r.age_range ? ` · ${r.age_range}` : ""}
                     </p>
                   </div>
-                  <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 font-body text-[0.625rem] font-medium text-primary">
-                    {daysToLabel(r.safe_use_duration_days)}
-                  </span>
+                  {r.safe_use_duration_days > 0 && (
+                    <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 font-body text-[0.625rem] font-medium text-primary">
+                      {daysToLabel(r.safe_use_duration_days)}
+                    </span>
+                  )}
                 </div>
                 <p className="mt-2 font-body text-xs text-muted-foreground line-clamp-2">
                   {r.safe_use_notes}
@@ -863,7 +957,9 @@ function SaveProductSheet({
       });
   }, []);
 
-  const replaceAt = product ? addDays(purchasedAt, product.safe_use_duration_days) : "";
+  // No known window (0 days) means no reminder, not one due today.
+  const hasWindow = !!product && product.safe_use_duration_days > 0;
+  const replaceAt = hasWindow && purchasedAt ? addDays(purchasedAt, product.safe_use_duration_days) : "";
 
   async function handleSave() {
     if (!product) return;
@@ -874,7 +970,7 @@ function SaveProductSheet({
       } = await supabase.auth.getSession();
       if (!session?.user) throw new Error("Not signed in");
 
-      const replaceDate = addDays(purchasedAt, product.safe_use_duration_days);
+      const replaceDate = replaceAt || null;
 
       const { data: inserted, error } = await supabase
         .from("products")
@@ -883,7 +979,7 @@ function SaveProductSheet({
           child_id: childId || null,
           name: product.name,
           brand: product.brand || null,
-          category: product.category,
+          category: product.category || "other",
           model: product.model || null,
           purchased_at: localDateToTimestamp(purchasedAt),
           added_at: new Date().toISOString(),
@@ -907,8 +1003,9 @@ function SaveProductSheet({
         });
 
         // Inline recall check — must complete before navigating
-        const hit = await checkRecallsForProduct(product.name, { category: product.category, brand: product.brand || null });
-        void stampRecallCheckedAt(productId);
+        const { hit, incomplete } = await checkRecallsWithStatus(product.name, { category: product.category, brand: product.brand || null });
+        if (incomplete && !hit) toast.warning(RECALL_CHECK_UNFINISHED, { duration: 8000 });
+        else void stampRecallCheckedAt(productId);
         if (hit) {
           await recordRecallInDb(productId, hit);
           onRecallFound(hit, product.name, productId);
@@ -950,7 +1047,7 @@ function SaveProductSheet({
             {product?.name ?? ""}
           </SheetTitle>
           <SheetDescription className="font-body text-sm text-muted-foreground">
-            {product ? `${product.brand} · ${product.category.replace(/_/g, " ")}` : ""}
+            {product ? [product.brand, product.category.replace(/_/g, " ")].filter(Boolean).join(" · ") : ""}
           </SheetDescription>
         </SheetHeader>
 
@@ -960,9 +1057,11 @@ function SaveProductSheet({
                 the recall check itself only runs on save (handleSave), so
                 we don't say it's "checked" until it actually has been. */}
             <ul className="space-y-1 font-body text-xs text-muted-foreground">
-              <li className="flex items-center gap-1.5">
-                <ShieldCheck className="h-3 w-3 shrink-0 text-primary" /> Manufacturer identified
-              </li>
+              {product.brand && (
+                <li className="flex items-center gap-1.5">
+                  <ShieldCheck className="h-3 w-3 shrink-0 text-primary" /> Brand identified
+                </li>
+              )}
               <li className="flex items-center gap-1.5">
                 <ShieldCheck className="h-3 w-3 shrink-0 text-primary" /> We'll check official recalls when you save
               </li>
@@ -974,13 +1073,15 @@ function SaveProductSheet({
               <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
               <div>
                 <p className="font-body text-sm font-semibold text-foreground">
-                  Estimated use window: {daysToLabel(product.safe_use_duration_days)}
+                  {hasWindow
+                    ? `Estimated use window: ${daysToLabel(product.safe_use_duration_days)}`
+                    : "No typical use window"}
                 </p>
                 <p className="mt-0.5 font-body text-xs text-muted-foreground">
                   {product.safe_use_notes}
                 </p>
                 <p className="mt-1 font-body text-[0.6875rem] text-muted-foreground">
-                  AI-generated estimate, not verified against the manufacturer — confirm with your
+                  Automatic estimate, may use AI, not verified against the manufacturer — confirm with your
                   product's manual or packaging.
                 </p>
               </div>
@@ -1037,7 +1138,7 @@ function SaveProductSheet({
               disabled={saving}
               className="h-12 w-full rounded-full bg-primary font-body text-sm font-semibold"
             >
-              {saving ? <Loader2 data-inline-spinner="" className="h-4 w-4 animate-spin" /> : "Save & set reminder"}
+              {saving ? <Loader2 data-inline-spinner="" className="h-4 w-4 animate-spin" /> : replaceAt ? "Save & set reminder" : "Save product"}
             </Button>
           </div>
         )}

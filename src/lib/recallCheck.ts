@@ -1,3 +1,4 @@
+import { possibleRecallMatch, searchTermsWithoutBrand } from "../../supabase/functions/_shared/possibleRecall";
 import { logError } from "@/lib/sanitize-error";
 import { supabase } from "@/integrations/supabase/client";
 import { guessCategoryFromText } from "@/lib/productCategories";
@@ -308,12 +309,14 @@ function meaningfulTokens(s: string): string[] {
  * Copy of productMatchesRecall in supabase/functions/_shared/recallMatch.ts
  * (see there for the rule and why): strict every-word match first, then a
  * brand-anchored match that needs the brand, every model code, and at least
- * three (and 60%) of the remaining descriptive words in the notice.
+ * three (and 60%) of the remaining descriptive words in the notice. Vague
+ * entries are caught by the shared possibleRecallMatch.
  */
 export function productMatchesRecall(
-  p: { name: string; brand?: string | null },
+  p: { name: string; brand?: string | null; category?: string | null },
   recallText: string,
 ): boolean {
+  if (possibleRecallMatch(p, recallText)) return true;
   if (fuzzyMatchProduct(p.name, recallText)) return true;
   const brandTokens = meaningfulTokens(p.brand ?? "");
   if (brandTokens.length === 0) return false;
@@ -338,17 +341,7 @@ export function cpscSearchUrls(name: string, brand?: string | null): string[] {
   let terms: string[];
   if (b) terms = [b];
   else {
-    const words = [
-      ...new Set(
-        name
-          .toLowerCase()
-          .replace(/[^a-z0-9 ]+/g, " ")
-          .split(/\s+/)
-          .filter((w) => w.length >= 3 && !NOISE_WORDS.has(w)),
-      ),
-    ]
-      .sort((x, y) => y.length - x.length)
-      .slice(0, 2);
+    const words = searchTermsWithoutBrand(name);
     terms = words.length ? words : [name.trim()];
   }
   const base = "https://www.saferproducts.gov/RestWebServices/Recall?format=json";
@@ -518,6 +511,7 @@ export async function fetchCpscRecallsForProduct(
   productName: string,
   brand?: string | null,
   onFailure?: () => void,
+  category?: string | null,
 ): Promise<RecallHit[]> {
   try {
     const pages = await Promise.all(
@@ -550,7 +544,7 @@ export async function fetchCpscRecallsForProduct(
           ...(r.Importers ?? []).map((m) => m.Name ?? ""),
           ...(r.Distributors ?? []).map((m) => m.Name ?? ""),
         ].join(" ");
-        return productMatchesRecall({ name: productName, brand: brand ?? null }, recallText);
+        return productMatchesRecall({ name: productName, brand: brand ?? null, category: category ?? null }, recallText);
       })
       // Newest first, so a parent sees the current recall, not a 2015 one.
       .sort((a, b) => (b.RecallDate ?? "").localeCompare(a.RecallDate ?? ""))
@@ -781,7 +775,7 @@ export async function checkRecallsWithStatus(
     ? !isFoodCategory(opts.category)
     : isLikelyNonFoodProduct(productName);
   const [cpscHits, fdaHits] = await Promise.all([
-    fetchCpscRecallsForProduct(productName, opts.brand, onFailure),
+    fetchCpscRecallsForProduct(productName, opts.brand, onFailure, opts.category),
     skipFda ? Promise.resolve<RecallHit[]>([]) : fetchFdaRecallsForProduct(productName, onFailure),
   ]);
 

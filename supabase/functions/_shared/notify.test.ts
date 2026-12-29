@@ -436,7 +436,7 @@ describe("buildRecallNotificationCopy", () => {
     ];
     const { title, body } = buildRecallNotificationCopy(items);
     expect(title).toBe("⚠️ Safety Recall — Fisher-Price Rock 'n Play");
-    expect(body).toBe("Fisher-Price Rock 'n Play has an active recall. Tap to review.");
+    expect(body).toBe("Fisher-Price Rock 'n Play may match an active recall. Compare your model with the notice. Tap to review.");
   });
 
   it("builds a combined title/body when a user has distinct new AND updated recalls", () => {
@@ -447,7 +447,7 @@ describe("buildRecallNotificationCopy", () => {
     const { title, body } = buildRecallNotificationCopy(items);
     expect(title).toBe("⚠️ Safety Recall — Crib A · 🔄 Updated recall — Stroller B");
     expect(body).toBe(
-      "Crib A has an active recall. Recall info for Stroller B was updated — please review the changes. Tap to review.",
+      "Crib A may match an active recall. Compare your model with the notice. Recall info for Stroller B was updated — please review the changes. Tap to review.",
     );
   });
 
@@ -500,7 +500,7 @@ describe("buildRecallNotificationCopy", () => {
       },
     ];
     const { body } = buildRecallNotificationCopy(items);
-    expect(body).toBe("Fisher-Price Rock 'n Play has an active recall. Tap to review.");
+    expect(body).toBe("Fisher-Price Rock 'n Play may match an active recall. Compare your model with the notice. Tap to review.");
   });
 
   it("dedupes case-insensitively (same product name, different casing, still one mention)", () => {

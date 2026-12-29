@@ -258,7 +258,7 @@ export function buildRecallNotificationCopy(items: RecallCopyItem[]): {
 
   const bodyParts: string[] = [];
   if (newOnes.length)
-    bodyParts.push(`${newOnes.map((i) => i.name).join(", ")} has an active recall.`);
+    bodyParts.push(`${newOnes.map((i) => i.name).join(", ")} may match an active recall. Compare your model with the notice.`);
   if (updatedOnes.length)
     bodyParts.push(
       `Recall info for ${updatedOnes.map((i) => i.name).join(", ")} was updated — please review the changes.`,

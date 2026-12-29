@@ -331,7 +331,7 @@ export function cpscRecallToCatalogRow(r: CpscRawRecall): RecallCatalogRow {
  */
 export function matchProductAgainstCpsc(product: BatchProduct, recall: CpscRawRecall): boolean {
   return productMatchesRecall(
-    { name: product.name, brand: product.brand, model: product.model },
+    { name: product.name, brand: product.brand, model: product.model, category: isFood(product) ? null : product.category },
     cpscIdentityText(recall),
   );
 }
@@ -442,7 +442,7 @@ function matchProductAgainstExtra(product: BatchProduct, recall: NormalizedRecal
     .filter(Boolean)
     .join(" ");
   return productMatchesRecall(
-    { name: product.name, brand: product.brand, model: product.model },
+    { name: product.name, brand: product.brand, model: product.model, category: isFood(product) ? null : product.category },
     recallText,
   );
 }

@@ -4,7 +4,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { BottleIcon } from "@/components/BottleIcon";
 import { CategoryBadge } from "@/components/CategoryBadge";
 import illoProductAsset from "@/assets/refined-hd-stroller.png.asset.json";
-import illoMoment from "@/assets/hd-moment.png";
+import illoMoment from "@/assets/refined-moment.png";
 import illoBottleAsset from "@/assets/refined-hd-breastmilk.png.asset.json";
 import illoFirstFoodAsset from "@/assets/refined-hd-babyfood.png.asset.json";
 

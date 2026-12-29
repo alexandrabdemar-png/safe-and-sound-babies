@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { createLovableAiGatewayProvider } from "@/lib/ai-gateway.server";
 import { generateText } from "ai";
+import { feedingGearKind } from "@/lib/feedingCategory";
 import { fetchProductListings } from "@/lib/productListings.server";
 import { mergeSearchResults, searchCatalogTable, type SupabaseLike } from "@/lib/searchProductCatalog";
 
@@ -32,6 +33,8 @@ Return a JSON array of up to 5 matches. Each object must have exactly:
 - safe_use_notes: string (plain-English replacement guidance, e.g. "Replace every 4–6 weeks or at first sign of wear")
 - age_range: string (e.g. "0–6 months", "birth to 30 lb", or "")
 - cpsc_product_type: string (CPSC product category for recall matching)
+
+breast_milk and formula mean the milk itself. A feeding bottle, nipple or sippy cup is always "bottle", whatever it is made of or holds.
 
 Safe use duration reference:
 - Pacifiers: 42 (4–6 weeks)
@@ -206,6 +209,35 @@ export function guessSearchCategory(text: string): string {
   return "";
 }
 
+/** The product's own name decides; a listing's category is only a fallback. */
+export function guessListingCategory(name: string, listingCategory: string | null | undefined): string {
+  const gear = feedingGearKind(name);
+  if (gear === "bottle") return "bottle";
+  if (gear === "not_food") return "";
+  return guessSearchCategory(name) || guessSearchCategory(listingCategory ?? "");
+}
+
+const TYPICAL_NOTE =
+  "Typical replacement window for this kind of product — check the manufacturer's label for your exact model.";
+const NO_WINDOW_NOTE = "Check the manufacturer's label for replacement guidance.";
+const CONSUMABLES = new Set(["breast_milk", "formula", "baby_food"]);
+
+/** Stops a bottle or storage bag from carrying milk's or formula's few-day window. */
+export function correctFeedingGear(r: ProductSearchResult): ProductSearchResult {
+  if (!CONSUMABLES.has(r.category)) return r;
+  const gear = feedingGearKind(r.name);
+  if (!gear) return r;
+  const category = gear === "bottle" ? "bottle" : "";
+  const days = CATEGORY_DEFAULT_DAYS[category] ?? 0;
+  return {
+    ...r,
+    category,
+    safe_use_duration_days: days,
+    safe_use_notes: days ? TYPICAL_NOTE : NO_WINDOW_NOTE,
+    cpsc_product_type: category,
+  };
+}
+
 /**
  * Turns real product listings (from the UPCitemdb keyword search) into
  * search results, used when the AI lookup returns nothing. Their names are
@@ -215,7 +247,7 @@ export function listingsToSearchResults(
   listings: Array<{ name: string; brand: string | null; category?: string | null }>,
 ): ProductSearchResult[] {
   return listings.slice(0, 5).map((l) => {
-    const category = guessSearchCategory(`${l.category ?? ""} ${l.name}`);
+    const category = guessListingCategory(l.name, l.category);
     const days = CATEGORY_DEFAULT_DAYS[category] ?? 0;
     return {
       name: l.name,
@@ -223,9 +255,7 @@ export function listingsToSearchResults(
       category,
       model: "",
       safe_use_duration_days: days,
-      safe_use_notes: days
-        ? "Typical replacement window for this kind of product — check the manufacturer's label for your exact model."
-        : "Check the manufacturer's label for replacement guidance.",
+      safe_use_notes: days ? TYPICAL_NOTE : NO_WINDOW_NOTE,
       age_range: "",
       cpsc_product_type: category.replace(/_/g, " "),
     };
@@ -310,7 +340,7 @@ export const searchProducts = createServerFn({ method: "POST" })
             },
           ],
         });
-        const results = parseSearchResponse(text);
+        const results = parseSearchResponse(text).map(correctFeedingGear);
         if (results.length > 0) return results;
       } catch (err) {
         lastError = err;

@@ -13,6 +13,8 @@
 // include the Pipa, Pipa Lite, or Pipa RX") — naive substring matching
 // against that text can't tell the difference from an actual match.
 
+import { possibleRecallMatch, searchTermsWithoutBrand } from "./possibleRecall.ts";
+
 const NOISE_WORDS = new Set([
   "baby",
   "babies",
@@ -180,6 +182,8 @@ export type RecallProductIdentity = {
   name: string;
   brand?: string | null;
   model?: string | null;
+  /** Lets a bare "Nestig" saved under Crib be compared with crib recalls. */
+  category?: string | null;
 };
 
 /**
@@ -197,8 +201,15 @@ export type RecallProductIdentity = {
  * not in the notice. The brand and code requirements keep the earlier
  * guarantees: an unrelated brand never matches on shared generic words, and
  * "Pipa RX" still does not match a "Pipa" recall.
+ *
+ * Last, possibleRecallMatch catches vague entries (same company and kind of
+ * product), so a parent is asked to check their model instead of missing it.
  */
 export function productMatchesRecall(p: RecallProductIdentity, recallText: string): boolean {
+  return namedInRecall(p, recallText) || possibleRecallMatch(p, recallText);
+}
+
+function namedInRecall(p: RecallProductIdentity, recallText: string): boolean {
   const full = [p.name, p.brand ?? "", p.model ?? ""].filter(Boolean).join(" ");
   if (fuzzyMatchProduct(full, recallText)) return true;
 
@@ -221,17 +232,15 @@ export function productMatchesRecall(p: RecallProductIdentity, recallText: strin
  * CPSC search URLs for a product. CPSC ignores an unknown `Keyword` parameter
  * and answers with its whole 28 MB recall history, which timed out, so every
  * check came back empty. `RecallTitle` and `ProductName` are real filters:
- * search them for the brand, or for the two longest words of the name when
- * there is no brand.
+ * search them for the brand, or for the likely brand and the two longest words
+ * of the name when there is no brand.
  */
 export function cpscSearchUrls(name: string, brand?: string | null): string[] {
   const b = (brand ?? "").trim();
   let terms: string[];
   if (b) terms = [b];
   else {
-    const words = [...new Set(tokenize(name).filter((w) => w.length >= 3 && !NOISE_WORDS.has(w)))]
-      .sort((x, y) => y.length - x.length)
-      .slice(0, 2);
+    const words = searchTermsWithoutBrand(name);
     terms = words.length ? words : [name.trim()];
   }
   const base = "https://www.saferproducts.gov/RestWebServices/Recall?format=json";
@@ -298,6 +307,7 @@ export async function checkCpscRecalls(
   productName: string,
   fetchImpl: typeof fetch,
   brand: string | null = null,
+  category: string | null = null,
 ): Promise<RecallHit[]> {
   const pages = await Promise.all(
     cpscSearchUrls(productName, brand).map((url) => fetchJson(fetchImpl, url)),
@@ -315,7 +325,7 @@ export async function checkCpscRecalls(
   }
 
   return data
-    .filter((r) => productMatchesRecall({ name: productName, brand }, cpscIdentityText(r)))
+    .filter((r) => productMatchesRecall({ name: productName, brand, category }, cpscIdentityText(r)))
     .slice(0, 5)
     .map((r) => ({
       source: "cpsc" as const,
@@ -404,7 +414,7 @@ export async function checkRecalls(
     CAR_SEAT_HINT.test(`${productName} ${brand ?? ""} ${category ?? ""}`);
 
   const [cpscHits, nhtsaHits] = await Promise.all([
-    checkCpscRecalls(productName, fetchImpl, brand),
+    checkCpscRecalls(productName, fetchImpl, brand, category),
     shouldCheckNhtsa ? checkNhtsaRecalls(productName, brand, fetchImpl) : Promise.resolve([]),
   ]);
 
