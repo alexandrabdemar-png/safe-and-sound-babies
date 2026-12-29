@@ -43,3 +43,11 @@
 - [x] Add and verify product-specific recall confirmation, history, restoration, and repeat-check protection; 100 tests pass and signed-in confirmation/restore checks pass.
 
 - [x] Refine all 58 product, food and toy icons with an elevated light-blue set; verified desktop/phone product screens and 60 regression tests.
+
+## Current test-log and product-update work
+- [x] Keep a private admin log of all system and feature tests.
+- [x] Run every automated test; repair failing test fixtures and check the feature screens.
+- [x] Automate a daily search for newly launched baby and kids products (owner chose Daily).
+- [ ] Add this month's verified product announcements and check they are searchable.
+- [ ] Verify saving products, food, bottles and milestones in the running app.
+- [ ] Check the automatic jobs and finish recording the results.

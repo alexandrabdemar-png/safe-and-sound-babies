@@ -35,3 +35,5 @@
 - What Pro includes lives only in `src/lib/proFeatures.ts`, mirroring the real gates.
 - Apple subscription management goes through `openAppleSubscriptions` (src/lib/browser.ts); the https link spins in the in-app browser.
 - APNs topic is the hardcoded app id, never a secret.
+- New recurring jobs live in `src/lib/workflows` and are registered with the Workflows SDK; scheduled tests, the product finder and replacement reminders run only on the published app.
+- Run `bun run test:logged` for automated tests, after `lovable auth-session --json --self` to write to the admin test log; record browser and live-service checks in `recall_health_checks` with their actual evidence and untested parts, so the owner has one test history.

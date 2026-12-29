@@ -1632,6 +1632,10 @@ export type Database = {
         Returns: boolean
       }
       normalize_barcode: { Args: { code: string }; Returns: string }
+      record_feature_tests: {
+        Args: { p_checks: Json; p_run_id: string; p_status: string }
+        Returns: string
+      }
       redeem_promo_code: { Args: { p_code: string }; Returns: Json }
       run_recall_health_check_now: {
         Args: Record<PropertyKey, never>

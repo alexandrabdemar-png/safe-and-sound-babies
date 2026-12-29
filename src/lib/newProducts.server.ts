@@ -30,7 +30,7 @@ export async function findNewProducts(area: ProductAreaKey, now: Date): Promise<
     include: ["web_search_call.action.sources"],
     input: `Search the web for baby and kids products that first went on sale, or were officially announced, in the United States between ${from} and ${to}.
 Only this area: ${topic.prompt}.
-Check brand newsrooms, press releases, baby gear retailers and product news. Search several times with different brands and product types, and list every product you can support, up to 25.
+Use manufacturer announcements or authorized US baby gear retailers as the sources for products. You may search news to find leads, but the source_url must be the manufacturer or retailer confirming the product. Search several times with different brands and product types, and list every product you can support, up to 25.
 Rules:
 - Only products whose launch or announcement date in that range is stated on a page you found. Leave out new colors, sales, reviews of older products and anything you are unsure of.
 - name: the exact product name including its model, without colors. brand: the brand on the product.
@@ -148,7 +148,7 @@ export async function logNewProductSearch(run: {
         key: `product_${i}`,
         label: p.name,
         status: "pass",
-        detail: `Launched ${p.launch_date} · ${p.source_url}`,
+        detail: `Announced / launched ${p.launch_date} · ${p.source_url}`,
       })),
     ],
   });

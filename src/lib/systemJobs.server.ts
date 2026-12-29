@@ -1,7 +1,7 @@
 // Calls one of the app's own backend functions from a scheduled workflow.
 export async function callBackendFunction(name: string): Promise<{ ok: true; summary: string }> {
-  const url = process.env["SUPABASE_URL"];
-  const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
+  const url = process.env["SUPABASE_URL"] ?? process.env["VITE_SUPABASE_URL"];
+  const key = process.env["SUPABASE_PUBLISHABLE_KEY"] ?? process.env["VITE_SUPABASE_PUBLISHABLE_KEY"];
   if (!url || !key) throw new Error("Backend address is not configured");
   const res = await fetch(`${url}/functions/v1/${name}`, {
     headers: { apikey: key, Authorization: `Bearer ${key}` },

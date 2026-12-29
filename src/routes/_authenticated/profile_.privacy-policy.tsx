@@ -33,7 +33,7 @@ function PrivacyPolicyPage() {
         </Button>
         <div className="flex items-center gap-2">
           <Shield className="h-4 w-4 text-primary" />
-          <span className="font-display text-base font-semibold">Privacy Policy</span>
+          <h1 className="font-display text-base font-semibold">Privacy Policy</h1>
         </div>
       </header>
 

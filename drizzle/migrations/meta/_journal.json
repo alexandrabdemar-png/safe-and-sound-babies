@@ -134,6 +134,13 @@
       "when": 1798501268741,
       "tag": "0018_log_every_system_check",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798502831506,
+      "tag": "0019_record_feature_tests",
+      "breakpoints": true
     }
   ]
 }
