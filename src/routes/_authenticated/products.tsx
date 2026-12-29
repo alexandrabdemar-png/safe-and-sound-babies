@@ -9,7 +9,6 @@ import { BottomNav } from "@/components/BottomNav";
 import { ChildSwitcher } from "@/components/ChildSwitcher";
 import { Button } from "@/components/ui/button";
 import { useActiveChild } from "@/hooks/useActiveChild";
-import { useProGate } from "@/hooks/useProGate";
 import { ProductInfoFooter } from "@/components/ProductInfoFooter";
 import { CategoryBadge } from "@/components/CategoryBadge";
 import { productIllustration } from "@/lib/foodIllustrations";
@@ -58,7 +57,6 @@ type Product = {
 function ProductsPage() {
   const navigate = useNavigate();
   const { activeChildId } = useActiveChild();
-  const { isPro, loading: subscriptionLoading } = useProGate();
   const guidelineRequests = useGuidelinesInFlight();
   const [loading, setLoading] = useState(true);
   const [products, setProducts] = useState<Product[]>([]);
@@ -92,11 +90,11 @@ function ProductsPage() {
     return () => { cancelled = true; };
   }, [activeChildId, guidelineRequests.settled]);
 
-  // Self-heal: a Pro product whose guideline lookup never finished (app
+  // Self-heal: a product whose guideline lookup never finished (app
   // closed mid-request, a timeout) gets it requested again here, a few at a
   // time. The daily reminders-health check reports anything still missing.
   useEffect(() => {
-    if (!isPro || subscriptionLoading || products.length === 0) return;
+    if (products.length === 0) return;
     let cancelled = false;
     (async () => {
       const candidates = products.filter(
@@ -120,8 +118,8 @@ function ProductsPage() {
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- run when the list or plan changes, not per in-flight tick
-  }, [products, isPro, subscriptionLoading]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run when the list changes, not per in-flight tick
+  }, [products]);
 
   return (
     <div className="flex min-h-screen flex-col bg-background pb-28 animate-fade-in">
@@ -171,8 +169,6 @@ function ProductsPage() {
                   <ProductCard
                     key={p.id}
                     product={p}
-                    isPro={isPro}
-                    subscriptionLoading={subscriptionLoading}
                     inFlight={guidelineRequests.ids.has(p.id)}
                   />
                 ))}
@@ -190,13 +186,9 @@ function ProductsPage() {
 
 function ProductCard({
   product,
-  isPro,
-  subscriptionLoading,
   inFlight,
 }: {
   product: Product;
-  isPro: boolean;
-  subscriptionLoading: boolean;
   inFlight: boolean;
 }) {
   const cat = categoryFromLabel(product.category) ?? CATEGORY_BY_KEY.other;
@@ -205,8 +197,6 @@ function ProductCard({
   const replaceDate = product.predicted_replacement_date ?? product.replace_at;
   const caption = guidelineCaption({
     inFlight,
-    isPro,
-    subscriptionLoading,
     recallReady: Boolean(product.brand?.trim() || product.barcode?.trim()),
   });
 

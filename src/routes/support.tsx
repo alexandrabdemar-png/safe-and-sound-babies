@@ -22,7 +22,7 @@ const FAQ = [
   },
   {
     q: "Is the app free to use?",
-    a: "Yes. The free plan lets you track one child with full product safety tracking, recall alerts, and safety tips. " + PRO_SUMMARY,
+    a: "Yes. The free plan lets you track one child with full product safety tracking, recall alerts, AI safety and replacement guidance for every product, and safety tips. " + PRO_SUMMARY,
   },
   {
     q: "How do I share access with my co-parent or caregiver?",

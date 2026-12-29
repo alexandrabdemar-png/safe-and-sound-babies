@@ -2,7 +2,6 @@ import { createServerFn } from "@tanstack/react-start";
 import { GatewayError, streamResponse } from "@lovable.dev/ai-gateway";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { predictReplacementDate } from "@/lib/predictions";
-import { hasProSubscription } from "@/lib/serverProGate";
 
 export type GuidelineFields = {
   category: string;
@@ -67,9 +66,6 @@ export const lookupAndSaveGuidelines = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
-    if (!(await hasProSubscription(supabase, userId))) {
-      return { skipped: true as const, reason: "pro_required" };
-    }
     // Load product
     const { data: product, error: pErr } = await supabase
       .from("products")

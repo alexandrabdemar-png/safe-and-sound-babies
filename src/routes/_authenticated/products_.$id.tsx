@@ -30,8 +30,6 @@ import { localDateToTimestamp, localISODate } from "@/lib/localDate";
 import { CATEGORIES, CATEGORY_BY_KEY, categoryFromLabel } from "@/lib/productCategories";
 import { formatMonthYear, daysBetween } from "@/lib/predictions";
 import { requestGuidelines, useGuidelinesInFlight } from "@/lib/guidelinesInFlight";
-import { GUIDELINES_PRO_DESCRIPTION, GUIDELINES_PRO_FEATURE } from "@/lib/guidelineStatus";
-import { openProGate, useProGate } from "@/hooks/useProGate";
 import { ProductInfoFooter } from "@/components/ProductInfoFooter";
 import { CategoryBadge } from "@/components/CategoryBadge";
 import { RecallApplicabilityControl } from "@/components/RecallApplicabilityControl";
@@ -101,11 +99,9 @@ function ProductDetailPage() {
   const [guideline, setGuideline] = useState<Guideline | null>(null);
   const [recalls, setRecalls] = useState<RecallInfo[]>([]);
   const [refreshingAI, setRefreshingAI] = useState(false);
-  const { isPro, loading: subscriptionLoading } = useProGate();
   const guidelineRequests = useGuidelinesInFlight();
-  const isFree = !isPro && !subscriptionLoading;
   // A lookup started when the product was added may still be running.
-  const fetchingGuidelines = isPro && (refreshingAI || guidelineRequests.ids.has(id));
+  const fetchingGuidelines = refreshingAI || guidelineRequests.ids.has(id);
   const [editOpen, setEditOpen] = useState(false);
 
   async function load() {
@@ -197,17 +193,9 @@ function ProductDetailPage() {
 
   async function refreshAI() {
     if (!product) return;
-    if (isFree) {
-      openProGate(GUIDELINES_PRO_FEATURE, GUIDELINES_PRO_DESCRIPTION);
-      return;
-    }
     setRefreshingAI(true);
     try {
-      const outcome = await requestGuidelines(product.id);
-      if (outcome === "pro_required") {
-        openProGate(GUIDELINES_PRO_FEATURE, GUIDELINES_PRO_DESCRIPTION);
-        return;
-      }
+      await requestGuidelines(product.id);
       toast.success("Guidelines refreshed");
       await load();
     } catch (e) {
@@ -333,6 +321,14 @@ function ProductDetailPage() {
           ) : excludedRecalls.length > 0 ? (
             <div role="status" className="rounded-3xl border border-border bg-card p-4 font-body text-sm">
               You marked the matched recall notice{excludedRecalls.length === 1 ? "" : "s"} as not applicable. Your product stays saved and we'll keep checking for other recalls.
+            </div>
+          ) : !product.recall_checked_at ? (
+            // Not checked yet: never reassure with "No known recalls".
+            <div role="status" className="rounded-3xl border border-border bg-card p-4">
+              <p className="font-body text-sm font-semibold text-foreground">Recall check pending</p>
+              <p className="mt-3 border-t border-border pt-3 font-body text-[0.6875rem] leading-relaxed text-muted-foreground">
+                {formatRecallSyncNote(null)}
+              </p>
             </div>
           ) : (
             <div className="rounded-3xl bg-emerald-50 border border-emerald-200 p-4">
@@ -496,9 +492,7 @@ function ProductDetailPage() {
               <p className="font-body text-sm text-muted-foreground">
                 {fetchingGuidelines
                   ? "Fetching guidelines…"
-                  : isFree
-                    ? "We're watching this product for recalls. AI safety and replacement guidelines are included in Pro — tap Refresh to see the plans."
-                    : "No guidelines yet. Tap Refresh to fetch."}
+                  : "No guidelines yet. Tap Refresh to fetch."}
               </p>
             )}
           </div>

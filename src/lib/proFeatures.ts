@@ -7,7 +7,6 @@ export const PRO_FEATURES = [
   NEW_PRO_FEATURE,
   "Barcode scanner for products and packaged foods",
   "Full ingredient lists from scanned food packages",
-  "AI replacement and safety guidance for each product",
   "Full safety checklist for every milestone",
   "Custom bottle reminder timing",
   "Share access with a co-parent or caregiver",
@@ -17,6 +16,7 @@ export const PRO_FEATURES = [
 
 export const FREE_FEATURES = [
   "Product recall alerts (with push notifications)",
+  "AI safety and replacement guidance for every product",
   "Replacement reminders",
   "Track unlimited baby products",
   "Manual product entry",
@@ -26,4 +26,4 @@ export const FREE_FEATURES = [
 
 /** One sentence for FAQs and prompts. */
 export const PRO_SUMMARY =
-  "Pro adds the barcode and food-package scanner, photo identification, AI replacement guidance for each product, the full safety checklist for every milestone, custom bottle reminders, caregiver sharing, multiple children, and data export.";
+  "Pro adds the barcode and food-package scanner, photo identification, the full safety checklist for every milestone, custom bottle reminders, caregiver sharing, multiple children, and data export.";

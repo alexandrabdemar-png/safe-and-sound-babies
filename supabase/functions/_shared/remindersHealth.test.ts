@@ -24,10 +24,15 @@ describe("evaluateRemindersHealth", () => {
   it("passes for a healthy product", () => {
     expect(evaluateRemindersHealth(input()).status).toBe("pass");
   });
-  it("fails on a Pro product with no guidelines after a day, warns before, ignores foods and Free", () => {
+  it("fails on a product with no guidelines after a day, warns before, ignores foods and older Free products", () => {
     expect(status(evaluateRemindersHealth(input({ products: [product({ has_guideline: false })] })), "guidelines_coverage")).toBe("fail");
     expect(status(evaluateRemindersHealth(input({ products: [product({ has_guideline: false, added_at: daysAgo(0.1) })] })), "guidelines_coverage")).toBe("warn");
     expect(status(evaluateRemindersHealth(input({ products: [product({ has_guideline: false, raw_product_type: "food" }), product({ id: "p2", has_guideline: false, is_pro_owner: false })] })), "guidelines_coverage")).toBe("pass");
+  });
+  it("holds Free families' new products to the same standard", () => {
+    const free = product({ has_guideline: false, is_pro_owner: false, added_at: "2027-01-02T00:00:00Z" });
+    const r = evaluateRemindersHealth(input({ now: new Date("2027-01-05T12:00:00Z"), products: [free] }));
+    expect(status(r, "guidelines_coverage")).toBe("fail");
   });
   it("fails when an interval never became a date", () => {
     const r = evaluateRemindersHealth(input({ products: [product({ predicted_replacement_date: null })] }));

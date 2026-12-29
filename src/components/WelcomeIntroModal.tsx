@@ -11,7 +11,7 @@ const PAGES = [
       { icon: ShieldAlert, title: "Recall Radar & alerts", body: "Review recent official baby-product recalls and matches for the products you've saved." },
       { icon: Package, title: "Your products, together", body: "Keep gear, sizes, purchase details, and replacement or expiration dates in one place." },
       { icon: ScanBarcode, title: "Find a product your way", body: "Search by name for free. With Pro, scan a barcode or take a photo to add products faster." },
-      { icon: Sun, title: "Tips & replacement guidance", body: "Find daily safety tips on Home, plus personalized replacement guidance with Pro." },
+      { icon: Sun, title: "Tips & AI product guidance", body: "Get daily safety tips on Home, plus AI safety and replacement guidance for every product you add. Free." },
     ],
   },
   {

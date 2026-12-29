@@ -1,6 +1,5 @@
 import { useSyncExternalStore } from "react";
 import { lookupAndSaveGuidelines } from "@/lib/guidelines.functions";
-import { isProRequiredSkip } from "@/lib/guidelineStatus";
 
 // Which products have a guideline lookup running right now, so screens show
 // "Fetching guidelines…" only for a real request and refresh when it ends.
@@ -20,14 +19,11 @@ function subscribe(l: () => void) {
   };
 }
 
-export type GuidelineRequestResult = "saved" | "pro_required";
-
-export async function requestGuidelines(productId: string): Promise<GuidelineRequestResult> {
+export async function requestGuidelines(productId: string): Promise<void> {
   inFlight.add(productId);
   emit(false);
   try {
-    const result = await lookupAndSaveGuidelines({ data: { productId } });
-    return isProRequiredSkip(result) ? "pro_required" : "saved";
+    await lookupAndSaveGuidelines({ data: { productId } });
   } finally {
     inFlight.delete(productId);
     emit(true);

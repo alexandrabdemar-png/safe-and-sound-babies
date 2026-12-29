@@ -1,28 +1,28 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { guidelineCaption, isProRequiredSkip } from "@/lib/guidelineStatus";
+import { guidelineCaption } from "@/lib/guidelineStatus";
+import { FREE_FEATURES, PRO_FEATURES, PRO_SUMMARY } from "@/lib/proFeatures";
 
-describe("guidelines for Free accounts", () => {
-  it("recognises the server's pro_required skip", () => {
-    expect(isProRequiredSkip({ skipped: true, reason: "pro_required" })).toBe(true);
-    expect(isProRequiredSkip({ guideline: {}, predicted_replacement_date: null })).toBe(false);
-  });
-
-  it("never shows Fetching to a Free account, even mid-request", () => {
-    const c = guidelineCaption({ inFlight: true, isPro: false, subscriptionLoading: false, recallReady: true });
-    expect(c.kind).toBe("upgrade");
-    expect(c.text).toBe("Recall monitoring active · Upgrade to Pro for AI safety guidelines");
-  });
-
-  it("shows Fetching to Pro only while a request is in flight", () => {
-    expect(guidelineCaption({ inFlight: true, isPro: true, subscriptionLoading: false, recallReady: true }).kind).toBe("fetching");
-    expect(guidelineCaption({ inFlight: false, isPro: true, subscriptionLoading: false, recallReady: true })).toEqual({
+describe("AI product guidelines are free", () => {
+  it("shows Fetching only while a request is in flight, and never an upgrade line", () => {
+    expect(guidelineCaption({ inFlight: true, recallReady: true }).kind).toBe("fetching");
+    expect(guidelineCaption({ inFlight: false, recallReady: true })).toEqual({
       kind: "baseline",
       text: "Recall monitoring active",
     });
   });
 
   it("does not claim recall monitoring without a brand or barcode", () => {
-    const c = guidelineCaption({ inFlight: false, isPro: false, subscriptionLoading: false, recallReady: false });
-    expect(c.text).not.toContain("Recall monitoring active");
+    expect(guidelineCaption({ inFlight: false, recallReady: false }).text).not.toContain("Recall monitoring active");
+  });
+
+  it("the server lookup has no Pro check", () => {
+    const source = readFileSync("src/lib/guidelines.functions.ts", "utf8");
+    expect(source).not.toMatch(/hasProSubscription|pro_required/);
+  });
+
+  it("is listed under Free and nowhere under Pro", () => {
+    expect(FREE_FEATURES.join(" ")).toMatch(/AI safety and replacement guidance/);
+    expect(`${PRO_FEATURES.join(" ")} ${PRO_SUMMARY}`).not.toMatch(/AI|guidance/);
   });
 });

@@ -62,8 +62,7 @@ async function runSearchProducts(query: string): Promise<ProductSearchResult[]> 
 }
 
 async function runLookupGuidelines(productId: string): Promise<void> {
-  // Tracked so the list shows "Fetching…" only while this runs; Free
-  // accounts get a "pro_required" outcome, which needs no handling here.
+  // Tracked so the list shows "Fetching…" only while this runs.
   await requestGuidelines(productId);
 }
 

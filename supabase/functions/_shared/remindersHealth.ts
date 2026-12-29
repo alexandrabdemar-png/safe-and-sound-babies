@@ -1,8 +1,8 @@
 // Daily reminders check (run by the `reminders-health` edge function, 8am ET).
 //
 // Answers, for every product families have added:
-//   1. Did it get size-up / replacement guidelines? (Pro feature: products of
-//      Pro families, excluding foods, need a product_guidelines row.)
+//   1. Did it get size-up / replacement guidelines? (Free for everyone since
+//      GUIDELINES_FREE_SINCE; every non-food product needs a product_guidelines row.)
 //   2. When the guidelines give a replacement interval, was a replacement
 //      date written onto the product?
 //   3. Is every product that is due (or coming due) carrying a reminder row
@@ -49,6 +49,11 @@ export type RemindersHealthInput = {
 const HOUR = 3_600_000;
 /** New products get their guideline lookup within seconds; allow for retries. */
 export const GUIDELINE_GRACE_MS = 24 * HOUR;
+/**
+ * Guidelines were Pro-only before this day. Free families' older products get
+ * theirs when they next open Products, so a missing one isn't a failure.
+ */
+export const GUIDELINES_FREE_SINCE = "2026-12-30";
 /** The scans run every 30 min (recalls) and nightly (replacements). */
 export const DELIVERY_GRACE_MS = 2 * HOUR;
 
@@ -67,13 +72,16 @@ export function evaluateRemindersHealth(input: RemindersHealthInput): {
   const age = (iso: string | null) => (iso ? now.getTime() - Date.parse(iso) : Infinity);
   const checks: AuditCheck[] = [];
 
-  // 1. Guidelines for every Pro product (foods don't get size-up guidance).
-  const needGuidelines = products.filter((p) => p.is_pro_owner && p.raw_product_type !== "food");
+  // 1. Guidelines for every product (foods don't get size-up guidance).
+  const needGuidelines = products.filter((p) =>
+      p.raw_product_type !== "food" &&
+      (p.is_pro_owner || p.has_guideline || (p.added_at ?? "") >= GUIDELINES_FREE_SINCE),
+  );
   const missing = needGuidelines.filter((p) => !p.has_guideline);
   const missingOld = missing.filter((p) => age(p.added_at) > GUIDELINE_GRACE_MS);
   checks.push({
     key: "guidelines_coverage",
-    label: "Every Pro product has size-up and replacement guidelines",
+    label: "Every product has size-up and replacement guidelines",
     status: missingOld.length ? "fail" : missing.length ? "warn" : "pass",
     detail:
       missing.length === 0
@@ -164,7 +172,7 @@ export function evaluateRemindersHealth(input: RemindersHealthInput): {
     checks,
     counts: {
       products: products.length,
-      pro_products_needing_guidelines: needGuidelines.length,
+      products_needing_guidelines: needGuidelines.length,
       missing_guidelines: missing.length,
       due_products: due.length,
       unrecorded_reminders: unrecorded.length,

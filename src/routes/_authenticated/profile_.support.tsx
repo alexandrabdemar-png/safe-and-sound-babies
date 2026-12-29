@@ -49,7 +49,7 @@ const FAQ = [
   },
   {
     q: "Can I use Peace of Mine without a subscription?",
-    a: "Yes — the free plan lets you track one child with full product safety tracking, recall alerts, moments, and safety tips. Pro is optional and unlocks extra features.",
+    a: "Yes — the free plan lets you track one child with full product safety tracking, recall alerts, AI safety and replacement guidance for every product, moments, and safety tips. Pro is optional and unlocks extra features.",
   },
 ];
 
