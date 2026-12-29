@@ -11,10 +11,10 @@ import { Button } from "@/components/ui/button";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { RecallDateNotice } from "@/components/RecallDateNotice";
-import { checkRecallsForProduct, recallVerificationUrl, recallSourceLabel, type RecallHit } from "@/lib/recallCheck";
+import { checkRecallsWithStatus, recallVerificationUrl, recallSourceLabel, type RecallHit } from "@/lib/recallCheck";
 
 export const Route = createFileRoute("/recall-search")({
-  // ?scan=1 opens the camera straight away ("Check before you buy" in the app).
+  // ?scan=1 opens the camera straight away.
   validateSearch: (s: Record<string, unknown>): { scan?: boolean } => ({
     scan: s.scan === 1 || s.scan === "1" || s.scan === true ? true : undefined,
   }),
@@ -46,6 +46,8 @@ function PublicRecallSearchPage() {
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
   const [hit, setHit] = useState<RecallHit | null>(null);
+  // A recall source could not be reached, so "nothing found" proves nothing.
+  const [checkFailed, setCheckFailed] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const { scan } = Route.useSearch();
   const [scanOpen, setScanOpen] = useState(false);
@@ -61,7 +63,7 @@ function PublicRecallSearchPage() {
   }, []);
 
   /**
-   * "Check before you buy": scan a barcode in a store or at a secondhand
+   * "Registry & Hand-Me-Down Check": scan a barcode in a store or at a secondhand
    * sale, name the product from the barcode databases, and run the same
    * recall check as a typed search. Nothing is saved to the account.
    */
@@ -90,11 +92,14 @@ function PublicRecallSearchPage() {
     if (!q) return;
     setLoading(true);
     setSearched(true);
+    setCheckFailed(false);
     try {
-      const result = await checkRecallsForProduct(q);
-      setHit(result);
+      const result = await checkRecallsWithStatus(q);
+      setHit(result.hit);
+      setCheckFailed(!result.hit && result.incomplete);
     } catch {
       setHit(null);
+      setCheckFailed(true);
     } finally {
       setLoading(false);
     }
@@ -104,6 +109,7 @@ function PublicRecallSearchPage() {
     setQuery("");
     setSearched(false);
     setHit(null);
+    setCheckFailed(false);
     inputRef.current?.focus();
   }
 
@@ -121,15 +127,15 @@ function PublicRecallSearchPage() {
             Back to Home
           </Link>
           <p className="font-body text-xs font-semibold uppercase tracking-[0.2em] text-accent">
-            Free &amp; public — no account needed
+            {signedIn ? "Free for every family" : <>Free &amp; public — no account needed</>}
           </p>
           <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight sm:text-4xl">
-            Recall Search
+            {signedIn ? <>Registry &amp; Hand-Me-Down Check</> : "Recall Search"}
           </h1>
           <p className="mt-2 font-body text-sm text-muted-foreground">
-            Search a baby or kids product name to check it against CPSC, FDA, and other official
-            recall databases. Built for pediatricians, daycares, and anyone else who needs to look
-            up a recall on the spot — no sign-up, no child profile required.
+            {signedIn
+              ? "Buying new, adding to a registry, or accepting a hand-me-down? Search by name or scan the barcode to check official recall data first. Nothing is saved to your products."
+              : "Search a baby or kids product name to check it against CPSC, FDA, and other official recall databases. Handy for new gear, registry picks, and hand-me-downs — no sign-up, no child profile required."}
           </p>
 
           <div className="mt-6 flex gap-2">
@@ -183,7 +189,7 @@ function PublicRecallSearchPage() {
               </>
             ) : (
               <>
-                <ScanLine className="mr-2 h-4 w-4" /> Scan a barcode to check before you buy
+                <ScanLine className="mr-2 h-4 w-4" /> Scan a barcode
               </>
             )}
           </Button>
@@ -195,7 +201,37 @@ function PublicRecallSearchPage() {
             </div>
           )}
 
-          {searched && !loading && !hit && (
+          {searched && !loading && checkFailed && (
+            <div role="alert" className="mt-4 flex items-start gap-3 rounded-3xl border border-amber-500/40 bg-amber-500/10 p-4">
+              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-800 dark:text-amber-400" />
+              <div className="min-w-0">
+                <p className="font-body text-sm font-semibold text-foreground">We couldn't finish this check</p>
+                <p className="mt-1 font-body text-xs leading-relaxed text-muted-foreground">
+                  An official recall database didn't respond, so we can't tell you whether "{query}" has
+                  been recalled. Try again, or search directly at{" "}
+                  <a
+                    href="https://cpsc.gov/Recalls"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold text-foreground underline underline-offset-2"
+                  >
+                    cpsc.gov/Recalls
+                  </a>
+                  .
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => void runCheck()}
+                  className="mt-3 min-h-11 rounded-full font-body text-xs"
+                >
+                  Try again
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {searched && !loading && !hit && !checkFailed && (
             <div className="mt-4 flex items-start gap-3 rounded-3xl border border-primary/20 bg-primary/5 p-4">
               <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
               <div>
@@ -245,7 +281,7 @@ function PublicRecallSearchPage() {
             official government source before relying on the result.
           </p>
 
-          {searched && !loading && !signedIn && (
+          {searched && !loading && !checkFailed && !signedIn && (
             <div className="mt-6 rounded-3xl border border-primary/20 bg-primary/5 p-5">
               <p className="font-body text-sm font-semibold text-foreground">
                 Your search is complete.

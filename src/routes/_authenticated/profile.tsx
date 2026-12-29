@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import {
   LogOut, User as UserIcon, Sparkles, Loader2, Plus, Trash2,
   Download, CreditCard, Shield, Share2, Gift, Check, HelpCircle, MessageSquare,
-  FileText, KeyRound, ChevronRight, Star,
+  FileText, KeyRound, ChevronRight, Star, HeartPulse,
 } from "lucide-react";
 import { FeedbackSheet } from "@/components/FeedbackSheet";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
@@ -308,6 +308,9 @@ function ProfilePage() {
           </div>
           <Button asChild variant="ghost" className="w-full justify-start rounded-xl">
             <Link to="/profile/notification-settings"><BellIcon className="h-4 w-4 mr-2" /> Notification Settings</Link>
+          </Button>
+          <Button asChild variant="ghost" className="w-full justify-start rounded-xl">
+            <Link to="/emergency-info"><HeartPulse className="h-4 w-4 mr-2" /> Emergency info</Link>
           </Button>
           <Button
             variant="ghost"

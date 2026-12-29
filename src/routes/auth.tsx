@@ -6,7 +6,6 @@ import { lovable } from "@/integrations/lovable";
 import { toast } from "sonner";
 import { friendlyAuthError, isAlreadyRegisteredAuthError } from "@/lib/errors";
 import { settleWithin } from "@/lib/promiseTimeout";
-import { Button } from '@/components/ui/button';
 import { oauthRedirectUri } from "@/lib/authCallbackRouting";
 import { describeError, recordAuthDiagnostic } from "@/lib/authDiagnostics";
 import { isPreviewHost } from "@/lib/previewHost";
@@ -314,9 +313,11 @@ function AuthPage() {
 
   return (
     <main className="relative flex min-h-screen items-center justify-center px-4 py-12">
+      {/* Website only (hidden by CSS in the iPhone app): "/" just forwards
+          app users back to this screen, and the pill sat under the clock. */}
       <Link
         to="/"
-        className="absolute left-4 top-4 inline-flex items-center gap-2 rounded-full border border-border/60 bg-card/70 px-4 py-2 font-body text-xs font-medium text-muted-foreground backdrop-blur transition-colors hover:text-foreground sm:left-6 sm:top-6"
+        className="web-only absolute left-4 top-4 inline-flex items-center gap-2 rounded-full border border-border/60 bg-card/70 px-4 py-2 font-body text-xs font-medium text-muted-foreground backdrop-blur transition-colors hover:text-foreground sm:left-6 sm:top-6"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
         Back home
@@ -393,7 +394,6 @@ function AuthPage() {
           >
             {formError && <div role="alert" className="text-sm text-destructive">
               <p>{formError}</p>
-              <Button type="submit" variant="outline" disabled={loading !== null} className="mt-2">Try again</Button>
             </div>}
             {mode !== "reset" && (
               <div className="relative">

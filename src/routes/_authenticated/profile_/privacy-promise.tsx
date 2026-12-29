@@ -35,7 +35,7 @@ const PROMISES = [
   {
     icon: "🔒",
     title: "Your data stays private by default",
-    body: "All data is encrypted in transit and at rest. Row-level security means only you can read your family's records — not other users, not our support staff without your permission.",
+    body: "All data is encrypted in transit and at rest. Row-level security means only you, and any caregiver you invite, can read your family's records — not other users, not our support staff without your permission.",
   },
 ];
 

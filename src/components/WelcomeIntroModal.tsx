@@ -10,7 +10,7 @@ const PAGES = [
     features: [
       { icon: ShieldAlert, title: "Recall Radar & alerts", body: "Review recent official baby-product recalls and matches for the products you've saved." },
       { icon: Package, title: "Your products, together", body: "Keep gear, sizes, purchase details, and replacement or expiration dates in one place." },
-      { icon: ScanBarcode, title: "Find a product your way", body: "Scan or type a barcode, search by name, or take a photo. Scanning and photo tools require Pro." },
+      { icon: ScanBarcode, title: "Find a product your way", body: "Search by name for free. With Pro, scan a barcode or take a photo to add products faster." },
       { icon: Sun, title: "Tips & replacement guidance", body: "Find daily safety tips on Home, plus personalized replacement guidance with Pro." },
     ],
   },
@@ -28,7 +28,7 @@ const PAGES = [
     title: "Support for your whole family",
     subtitle: "Your profile brings family settings, notifications, and help together.",
     features: [
-      { icon: Gift, title: "Before you buy or reuse", body: "Use the registry and hand-me-down checks to review gear before adding it to your family." },
+      { icon: Gift, title: "Registry & Hand-Me-Down Check", body: "Buying new, building a registry, or accepting a hand-me-down? Tap + to scan or search any baby item for recalls. Free." },
       { icon: Users, title: "Care together with Pro", body: "Add multiple children, share access with caregivers, and export your saved records." },
       { icon: MessageCircle, title: "Settings & support", body: "Manage notification preferences, find help, and send us feedback or an idea." },
     ],

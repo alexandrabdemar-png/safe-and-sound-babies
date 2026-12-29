@@ -25,7 +25,7 @@ const FAQ = [
   },
   {
     q: "Is my child's data private?",
-    a: "Yes. Your data is stored securely using Supabase with row-level security — only you can access your account. We never sell or share your personal information. See our Privacy Policy for full details.",
+    a: "Yes. Your data is stored securely using Supabase with row-level security — only you, and any co-parent or caregiver you invite, can see your family's information. We never sell your personal information. See our Privacy Policy for full details.",
   },
   {
     q: "How do I share access with my co-parent or caregiver?",

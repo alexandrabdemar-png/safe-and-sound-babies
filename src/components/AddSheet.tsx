@@ -94,12 +94,14 @@ export function AddSheet({
           </div>
 
           {/* Not an "add" — a free one-off recall check for something the
-              family is about to buy or was handed down. Nothing is saved. */}
+              family is about to buy, register for, or was handed down. Opens on the
+              search box, not the camera: registry items have no barcode to hand.
+              Nothing is saved. */}
           <button
             type="button"
             onClick={() => {
               onOpenChange(false);
-              navigate({ to: "/recall-search", search: { scan: true } });
+              navigate({ to: "/recall-search" });
             }}
             className="mt-3 flex w-full items-center gap-4 rounded-3xl border border-dashed border-primary/40 bg-primary/5 p-4 text-left transition-all hover:border-primary/60"
           >
@@ -107,9 +109,9 @@ export function AddSheet({
               <ScanLine className="h-5 w-5" />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="font-display text-base font-semibold tracking-tight">Check before you buy</p>
+              <p className="font-display text-base font-semibold tracking-tight">Registry &amp; Hand-Me-Down Check</p>
               <p className="mt-0.5 font-body text-xs text-muted-foreground">
-                Scan any baby item in a store or secondhand — see if it's been recalled.
+                Buying new, too? Scan or search any baby item to see if it's been recalled.
               </p>
             </div>
             <ArrowRight className="h-4 w-4 text-muted-foreground" />

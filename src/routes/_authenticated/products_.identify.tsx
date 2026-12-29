@@ -56,7 +56,7 @@ function IdentifyProductPage() {
   }, [preview]);
 
   function takePhoto() {
-    if (!requirePro("Show us your product", "Snap a photo of gear with no barcode and we'll identify it, check it for recalls and set its size-up and replacement reminders."))
+    if (!requirePro("Show us your product", "Snap a photo of gear with no barcode and we'll identify it, check it for recalls and look up replacement guidance."))
       return;
     inputRef.current?.click();
   }
@@ -113,7 +113,7 @@ function IdentifyProductPage() {
           <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight">Show us your product</h1>
           <p className="mt-1.5 font-body text-sm text-muted-foreground">
             Take a photo of the logo or the whole item. We'll identify it, then check it for recalls
-            and set its size-up and replacement reminders.
+            and look up replacement guidance.
           </p>
           <p className="mt-2 flex items-start gap-1.5 font-body text-[0.6875rem] leading-relaxed text-muted-foreground">
             <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />

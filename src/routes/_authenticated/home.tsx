@@ -1023,7 +1023,7 @@ function HomePage() {
               <div className="min-w-0">
                 <p className="font-body text-sm font-semibold">You're all caught up</p>
                 <p className="font-body text-[0.6875rem] text-muted-foreground">
-                  No recalls, replacements, or size changes found right now — we'll flag it here if
+                  No recalls or replacements found right now — we'll flag it here if
                   that changes based on what we're able to check.
                 </p>
               </div>
@@ -1283,7 +1283,7 @@ function WeeklyDigestCard({
         ) : (
           <li className="flex items-start gap-2">
             <p className="font-body text-sm text-foreground">
-              No replacements or size-ups due in the next 90 days.
+              No replacements due in the next 90 days.
             </p>
           </li>
         )}

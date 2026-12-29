@@ -191,7 +191,7 @@ export function weekendReminder(months: number | null, weekNumber: number): stri
 const GROWTH_CHECK_FALLBACK = [
   "It's worth a quick check that every product with a weight or height limit still fits comfortably.",
   "Growth spurts can be quick — a fit check on gear with straps or harnesses is worth doing regularly.",
-  "A fresh measurement makes size-up and replacement predictions more accurate across the whole app.",
+  "Check the height and weight limits on your baby's gear labels against how much they've grown lately.",
 ];
 
 // Themed around growth/fit checks specifically, so Saturday's rotating tip

@@ -435,6 +435,9 @@ body.barcode-scanner-active .barcode-scanner-ui * {
 .launch-splash {
   display: none;
 }
+html[data-native-app] .web-only {
+  display: none;
+}
 html[data-native-app] .launch-splash {
   --u: calc(max(100vw, 100vh) / 100);
   position: fixed;

@@ -11,23 +11,17 @@ export type WhatsNewEntry = {
   updates: string[];
 };
 
+// Only list things a parent can open today. When a feature is renamed or
+// removed, edit or delete its line here too: this card shows to every new
+// family until they dismiss it.
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
-    version: "v1.4",
-    date: "June 2025",
+    version: "v1.5",
+    date: "December 2026",
     updates: [
-      "Recall Radar: live CPSC baby recall count right on your home screen",
-      "Hand-Me-Down Checker flags expired and recalled second-hand gear you've logged",
-      "Travel Safety Mode — a full 30-item checklist for traveling with baby",
-    ],
-  },
-  {
-    version: "v1.3",
-    date: "May 2025",
-    updates: [
-      "Age jump alerts when your baby crosses a milestone — with relevant safety actions",
-      "Gift Registry Safety Check: paste any URL to check for recalls before adding to your list",
-      "Haptic feedback and smoother entrance animations throughout",
+      "Registry & Hand-Me-Down Check: tap + to scan or search any baby item for recalls before you buy, register, or reuse it",
+      "Recall Radar: see this week's baby product recalls right on Home",
+      "Food Log: packaged foods you log are checked for recalls",
     ],
   },
 ];

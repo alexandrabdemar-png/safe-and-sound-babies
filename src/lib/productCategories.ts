@@ -135,7 +135,7 @@ export const CATEGORIES: {
   { key: "toys",            label: "Toys",            icon: ToyBrick,    illustration: illoBlocks,    hint: "We'll flag choking-hazard recalls, especially for small parts and batteries", minAgeMonths: 0 },
   { key: "bottle",          label: "Baby bottle",     icon: BottleIcon,  illustration: illoBottle,  hint: "We'll remind you to replace nipples and check for recalls", minAgeMonths: 0 },
   { key: "bath",            label: "Bath",            icon: Bath,        illustration: illoBath,    hint: "Tubs, soaps & lotions — tracked for recalls and expiration dates", minAgeMonths: 0 },
-  { key: "diaper",          label: "Diapers & wipes", icon: Layers,      illustration: illoDiaper,  hint: "We'll remind you when it's time to size up", minAgeMonths: 0 },
+  { key: "diaper",          label: "Diapers & wipes", icon: Layers,      illustration: illoDiaper,  hint: "Tracked for recalls — check the package weight range as your baby grows", minAgeMonths: 0 },
   { key: "teether",         label: "Teether",         icon: Circle,      illustration: illoTeether, hint: "Tracked for recalls — check regularly for wear and small parts", minAgeMonths: 3 },
   { key: "vitamins",        label: "Vitamins & supplements", icon: Pill, illustration: illoVitamins, hint: "Prenatals, baby vitamin D drops, probiotics & supplements — we'll track expiration dates and recalls", minAgeMonths: 0 },
   { key: "other",           label: "Miscellaneous",   icon: Package,     illustration: illoOther.url, hint: "Anything else you want to track" },

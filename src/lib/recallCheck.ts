@@ -483,15 +483,23 @@ type RawCpscRecall = {
  * so a slow download gives up and the save carries on; the scheduled recall
  * scan still checks the product afterwards.
  */
-async function fetchJsonWithTimeout<T>(url: string, timeoutMs = 10_000): Promise<T | null> {
+async function fetchJsonWithTimeout<T>(
+  url: string,
+  onFailure?: (status: number | null) => void,
+  timeoutMs = 10_000,
+): Promise<T | null> {
   const controller = new AbortController();
   markBackgroundRequest(controller.signal);
   const id = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(url, { signal: controller.signal });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      onFailure?.(res.status);
+      return null;
+    }
     return (await res.json()) as T;
   } catch {
+    onFailure?.(null);
     return null;
   } finally {
     clearTimeout(id);
@@ -509,10 +517,13 @@ async function fetchJsonWithTimeout<T>(url: string, timeoutMs = 10_000): Promise
 export async function fetchCpscRecallsForProduct(
   productName: string,
   brand?: string | null,
+  onFailure?: () => void,
 ): Promise<RecallHit[]> {
   try {
     const pages = await Promise.all(
-      cpscSearchUrls(productName, brand).map((url) => fetchJsonWithTimeout<RawCpscRecall[]>(url)),
+      cpscSearchUrls(productName, brand).map((url) =>
+        fetchJsonWithTimeout<RawCpscRecall[]>(url, () => onFailure?.()),
+      ),
     );
     const seen = new Set<string>();
     const data: RawCpscRecall[] = [];
@@ -613,15 +624,24 @@ type RawFdaResult = {
  *   2. product_description:{name}
  * Deduplicate by recall_number, then fuzzy-match against productName.
  */
-export async function fetchFdaRecallsForProduct(productName: string): Promise<RecallHit[]> {
+export async function fetchFdaRecallsForProduct(
+  productName: string,
+  onFailure?: () => void,
+): Promise<RecallHit[]> {
+  // openFDA answers 404 when nothing matches: that is a completed search.
+  const failed = (status: number | null) => {
+    if (status !== 404) onFailure?.();
+  };
   try {
     const enc = encodeURIComponent(productName);
     const responses = await Promise.all([
       fetchJsonWithTimeout<{ results?: RawFdaResult[] }>(
         `https://api.fda.gov/food/enforcement.json?search=recalling_firm_name:${enc}+OR+product_description:${enc}&sort=recall_initiation_date:desc&limit=10`,
+        failed,
       ),
       fetchJsonWithTimeout<{ results?: RawFdaResult[] }>(
         `https://api.fda.gov/food/enforcement.json?search=product_description:${enc}&sort=recall_initiation_date:desc&limit=10`,
+        failed,
       ),
     ]);
 
@@ -721,16 +741,35 @@ export async function checkRecallsForProduct(
   productName: string,
   opts: { category?: string | null; brand?: string | null } = {},
 ): Promise<RecallHit | null> {
+  return (await checkRecallsWithStatus(productName, opts)).hit;
+}
+
+/**
+ * Same check, but also says when a recall source could not be reached.
+ * Screens that would otherwise tell a parent "No recalls found" must use
+ * this: with `incomplete` set, a missing hit proves nothing.
+ */
+export async function checkRecallsWithStatus(
+  productName: string,
+  opts: { category?: string | null; brand?: string | null } = {},
+): Promise<{ hit: RecallHit | null; incomplete: boolean }> {
+  let incomplete = false;
+  const onFailure = () => {
+    incomplete = true;
+  };
   // Step 1 — critical recalls (instant, no network)
   const critical = checkCriticalRecalls(productName);
   if (critical) {
     return {
-      source: "critical",
-      id: critical.id,
-      title: critical.title,
-      productDescription: productName,
-      reason: critical.reason,
-      url: critical.url,
+      hit: {
+        source: "critical",
+        id: critical.id,
+        title: critical.title,
+        productDescription: productName,
+        reason: critical.reason,
+        url: critical.url,
+      },
+      incomplete: false,
     };
   }
 
@@ -742,11 +781,11 @@ export async function checkRecallsForProduct(
     ? !isFoodCategory(opts.category)
     : isLikelyNonFoodProduct(productName);
   const [cpscHits, fdaHits] = await Promise.all([
-    fetchCpscRecallsForProduct(productName, opts.brand),
-    skipFda ? Promise.resolve<RecallHit[]>([]) : fetchFdaRecallsForProduct(productName),
+    fetchCpscRecallsForProduct(productName, opts.brand, onFailure),
+    skipFda ? Promise.resolve<RecallHit[]>([]) : fetchFdaRecallsForProduct(productName, onFailure),
   ]);
 
-  return cpscHits[0] ?? fdaHits[0] ?? null;
+  return { hit: cpscHits[0] ?? fdaHits[0] ?? null, incomplete };
 }
 
 // ── Persisting a recall hit against a saved product ──────────────────────────

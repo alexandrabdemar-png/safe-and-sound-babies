@@ -12,7 +12,7 @@ export const NATIVE_APP_ATTR = "data-native-app";
  * Runs in <head>, before the page paints, so the iPhone app never flashes
  * the website underneath the opening logo.
  */
-export const NATIVE_APP_DETECT_SCRIPT = `try{var c=window.Capacitor;if(/PeaceOfMineApp/.test(navigator.userAgent)||(c&&c.isNativePlatform&&c.isNativePlatform()))document.documentElement.setAttribute("${NATIVE_APP_ATTR}","")}catch(e){}`;
+export const NATIVE_APP_DETECT_SCRIPT = `try{var c=window.Capacitor;var h=window.webkit&&window.webkit.messageHandlers;if(/PeaceOfMineApp/.test(navigator.userAgent)||(h&&"bridge" in h)||(c&&c.isNativePlatform&&c.isNativePlatform()))document.documentElement.setAttribute("${NATIVE_APP_ATTR}","")}catch(e){}`;
 
 /** Longest the logo may cover the app, however slow the first screen is. */
 const MAX_SPLASH_MS = 8000;
@@ -29,10 +29,10 @@ async function hideNativeLaunchScreen() {
 }
 
 /**
- * The opening screen inside the iPhone app: hands logo and app name, laid
- * out exactly like the native launch image (resources/ios-splash.png) so the
- * hand-over from iOS to the app is invisible. It stays until the first
- * screen has loaded. Hidden by CSS everywhere except the iPhone app.
+ * The opening cover inside the iPhone app: a plain screen in the native
+ * launch image's background color, shown after iOS drops that image. It
+ * keeps the website landing page out of sight until the first screen has
+ * loaded. Hidden by CSS everywhere except the iPhone app.
  */
 export function LaunchSplash() {
   const [phase, setPhase] = useState<"showing" | "fading" | "gone">("showing");
@@ -70,6 +70,16 @@ export function LaunchSplash() {
     return () => clearTimeout(timer);
   }, [phase]);
 
-  // Keep the installed iPhone launch image, but do not draw a second logo.
-  return null;
+  // A plain cover in the launch image's background color: no second logo, but
+  // it must stay. The server sends the website's landing page for "/", so
+  // without a cover the iPhone app opens on the website until the scripts run.
+  if (phase === "gone") return null;
+  return (
+    <div
+      className="launch-splash"
+      data-fading={phase === "fading" ? "" : undefined}
+      role="status"
+      aria-label="Opening Peace of Mine"
+    />
+  );
 }

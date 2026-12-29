@@ -15,6 +15,7 @@ import {
   isLikelyNonFoodProduct,
   isRecallOverFiveYearsOld,
   checkRecallsForProduct,
+  checkRecallsWithStatus,
   fetchProductDetailResilient,
   recallFallbackUrl,
   recallVerificationUrl,
@@ -837,5 +838,43 @@ describe("recallVerificationUrl", () => {
     expect(recallVerificationUrl({ title: "Formula recall", source: "fda", url })).toBe(url);
     expect(recallVerificationUrl({ title: "Formula recall", source: "fda", url: null })).toBe("https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts");
     expect(recallVerificationUrl({ title: "Gear recall", source: "cpsc", url: "https://www.cpsc.gov/Recalls/2026/example" })).toBe("https://www.cpsc.gov/Recalls/2026/example");
+  });
+});
+
+describe("checkRecallsWithStatus — an unreachable source is never 'no recalls'", () => {
+  let originalFetch: typeof fetch;
+  beforeEach(() => {
+    originalFetch = globalThis.fetch;
+  });
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+  const respond = (cpsc: () => unknown, fda: () => unknown) => {
+    globalThis.fetch = vi.fn(async (url: string) =>
+      url.includes("api.fda.gov") ? fda() : cpsc(),
+    ) as unknown as typeof fetch;
+  };
+  const empty = () => ({ ok: true, status: 200, json: async () => [] });
+  const fdaNoMatch = () => ({ ok: false, status: 404, json: async () => ({}) });
+  const down = () => ({ ok: false, status: 503, json: async () => ({}) });
+
+  it("is complete when both sources answer with nothing (openFDA says so with a 404)", async () => {
+    respond(empty, fdaNoMatch);
+    expect(await checkRecallsWithStatus("Zzyx Oat Puffs")).toEqual({ hit: null, incomplete: false });
+  });
+
+  it("is incomplete when CPSC is down", async () => {
+    respond(down, fdaNoMatch);
+    expect(await checkRecallsWithStatus("Zzyx Oat Puffs")).toEqual({ hit: null, incomplete: true });
+  });
+
+  it("is incomplete when the connection drops", async () => {
+    respond(() => { throw new TypeError("Failed to fetch"); }, fdaNoMatch);
+    expect(await checkRecallsWithStatus("Zzyx Oat Puffs")).toEqual({ hit: null, incomplete: true });
+  });
+
+  it("is incomplete when FDA is down", async () => {
+    respond(empty, down);
+    expect(await checkRecallsWithStatus("Zzyx Oat Puffs")).toEqual({ hit: null, incomplete: true });
   });
 });

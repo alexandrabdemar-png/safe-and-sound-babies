@@ -161,8 +161,8 @@ function WaitlistPage() {
           style={{ color: "#605C58" }}
           className="mt-6 max-w-md font-body text-base leading-relaxed"
         >
-          Track your baby's gear and milestones, get reminded before a car seat expires or it's time
-          to size up, and get notified if something you own is recalled.
+          Track your baby's gear and milestones, get reminded before a car seat expires or a
+          pacifier needs replacing, and get notified if something you own is recalled.
         </p>
 
         <div className="mt-8 flex justify-center gap-3" aria-hidden="true">
