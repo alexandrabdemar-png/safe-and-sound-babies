@@ -264,10 +264,10 @@ function RecallRadarPage() {
               </a>
             </p>
             <p>
-              EU Safety Gate alerts are compiled from public listings, since the European Commission
-              doesn't offer a direct data feed. For the official, up-to-date record, visit{" "}
+              EU Safety Gate is the European Commission's official alert system for unsafe products.
+              These products may not be sold in the U.S. To search every alert, visit{" "}
               <a
-                href="https://ec.europa.eu/safety-gate-alerts/screen/webReport"
+                href="https://ec.europa.eu/safety-gate-alerts/screen/search"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-semibold text-foreground underline underline-offset-2"
@@ -330,11 +330,6 @@ function RecallCard({ recall, onDone }: { recall: RadarRecall; onDone?: () => vo
             <span className="rounded-full bg-muted px-1.5 py-0.5 font-body text-[0.625rem] font-semibold uppercase tracking-wide text-muted-foreground">
               {SOURCE_LABEL[recall.source] ?? recall.source}
             </span>
-            {!recall.official && (
-              <span className="rounded-full bg-amber-500/15 px-1.5 py-0.5 font-body text-[0.625rem] font-semibold uppercase tracking-wide text-amber-800 dark:text-amber-400">
-                Unofficial source
-              </span>
-            )}
           </div>
         </div>
       </div>

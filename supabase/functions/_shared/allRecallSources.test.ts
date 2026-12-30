@@ -167,21 +167,41 @@ describe("fetchHealthCanadaRecalls", () => {
 });
 
 describe("fetchEuSafetyGateRecalls", () => {
-  it("is always marked official: false", async () => {
-    const fetchImpl = vi.fn().mockResolvedValue(
-      jsonResponse({
-        results: [
-          {
-            product_brand: "SomeBrand",
-            product_type: "baby carrier",
-            technical_defect: "strap failure",
-          },
-        ],
-      }),
+  const alert = (n: number) => ({
+    alert_number: `SR/${n}/26`,
+    alert_group: "Consumer",
+    alert_date: "2026-12-25",
+    product_name: "Baby rattle",
+    alert_description: "Small parts may detach and cause choking.",
+    rapex_url: `https://ec.europa.eu/safety-gate-alerts/screen/webReport/alertDetail/${n}`,
+  });
+
+  it("links each alert to its own official notice and says what the hazard is", async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(jsonResponse({ results: [alert(10120098)] }));
+    const [r] = await fetchEuSafetyGateRecalls(fetchImpl);
+    expect(r.url).toBe(
+      "https://ec.europa.eu/safety-gate-alerts/screen/webReport/alertDetail/10120098?lang=en",
     );
-    const results = await fetchEuSafetyGateRecalls(fetchImpl);
-    expect(results).toHaveLength(1);
-    expect(results[0].official).toBe(false);
+    expect(r.hazard).toBe("Small parts may detach and cause choking.");
+    expect(r.official).toBe(true);
+  });
+
+  it("never links to an address outside the official site", async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(
+      jsonResponse({ results: [{ ...alert(1), rapex_url: "https://example.com/1" }] }),
+    );
+    const [r] = await fetchEuSafetyGateRecalls(fetchImpl);
+    expect(r.url).toBe("https://ec.europa.eu/safety-gate-alerts/screen/search");
+  });
+
+  it("reads every page when a week has more than 100 alerts", async () => {
+    const all = Array.from({ length: 180 }, (_, i) => alert(i + 1));
+    const fetchImpl = vi.fn(async (url: string) => {
+      const offset = Number(new URL(url).searchParams.get("offset"));
+      return jsonResponse({ results: all.slice(offset, offset + 100) });
+    });
+    const results = await fetchEuSafetyGateRecalls(fetchImpl as unknown as typeof fetch);
+    expect(new Set(results.map((r) => r.source_id)).size).toBe(180);
   });
 
   it("filters out an irrelevant alert", async () => {

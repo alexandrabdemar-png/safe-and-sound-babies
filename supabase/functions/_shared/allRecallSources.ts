@@ -380,20 +380,53 @@ export async function fetchHealthCanadaRecalls(
   }
 }
 
+/** How far back each run reads the EU feed. The weekly report lists 100-180+
+ *  products, so a single page of 100 silently dropped part of a week. */
+const EU_WINDOW_DAYS = 14;
+const EU_PAGE_SIZE = 100;
+const EU_MAX_PAGES = 10;
+export const EU_SAFETY_GATE_URL = "https://ec.europa.eu/safety-gate-alerts/screen/search";
+
+/** The notice's own page on the European Commission's site, or null. */
+export function euNoticeUrl(raw: string | null): string | null {
+  return raw && /^https:\/\/ec\.europa\.eu\/safety-gate-alerts\/screen\/webReport\/alertDetail\/\d+$/.test(raw)
+    ? `${raw}?lang=en`
+    : null;
+}
+
+function joinList(v: unknown): string | null {
+  return Array.isArray(v) && v.length ? v.filter((x) => typeof x === "string").join("; ") || null : null;
+}
+
 export async function fetchEuSafetyGateRecalls(
   fetchImpl: typeof fetch,
+  now: Date = new Date(),
 ): Promise<NormalizedRecall[]> {
   try {
-    const url =
-      "https://public.opendatasoft.com/api/explore/v2.1/catalog/datasets/healthref-europe-rapex-en/records" +
-      "?order_by=alert_date%20DESC&limit=100";
-    const res = await fetchWithTimeout(fetchImpl, url, 12_000, undefined, "eu_safety_gate");
-    if (!res.ok) {
-      console.warn(`[allRecallSources] EU Safety Gate mirror returned ${res.status}`);
-      return [];
+    const since = new Date(now.getTime() - EU_WINDOW_DAYS * 86_400_000).toISOString().slice(0, 10);
+    const rows: Record<string, unknown>[] = [];
+    for (let page = 0; page < EU_MAX_PAGES; page++) {
+      const url =
+        "https://public.opendatasoft.com/api/explore/v2.1/catalog/datasets/healthref-europe-rapex-en/records" +
+        `?where=${encodeURIComponent(`alert_date >= date'${since}'`)}` +
+        `&order_by=${encodeURIComponent("alert_date DESC, alert_number")}` +
+        `&limit=${EU_PAGE_SIZE}&offset=${page * EU_PAGE_SIZE}`;
+      let batch: Record<string, unknown>[];
+      try {
+        const res = await fetchWithTimeout(fetchImpl, url, 12_000, undefined, "eu_safety_gate");
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        batch = Array.isArray(data?.results) ? data.results : [];
+      } catch (err) {
+        // Keep the pages already read; the source stays marked as failed.
+        const message = err instanceof Error ? err.message : "unknown";
+        recordSourceHealth("eu_safety_gate", false, message);
+        console.warn(`[allRecallSources] EU Safety Gate page ${page + 1} failed:`, message);
+        break;
+      }
+      rows.push(...batch);
+      if (batch.length < EU_PAGE_SIZE) break;
     }
-    const data = await res.json();
-    const rows: Record<string, unknown>[] = Array.isArray(data?.results) ? data.results : [];
     const out: NormalizedRecall[] = [];
     for (const r of rows) {
       const brand = pick(r, "product_brand");
@@ -418,16 +451,18 @@ export async function fetchEuSafetyGateRecalls(
         brand,
         product_name: what,
         category,
-        description: defect,
-        hazard: pick(r, "risk_type", "alert_group"),
-        remedy: pick(r, "measures_description"),
-        url: "https://ec.europa.eu/safety-gate-alerts/screen/webReport",
+        description: pick(r, "product_description"),
+        // "alert_group" only says who the alert is for ("Consumer").
+        hazard: pick(r, "alert_description") ?? joinList(r["alert_type"]) ?? defect,
+        remedy: joinList(r["measures_country"]),
+        url: euNoticeUrl(pick(r, "rapex_url")) ?? EU_SAFETY_GATE_URL,
         image_url: null,
         recall_date: pick(r, "alert_date"),
         model: null,
         affected_date_start: null,
         affected_date_end: null,
-        official: false,
+        // The notice itself is the European Commission's; only the download is a mirror.
+        official: true,
       });
     }
     return out;

@@ -116,7 +116,12 @@ function noticeProfile(text: string): NoticeProfile {
   if (noticeCache.size >= 2_000) noticeCache.clear();
   const verb = RECALL_VERB.exec(text);
   // "NESTIG Recalls Wave Cribs Due to Entrapment Hazard"
-  const company = verb ? (words(text.slice(0, verb.index)).find((w) => w.length >= 3 && distinctive(w)) ?? null) : null;
+  // "Magnetic Chess Games Recalled Due to…" opens with the product, not the
+  // company, so there only a known brand counts. Reading "Magnetic" as the
+  // company flagged every brand's magnetic toys.
+  const before = verb ? text.slice(0, verb.index) : "";
+  const lead = verb && /recalled$/i.test(verb[0]) ? (knownBrandIn(before) ?? "") : before;
+  const company = words(lead).find((w) => w.length >= 3 && distinctive(w)) ?? null;
   const headline = verb
     ? text.slice(verb.index + verb[0].length).split(/\b(due to|because|after|for|sold|recall)\b|;/i)[0] ?? ""
     : "";

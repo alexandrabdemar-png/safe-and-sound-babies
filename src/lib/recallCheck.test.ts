@@ -747,7 +747,7 @@ describe("recallFallbackUrl — source-aware fallback (regression: non-CPSC link
     expect(recallFallbackUrl("x", "nhtsa")).toBe("https://www.nhtsa.gov/recalls");
     expect(recallFallbackUrl("x", "health_canada")).toBe("https://recalls-rappels.canada.ca/en");
     expect(recallFallbackUrl("x", "eu_safety_gate")).toBe(
-      "https://ec.europa.eu/safety-gate-alerts/screen/webReport",
+      "https://ec.europa.eu/safety-gate-alerts/screen/search",
     );
   });
 });

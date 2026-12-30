@@ -176,6 +176,22 @@ describe("mapExtraResults", () => {
   });
 });
 
+describe("saved recall dates", () => {
+  it("shows the published day, not the day before, in U.S. time zones", () => {
+    const before = process.env["TZ"];
+    process.env["TZ"] = "America/New_York";
+    try {
+      const [r] = mapExtraResults([
+        { id: "1", source: "eu_safety_gate", title: "Bib", description: null, hazard: null, url: null, recall_date: "2026-12-25", official: true, lot_pattern: null },
+      ]);
+      expect(r.dateLabel).toContain("25");
+    } finally {
+      if (before === undefined) delete process.env["TZ"];
+      else process.env["TZ"] = before;
+    }
+  });
+});
+
 describe("mergeRecallSources", () => {
   it("dedupes by lowercased/trimmed title across groups", () => {
     const a = mapCpscResults([{ RecallID: "1", RecallHeading: "Same Title", URL: "https://a" }]);

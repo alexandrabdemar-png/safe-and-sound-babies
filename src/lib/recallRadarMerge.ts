@@ -104,6 +104,8 @@ export function mapExtraResults(rows: ExtraRecallRow[]): RadarRecall[] {
             year: "numeric",
             month: "short",
             day: "numeric",
+            // A bare date is midnight UTC; without this U.S. phones show the day before.
+            timeZone: "UTC",
           })
         : null,
       sortDate: r.recall_date ? new Date(r.recall_date).getTime() : 0,

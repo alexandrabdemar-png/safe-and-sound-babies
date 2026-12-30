@@ -12,7 +12,7 @@ const SOURCE_LABEL: Record<string, string> = {
   nhtsa: "NHTSA",
   usda_fsis: "USDA FSIS",
   health_canada: "Health Canada",
-  eu_safety_gate: "EU Safety Gate (unofficial mirror)",
+  eu_safety_gate: "EU Safety Gate",
   critical: "Curated critical list",
   __pipeline__: "Pipeline health",
 };

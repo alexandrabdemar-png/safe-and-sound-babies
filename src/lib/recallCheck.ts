@@ -50,7 +50,7 @@ const RECALL_AGENCY_HOME_URL: Record<string, string> = {
   usda_fsis: "https://www.fsis.usda.gov/recalls",
   nhtsa: "https://www.nhtsa.gov/recalls",
   health_canada: "https://recalls-rappels.canada.ca/en",
-  eu_safety_gate: "https://ec.europa.eu/safety-gate-alerts/screen/webReport",
+  eu_safety_gate: "https://ec.europa.eu/safety-gate-alerts/screen/search",
   fda_announcement: "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts",
 };
 
