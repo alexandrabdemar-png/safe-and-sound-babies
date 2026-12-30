@@ -9,7 +9,6 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { useActiveChild } from "@/hooks/useActiveChild";
-import { useProGate } from "@/hooks/useProGate";
 import {
   Select,
   SelectContent,
@@ -61,7 +60,6 @@ export const PROMPTS = [
 function NewMomentPage() {
   const navigate = useNavigate();
   const { activeChildId, children, loading: childrenLoading } = useActiveChild();
-  const { isPro, loading: proLoading } = useProGate();
   const [saving, setSaving] = useState(false);
   const [title, setTitle] = useState("");
   const [loggedAt, setLoggedAt] = useState(localISODate());
@@ -107,11 +105,8 @@ function NewMomentPage() {
         toast.error("Sign in to log moments");
         return;
       }
-      // Saved through a server function so the Pro paywall on milestone
-      // logging is enforced server-side (the screen-level useProGate()
-      // check below is UI only — the old direct client insert could be
-      // bypassed). The server keeps the `icon` column fallback that
-      // saveMomentResilient had.
+      // Saved through a server function, which validates the entry and keeps
+      // the `icon` column fallback that saveMomentResilient had.
       try {
         await saveMoment({
           data: {
@@ -175,9 +170,8 @@ function NewMomentPage() {
         <main className="flex-1 px-5 sm:px-6">
           <div className="mx-auto max-w-md">
             <ul className="space-y-3">
-              {/* Logging is free. Free families get the headline and the most
-                  urgent step; Pro unlocks the full checklist for the milestone. */}
-              {(isPro || proLoading ? safetyTip.tips : safetyTip.tips.slice(0, 1)).map((tip, i) => {
+              {/* Every safety step is free for every family — never gate these. */}
+              {safetyTip.tips.map((tip, i) => {
                 const done = completedTips.has(i);
                 return (
                   <li key={i}>
@@ -208,24 +202,9 @@ function NewMomentPage() {
                 );
               })}
             </ul>
-            {!isPro && !proLoading && safetyTip.tips.length > 1 && (
-              <button
-                type="button"
-                onClick={() => navigate({ to: "/pricing" })}
-                className="mt-3 flex w-full items-center justify-between gap-3 rounded-2xl border border-dashed border-primary/40 bg-primary/5 p-4 text-left"
-              >
-                <span className="font-body text-sm text-foreground">
-                  {safetyTip.tips.length - 1} more safety step{safetyTip.tips.length - 1 === 1 ? "" : "s"} for
-                  this milestone
-                </span>
-                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary px-3 py-1 font-body text-xs font-semibold text-primary-foreground">
-                  <Sparkles className="h-3 w-3" /> Pro
-                </span>
-              </button>
-            )}
             {completedTips.size > 0 && (
               <p className="mt-3 font-body text-xs text-muted-foreground">
-                {completedTips.size} of {isPro ? safetyTip.tips.length : 1} done
+                {completedTips.size} of {safetyTip.tips.length} done
               </p>
             )}
             <Button
@@ -332,7 +311,7 @@ function NewMomentPage() {
 
           <Button
             type="submit"
-            disabled={saving || proLoading || childrenLoading || hasNoChildren}
+            disabled={saving || childrenLoading || hasNoChildren}
             className="mt-3 h-12 w-full rounded-full bg-primary font-body text-sm font-semibold"
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : childrenLoading ? "Loading…" : "Save this moment"}

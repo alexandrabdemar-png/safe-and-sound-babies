@@ -4,8 +4,8 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 /**
  * Milestone ("moment") logging is free for every family: logging is what
  * times the app's safety reminders, so gating it broke the promise made in
- * onboarding (Huckleberry-style: tracking free, insights paid). Pro keeps
- * the detailed per-milestone safety checklist (see moments_.new.tsx).
+ * onboarding. The full per-milestone safety checklist is free too (see
+ * moments_.new.tsx).
  *
  * Keeps the icon-column fallback that saveMomentResilient had: some
  * deployments briefly had `milestones.icon` missing from the schema cache,

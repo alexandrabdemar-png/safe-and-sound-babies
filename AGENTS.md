@@ -16,6 +16,7 @@
 - The recall scan saves every baby-related recall from the past week into `recalls` (matched or not) so Recall Radar reads the week's feed from our own database; saved CPSC/FDA rows share the live feed's id (`<source>-<source_id>`) so a recall lists once and "reviewed" marks hold.
 - The recall system check is a SQL-only pg_cron job (`private.run_recall_health_check`) writing to admin-readable `recall_health_checks`; it only reads pipeline state, so it adds no external calls.
 - Guideline lookups go through `requestGuidelines` (src/lib/guidelinesInFlight.ts), never the server function directly, so "Fetching guidelines…" shows only for a request that is really running. Guidelines are free for every account; do not gate them behind Pro.
+- Milestone safety checklists (every step, on the screen after logging a moment) are free for every account; never gate or shorten them for free families.
 - An Apple transaction is attached to an account only through `canClaimAppleTransaction` (src/lib/appleIap.server.ts): offer codes are redeemed in the App Store and carry no appAccountToken, so token-less transactions are accepted only for unclaimed offer-code redemptions.
 - `promo_codes`, `promo_redemptions` and `redeem_promo_code` are retired and must not be wired into the app; in-app code unlocks break App Store rule 3.1.1.
 - `scripts/ios-configure.mjs` adds the two push-token forwarding methods to the generated AppDelegate.swift; without them the Capacitor push plugin never receives a device token and no iPhone registers for notifications.
